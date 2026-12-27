@@ -93,12 +93,16 @@ setTimeout(() => Compte.joueurs().then(l => { amis = l.filter(j => !j.toi); if (
 /* ---------- Affichage ---------- */
 function montrer(html, { titre = JEU, retour = true, nouvelle = true } = {}) {
   const champ = $("#texte"), garde = champ && champ.dataset.cle === cle ? { v: champ.value, f: document.activeElement === champ } : null;
+  const lisait = !nouvelle && ouverte && scene.contains(ouverte) ? ouverte.dataset.secret : null;
+  if (!fenetre.contains(ouverte)) ouverte = null;
   scene.innerHTML = html;
   $("#titre").textContent = titre;
   $("#retour").setAttribute("aria-label", retour ? "Retour" : "Retour au menu");
   photos(scene);
   const c2 = $("#texte");
   if (garde && c2) { c2.value = garde.v; if (garde.f) c2.focus(); }
+  const c = lisait !== null && $(".secret", scene);
+  if (c && c.dataset.secret === lisait) { c.classList.add("fixe"); montrerCarte(c); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove("fixe"))); }
   if (nouvelle) scrollTo(0, 0);
 }
 function ouvrir(html) {
@@ -108,7 +112,7 @@ function ouvrir(html) {
 }
 const fermer = () => fenetre.open && fenetre.close();
 fenetre.addEventListener("click", ev => { if (ev.target === fenetre) fermer(); });
-fenetre.addEventListener("close", () => { fenetre.innerHTML = ""; });
+fenetre.addEventListener("close", () => { fenetre.innerHTML = ""; if (ouverte && !ouverte.isConnected) ouverte = null; });
 const btn = (a, t, c = "", v = "", plus = "") => `<button type="button" class="btn ${c}" data-a="${a}" data-v="${e(v)}" ${plus}>${t}</button>`;
 
 /* ---------- Accueil ---------- */
@@ -298,7 +302,7 @@ async function enligne() {
     s.ecouter("joueurs", () => photos(scene)),
     s.ecouter("hote", () => { reprendreMain(); if (etat) jouerEcran(true); }),
     s.ecouter("attente", attenteHote), s.ecouter("lancement", debuter),
-    s.ecouter("fin", raison => { partir(false); ouvrir(`<h2>${raison === "exclu" ? "Tu n'es plus dans le salon" : raison === "perdu" ? "Connexion perdue" : "Le salon est fermé"}</h2><p class="doux">${raison === "perdu" ? "Touche « Chacun le sien » pour reprendre la partie." : "Tu peux créer un autre salon quand tu veux."}</p><div class="bas">${btn("fermer", "D'accord", "fort large")}</div>`); }),
+    s.ecouter("fin", raison => { partir(false); ouvrir(`<h2>${raison === "exclu" ? "Tu n'es plus dans le salon" : raison === "perdu" ? "Connexion perdue" : "Le salon est fermé"}</h2><p class="doux">${raison === "perdu" ? "Touche « Un téléphone chacun » pour reprendre la partie." : "Tu peux créer un autre salon quand tu veux."}</p><div class="bas">${btn("fermer", "D'accord", "fort large")}</div>`); }),
   ];
   debuter();
 }
@@ -319,26 +323,33 @@ function dos(id) {
   try { im = Passe.skin("undercover", enLigne() || id === "moi" ? fiche(id) : undefined)?.image; } catch {}
   return im ? `<img src="${e(im)}" alt="">` : `<div class="motif">${Dessins.role("undercover")}</div>`;
 }
-const carte = id => `<button type="button" class="secret" data-secret="${e(id)}" aria-label="Garder appuyé pour lire le mot"><span class="tourne"><span class="face dos">${dos(id)}</span><span class="face devant"></span></span></button>
-<p class="consigne">Garde le doigt sur la carte pour lire ton mot.</p>`;
+const CONSIGNES = ["Touche la carte pour lire ton mot.", "Touche encore la carte pour la cacher."];
+const carte = id => `<button type="button" class="secret" data-secret="${e(id)}" aria-label="Carte secrète, toucher pour la retourner"><span class="tourne"><span class="face dos">${dos(id)}</span><span class="face devant"></span></span></button>
+<p class="consigne">${CONSIGNES[0]}</p>`;
 function lire(id) {
   const s = Moteur.prive(etat, id), p = ROLES[s.pouvoir];
   return `${s.blanc ? `${Dessins.role("blanc")}<b class="mot">Mister White</b><span>Tu n'as pas de mot. Écoute, bluffe et devine celui des civils.</span>` : `<span>Ton mot</span><b class="mot ${/\S{12}/.test(s.mot) ? "long" : ""}">${e(s.mot)}</b>`}
 ${p ? `<span class="pv">${Dessins.role(s.pouvoir)}<span><b>${s.amour ? `Amoureux ${e(de(pseudo(s.amour)))}` : p.nom}</b> ${s.amour ? "Si l'un sort, l'autre aussi." : p.bref}</span></span>` : ""}`;
 }
-let tenue = null;
-function tenir(el) {
-  Sons.jouer("carte");
-  tenue = el; $(".devant", el).innerHTML = lire(el.dataset.secret); el.classList.add("ouverte");
-  const v = $("#vu"); if (v) setTimeout(() => { v.disabled = false; }, 350);
+// Un toucher retourne la carte, un autre la recache. « lue » : le joueur peut passer à la suite.
+let ouverte = null, lue = "";
+const consigne = (el, i) => { const c = el.parentNode?.querySelector(".consigne"); if (c) c.textContent = CONSIGNES[i]; };
+function montrerCarte(el) {
+  ouverte = el; $(".devant", el).innerHTML = lire(el.dataset.secret); el.classList.add("ouverte"); el.setAttribute("aria-expanded", "true"); consigne(el, 1);
+  const v = $("#vu"); if (v && scene.contains(el)) { lue = etat.numero + el.dataset.secret; v.disabled = false; }
 }
-function lacher() { if (!tenue) return; const el = tenue; tenue = null; el.classList.remove("ouverte"); setTimeout(() => { if (tenue !== el) { const d = $(".devant", el); if (d) d.innerHTML = ""; } }, 260); }
-document.addEventListener("pointerdown", ev => { const c = ev.target.closest?.(".secret"); if (c) { ev.preventDefault(); try { c.setPointerCapture(ev.pointerId); } catch {} tenir(c); } });
-for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, lacher);
-document.addEventListener("visibilitychange", lacher);
+function cacherCarte() {
+  if (!ouverte) return;
+  const el = ouverte; ouverte = null; el.classList.remove("ouverte"); el.setAttribute("aria-expanded", "false"); consigne(el, 0);
+  setTimeout(() => { if (ouverte !== el) { const d = $(".devant", el); if (d) d.innerHTML = ""; } }, 260);
+}
+document.addEventListener("click", ev => {
+  const c = ev.target.closest?.(".secret"); if (!c) return;
+  Sons.jouer("carte"); if (ouverte === c) cacherCarte(); else { cacherCarte(); montrerCarte(c); }
+});
+// Personne ne retrouve un mot affiché en rouvrant l'app.
+document.addEventListener("visibilitychange", () => { if (document.hidden) cacherCarte(); });
 document.addEventListener("contextmenu", ev => { if (ev.target.closest?.(".secret")) ev.preventDefault(); });
-document.addEventListener("keydown", ev => { const c = ev.target.closest?.(".secret"); if (c && !ev.repeat && [" ", "Enter"].includes(ev.key)) { ev.preventDefault(); tenir(c); } });
-document.addEventListener("keyup", lacher);
 
 /* ---------- La partie ---------- */
 const ilJoue = id => enLigne() ? id === moi() : true;
@@ -371,7 +382,7 @@ const ECRANS = {
 <div class="rangee">${etat.joueurs.map(j => av(j.id, etat.vus.includes(j.id) ? "" : "gris")).join("")}</div>${monMot()}<div class="bas">${forcer("Commencer sans attendre")}</div>`, neuf, "Les mots secrets");
     }
     plateau(`<div class="qui">${enLigne() ? "" : "<p>Passe le téléphone à</p>"}${av(id, "grand")}<h2>${e(pseudo(id))}</h2></div>${carte(id)}
-<div class="bas">${btn("vu", enLigne() ? "J'ai lu mon mot" : "J'ai lu, je cache", "fort large", id, `id="vu" disabled`)}</div>`, neuf, enLigne() ? "Ton mot secret" : `Mot ${etat.vus.length + 1} sur ${etat.joueurs.length}`);
+<div class="bas">${btn("vu", enLigne() ? "J'ai lu mon mot" : "J'ai lu, je cache", "fort large", id, `id="vu" ${lue === etat.numero + id ? "" : "disabled"}`)}</div>`, neuf, enLigne() ? "Ton mot secret" : `Mot ${etat.vus.length + 1} sur ${etat.joueurs.length}`);
   },
   // Chaque joueur dans l'ordre de passage : la table se débrouille, l'app ne fait pas défiler les tours.
   indices(neuf) {
@@ -498,7 +509,8 @@ const BOUTONS = {
     if (!enLigne()) { memo.partie = null; return preparer(); }
     salon.rejouer().catch(() => signaler("Le salon ne répond pas. Vérifie ta connexion, puis réessaie."));
   },
-  vu: v => agir({ type: "vu", id: v }), roles: () => roles(), "page-role": allerRole, "role-suivant": () => allerRole((pageRole + 1) % rolesEnJeu().length),
+  // La carte se referme d'abord, puis le téléphone passe au suivant.
+  vu(v) { const b = $("#vu"); if (b) b.disabled = true; const attente = ouverte ? 280 : 0; cacherCarte(); setTimeout(() => agir({ type: "vu", id: v }), attente); }, roles: () => roles(), "page-role": allerRole, "role-suivant": () => allerRole((pageRole + 1) % rolesEnJeu().length),
   choisir(v) { choix = v; jouerEcran(true); },
   designer: () => agir({ type: "designer", cible: choix }), egalite: () => agir({ type: "egalite" }),
   voter: () => { agir({ type: "vote", id: moi(), cible: choix }); }, trancher: () => agir({ type: "trancher", cible: choix }), venger: () => agir({ type: "venger", cible: choix }),

@@ -63,9 +63,10 @@ main.page:has(>#scene){display:flex;flex-direction:column;min-height:100vh;min-h
 .options-salon .compteur{margin:0}
 /* Carte secrète : on la garde sous le doigt pour lire */
 .qui{display:grid;justify-items:center;gap:8px;text-align:center}
-.secret{display:block;width:clamp(150px,min(66vw,(100vh - 372px)*.714),250px);width:clamp(150px,min(66vw,(100dvh - 372px)*.714),250px);aspect-ratio:5/7;margin:6px auto!important;padding:0;border:0;background:none;color:#fff;perspective:900px;cursor:pointer;touch-action:none!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.secret{display:block;width:clamp(150px,min(66vw,(100vh - 372px)*.714),250px);width:clamp(150px,min(66vw,(100dvh - 372px)*.714),250px);aspect-ratio:5/7;margin:6px auto!important;padding:0;border:0;background:none;color:#fff;perspective:900px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tourne{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .25s}
 .ouverte .tourne{transform:rotateY(180deg)}
+.fixe .tourne{transition:none}
 .face{position:absolute;inset:0;display:flex;border-radius:22px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 12px 24px #0007}
 .dos{background:var(--degrade)}
 .dos img{width:100%;height:100%;object-fit:cover;pointer-events:none}
