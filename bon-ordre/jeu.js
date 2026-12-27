@@ -19,6 +19,8 @@ function el(nom, attrs = {}, ...enfants) {
 const bouton = (texte, onclick, classe = "", plus = {}) => el("button", { type: "button", class: "btn " + classe, onclick, ...plus }, texte);
 const pl = (n, m) => `${n} ${m}${n > 1 ? "s" : ""}`, rang = i => i ? `${i + 1}e` : "1er";
 const liste = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " et " + l.at(-1);
+// La photo d'un élément. Si elle manque, la case reste simplement sans photo.
+const photo = nom => el("img", { class: "photo", src: `images/${Moteur.image(nom)}.jpg`, alt: "", draggable: "false", onerror: ev => ev.target.remove() });
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
 let bulle;
 function signaler(texte) { bulle?.remove(); bulle = el("p", { class: "bulle", role: "status" }, texte); document.body.append(bulle); const b = bulle; setTimeout(() => b.remove(), 4000); }
@@ -30,7 +32,7 @@ const attendre = texte => el("div", { class: "vide" }, el("img", { src: "logo.sv
 /* ---------- Accueil ---------- */
 function accueil() {
   montrer(JEU, Accueil.creer({ teinte: "#2cc6c0", phrase: "Tout le monde classe, la TV montre qui s'est planté.", detail: `De ${MIN} à ${MAX} joueurs, avec une TV`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }, Essai.bouton({ tv: true })], liens: [{ texte: "Comment jouer", action: regles }] }));
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }, Essai.bouton({ tv: true })], liens: [{ texte: "Comment jouer", action: regles }, { texte: "Crédits des photos", action: () => { location.href = "credits.html"; } }] }));
 }
 function regles() {
   ouvrir(el("h2", {}, "Comment jouer"), Accueil.regles(["La TV montre cinq choses à classer, par exemple du plus léger au plus lourd.",
@@ -145,7 +147,7 @@ function remettre(c) { remise = Date.now(); L.envoyer("hote", "copie", { id: c.i
 let lacher = null;
 function classer(e) {
   const c = copie(e); pile = el("ol", { class: "pile", "aria-label": e.q });
-  const tuiles = e.noms.map((nom, i) => el("li", { class: "tuile e" + i, tabindex: 0 }, el("b", {}, LETTRES[i]), el("span", {}, nom), el("i")));
+  const tuiles = e.noms.map((nom, i) => el("li", { class: "tuile e" + i, tabindex: 0 }, photo(nom), el("b", {}, LETTRES[i]), el("span", {}, nom), el("i")));
   const poser = () => c.ordre.forEach((x, i) => { const t = tuiles[x]; if (!t.classList.contains("prise")) t.style.setProperty("--y", `calc((100% + 8px) * ${i})`); t.setAttribute("aria-label", `${e.noms[x]}, ${rang(i)}`); });
   const deplacer = (x, vers) => { const de = c.ordre.indexOf(x); if (vers === de || vers < 0 || vers > 4) return; c.ordre.splice(vers, 0, c.ordre.splice(de, 1)[0]); poser(); };
   tuiles.forEach((t, x) => {
@@ -171,9 +173,10 @@ function pied() {
   else zoneBas.replaceChildren(s.estHote ? bouton("Rejouer", ev => { const b = ev.currentTarget; b.disabled = true; L.ecrire({ attente: true }).then(() => s.rejouer()).catch(x => { b.disabled = false; rate(x); }); }, "fort") : el("p", {}, `${hote} peut relancer une partie.`));
 }
 function resultat(e) {
+  for (const nom of e.ensuite ?? []) new Image().src = `images/${nom}.jpg`;
   const c = e.copies[s.moi], n = Moteur.justes(c, e.ordre), g = e.gains[s.moi] ?? 0;
   montrer(entete(e), el("p", { class: "gain long" + (n === Moteur.N ? " parfait" : "") }, `+${g}`, el("small", {}, !c ? "Ta réponse n'est pas arrivée à temps." : n === Moteur.N ? "Sans faute !" : n ? `${n} sur ${Moteur.N} à la bonne place` : "Tout est à côté !")),
-    el("ol", { class: "liste juste" }, e.ordre.map((x, i) => { const mis = c?.indexOf(x); return el("li", {}, el("span", { class: "lettre e" + x }, LETTRES[x]), el("div", {}, el("b", {}, e.noms[x]), el("small", {}, e.valeurs[x])), c && el("em", { class: mis === i ? "oui" : "" }, mis === i ? "Bien vu" : `Tu l'as mis ${rang(mis)}`)); })), zoneBas);
+    el("ol", { class: "liste juste" }, e.ordre.map((x, i) => { const mis = c?.indexOf(x); return el("li", {}, el("span", { class: "vignette e" + x }, photo(e.noms[x]), el("b", {}, LETTRES[x])), el("div", {}, el("b", {}, e.noms[x]), el("small", {}, e.valeurs[x])), c && el("em", { class: mis === i ? "oui" : "" }, mis === i ? "Bien vu" : `Tu l'as mis ${rang(mis)}`)); })), zoneBas);
 }
 function fin(e) {
   if (memo.comptee !== e.id) {

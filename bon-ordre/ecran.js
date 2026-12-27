@@ -12,6 +12,12 @@ var EcranOrdre = (function () {
   }
   function texte(p, classe, x, y, l, t, taille) { return d(p, "t " + classe, x, y, l, Math.ceil(taille * 1.25), t, taille); }
   function image(p, x, y, l) { var i = document.createElement("img"); i.src = "logo.svg"; i.alt = ""; i.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + l + "px;height:" + l + "px"; p.appendChild(i); return i; }
+  // La photo d'un élément. Elle n'apparaît qu'une fois chargée ; sans elle, la couleur de la case suffit.
+  function photo(p, i, x, y, l, h) {
+    var nom = (v.etat.images || [])[i], m; if (!/^[a-z0-9-]+$/.test(nom || "")) return;
+    m = document.createElement("img"); m.className = "photo"; m.alt = ""; m.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + l + "px;height:" + h + "px";
+    m.onload = function () { m.className = "photo prete"; }; m.src = "images/" + nom + ".jpg"; p.appendChild(m);
+  }
   function classe(e, c, oui) { var a = " " + e.className + " ", y = a.indexOf(" " + c + " ") >= 0; if (oui && !y) e.className += " " + c; else if (!oui && y) e.className = a.replace(" " + c + " ", " ").replace(/^ +| +$/g, ""); }
   function fiche(id) { var l = v.joueurs || [], i; for (i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; l = v.etat.gens || []; for (i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return { pseudo: "?" }; }
   function tete(p, j, x, y, l) {
@@ -41,7 +47,7 @@ var EcranOrdre = (function () {
     pieces.temps = d(scene, "temps"); entete(e);
     pieces.chrono = texte(scene, "gros chrono", 1340, 26, 200, "", 92); pieces.chrono.style.textAlign = "right";
     texte(scene, "c gris moyen", 200, 96, 1200, e.sujet, 44); texte(scene, "c gros", 60, 152, 1480, e.q, tient(e.q, 1480, 78));
-    for (i = 0; i < 5; i++) { t = d(scene, "tuile arrive e" + i, 60 + i * 300, 290, 280, 290); t.style.webkitAnimationDelay = t.style.animationDelay = i * .09 + "s"; d(t, "lettre", null, null, null, null, LETTRES.charAt(i)); d(t, "nom", null, null, null, null, e.noms[i]); }
+    for (i = 0; i < 5; i++) { t = d(scene, "tuile arrive e" + i, 60 + i * 300, 266, 280, 366); t.style.webkitAnimationDelay = t.style.animationDelay = i * .09 + "s"; photo(t, i, 8, 8, 264, 198); d(t, "lettre", null, null, null, null, LETTRES.charAt(i)); d(t, "nom", null, null, null, null, e.noms[i], tient(e.noms[i].split(" ").sort(function (x, y) { return y.length - x.length; })[0], 256, 36)); }
     d(scene, "axe", 60, 654, 1450, 12); d(scene, "fleche", 1504, 636);
     texte(scene, "moyen", 60, 680, 700, e.de, 34); b = texte(scene, "moyen", 840, 680, 700, e.a, 34); b.style.textAlign = "right";
     pieces.joueurs = {};
@@ -50,12 +56,13 @@ var EcranOrdre = (function () {
   function resultat() {
     var e = v.etat, n = e.gens.length, large = n > 6 ? 600 : 720, debut = 60 + large + 30, pas = Math.min(150, (1550 - debut) / n), i, k, r, c, f, j, x, taille = Math.min(84, pas - 14), jeton, bon, p, g;
     debut += (1550 - debut - pas * n) / 2;
+    pieces.avance = (e.ensuite || []).map(function (nom) { var m = new Image(); m.src = "images/" + nom + ".jpg"; return m; });
     entete(e); texte(scene, "gros", 60, 88, large + 20, e.q, tient(e.q, large + 20, 50)); texte(scene, "gris", 60, 152, large, e.sujet, 36); pieces.lignes = [];
     for (k = 0; k < n; k++) { x = debut + k * pas; j = fiche(e.gens[k].id); tete(scene, j, x + pas / 2 - 36, 96, 72); texte(scene, "c moyen", x + 2, 174, pas - 4, j.pseudo, pas < 100 ? 22 : 27); }
     for (r = 0; r < 5; r++) {
       f = d(scene, "", 0, 222 + r * 114, 1600, 104); pieces.lignes.push(f); i = e.ordre[r];
       c = d(f, "case", 60, 0, large, 104); d(c, "quoi", 0, 14, large, 76, "?", 62); p = d(c, "fond e" + i);
-      d(p, "gros c", 0, 20, 90, 64, LETTRES.charAt(i), 54); texte(p, "moyen", 96, 12, large - 110, e.noms[i], large < 700 ? 33 : 38); texte(p, "", 96, 57, large - 110, e.valeurs[i], 30);
+      d(p, "gros c", 0, 20, 90, 64, LETTRES.charAt(i), 54); photo(p, i, 88, 8, 117, 88); texte(p, "moyen", 220, 12, large - 230, e.noms[i], tient(e.noms[i], large - 230, large < 700 ? 33 : 38)); texte(p, "", 220, 57, large - 230, e.valeurs[i], 30);
       for (k = 0; k < n; k++) {
         x = debut + k * pas + (pas - taille) / 2; c = e.copies[e.gens[k].id];
         if (!c) { d(f, "gris c", debut + k * pas, 26, pas, 50, "–", 40); continue; }

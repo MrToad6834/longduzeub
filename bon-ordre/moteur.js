@@ -16,6 +16,8 @@ const Moteur = (() => {
     while (ordre.length) { const i = ordre.findIndex(x => x.theme !== r.at(-1)?.theme); r.push(...ordre.splice(Math.max(0, i), 1)); }
     return r;
   }
+  // Le nom du fichier de l'image d'un élément, dans images/ : « L'École des sorciers » donne l-ecole-des-sorciers.
+  const image = nom => nom.toLowerCase().replaceAll("œ", "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   // Une manche : 5 éléments montrés dans le désordre. ordre[rang] = numéro de l'élément qui va à ce rang.
   function manche(liste) {
     const juste = melanger(liste.l).slice(0, N).sort((a, b) => a[1] - b[1]);
@@ -32,8 +34,8 @@ const Moteur = (() => {
   }
   function poser(e, a, maintenant) {
     const m = a.manches[e.numero++]; a.copies = {};
-    Object.assign(e, { phase: "classer", sujet: m.sujet, q: m.q, de: m.de, a: m.a, noms: m.noms, faits: [], debut: maintenant, fin: maintenant + e.duree * 1000, double: e.numero === e.total && e.total > 1 });
-    for (const k of ["ordre", "valeurs", "copies", "gains", "plantage", "revele", "avant"]) delete e[k];
+    Object.assign(e, { phase: "classer", sujet: m.sujet, q: m.q, de: m.de, a: m.a, noms: m.noms, images: m.noms.map(image), faits: [], debut: maintenant, fin: maintenant + e.duree * 1000, double: e.numero === e.total && e.total > 1 });
+    for (const k of ["ordre", "valeurs", "copies", "gains", "plantage", "revele", "avant", "ensuite"]) delete e[k];
   }
   const valable = o => Array.isArray(o) && o.length === N && [...o].sort().every((x, i) => x === i);
   function rendre(e, a, de, { id, numero, ordre } = {}) {
@@ -51,11 +53,12 @@ const Moteur = (() => {
       if (n === N) e.parfaits[id] = (e.parfaits[id] ?? 0) + 1;
       if (c) c.forEach((x, i) => { const vrai = m.ordre.indexOf(x), ecart = Math.abs(vrai - i); if (ecart >= 3) rates.push({ id, x, mis: i, vrai, ecart }); });
     }
+    e.ensuite = a.manches[e.numero]?.noms.map(image) ?? []; // les photos de la manche suivante, à charger d'avance
     const pires = rates.filter(r => r.ecart === Math.max(...rates.map(x => x.ecart))); if (pires.length) e.plantage = pires[hasard(pires.length)];
   }
   function suivante(e, a, maintenant) {
     if (e.numero < e.total) return poser(e, a, maintenant);
     const max = Math.max(...Object.values(e.points)); e.phase = "fin"; e.gagnants = max > 0 ? e.gens.filter(j => e.points[j.id] === max).map(j => j.id) : [];
   }
-  return { N, BONUS, RYTHME, finReveal, tirer, manche, creer, rendre, complet, reveler, suivante, justes, hasard };
+  return { N, BONUS, image, RYTHME, finReveal, tirer, manche, creer, rendre, complet, reveler, suivante, justes, hasard };
 })();
