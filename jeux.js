@@ -5,7 +5,7 @@
 // Sans "image", dessins disponibles : cube, tube, oeuf, gemme, pion, anneau
 const JEUX = [
   { nom: "Undercover", page: "undercover/", image: "undercover/logo.svg" },
-  { nom: "Fugitif", page: "", dessin: "tube" },
+  { nom: "Fugitif", page: "fugitif/", image: "fugitif/logo.svg" },
   { nom: "Loup-garou", page: "", dessin: "oeuf" },
   { nom: "Jeu 4", page: "", dessin: "gemme" },
   { nom: "Jeu 5", page: "", dessin: "pion" },

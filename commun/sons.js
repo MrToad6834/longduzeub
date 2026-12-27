@@ -100,7 +100,7 @@ const Sons = (() => {
   }
   function couper(v) { coupe = v; try { localStorage.setItem(CLE, v ? "non" : "oui"); } catch {} if (ctx) sortie.gain.setTargetAtTime(v ? 0 : .9, ctx.currentTime, .05); if (v) Voix.taire(); boutons.forEach(dessiner); }
   function dessiner(b) { b.setAttribute("aria-label", coupe ? "Remettre le son" : "Couper le son"); b.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor"/>${coupe ? '<path d="m16 9.5 5 5m0-5-5 5"/>' : '<path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'}</svg>`; }
-  function bouton() { const b = document.createElement("button"); b.type = "button"; b.onclick = () => couper(!coupe); boutons.add(b); dessiner(b); return b; }
+  function bouton() { const b = document.createElement("button"); b.type = "button"; b.className = "son"; b.onclick = () => couper(!coupe); boutons.add(b); dessiner(b); return b; }
   return { jouer: n => jouer(n), bruit: n => jouer(n, BRUITS), ambiance, bouton, contexte, couper, coupe: () => coupe, musique: v => { if (ctx) musique.gain.setTargetAtTime(v, ctx.currentTime, .3); }, vibrer: m => { try { navigator.vibrate?.(m); } catch {} } };
 })();
 
