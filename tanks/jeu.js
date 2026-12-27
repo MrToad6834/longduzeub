@@ -3,7 +3,7 @@
 {
 const JEU = "Bataille de tanks", MAX = 8, CLE = "longduzeub.tanks";
 const scene = document.getElementById("scene"), titre = document.getElementById("titre"), fenetre = document.getElementById("fenetre");
-let memo = { equipes: false, manches: 5, robots: 4, comptee: "" };
+let memo = { equipes: false, manches: 5, robots: 4, comptee: "", inverse: false };
 try { memo = { ...memo, ...JSON.parse(localStorage.getItem(CLE)) }; } catch {}
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch {} };
 
@@ -27,7 +27,7 @@ function accueil() {
 }
 function regles() {
   const images = Object.keys(Dessin.NOMS).map(t => { const c = el("canvas", { width: 96, height: 96 }), x = c.getContext("2d"); x.scale(2, 2); Dessin.bonus(x, t, 24, 24, 22); return el("li", {}, c, Dessin.NOMS[t]); });
-  ouvrir(el("h2", {}, "Comment jouer"), Accueil.regles(["Le pouce gauche fait rouler ton tank. Le pouce droit tire : touche pour tirer devant toi, glisse pour viser ailleurs.",
+  ouvrir(el("h2", {}, "Comment jouer"), Accueil.regles(["Tiens ton téléphone couché, comme une manette. Le pouce gauche fait rouler ton tank. Le pouce droit tire : touche pour tirer devant toi, glisse pour viser ailleurs.",
     "Trois touches et ton tank explose. Les obus rebondissent une fois sur l'acier et cassent les briques. Attention au tien !",
     "Tu es détruit ? Tu lâches des bombes depuis le ciel jusqu'à la fin de la manche.",
     "Un tank détruit vaut 1 point, le dernier debout en gagne 3. Au bout de 45 secondes, la lave avance."]),
@@ -83,7 +83,13 @@ function lancer(encore) {
   L.ecrire({ n: Math.random().toString(36).slice(2, 9), gens, equipes: memo.equipes, manches: memo.manches, robots: Math.max(memo.robots, s.essai ? 4 : gens.length < 2 ? 2 : 0) });
 }
 function ranger() { cle = ""; vue = null; retirerManette(); montrer(el("p", { class: "attente" }, "L'hôte prépare la partie…")); fermer(); }
-function retirerManette() { manette?.arreter(); manette = null; ecran?.remove(); ecran = null; clearInterval(battement); battement = 0; document.documentElement.classList.remove("en-jeu"); }
+function retirerManette() { manette?.arreter(); manette = null; ecran?.remove(); ecran = null; clearInterval(battement); battement = 0; document.documentElement.classList.remove("en-jeu", "debout", "inverse", "sur-tele"); try { parent.essaiPaysage?.(false); } catch {} }
+// La manette se tient toujours couchée. Si l'iPhone bloque la rotation de l'écran, c'est la page qui tourne.
+function coucher() {
+  if (!manette) return; const debout = innerWidth < innerHeight, c = document.documentElement.classList;
+  c.toggle("debout", debout); c.toggle("inverse", debout && memo.inverse); manette.tourner(!debout ? 0 : memo.inverse ? -90 : 90);
+}
+addEventListener("resize", coucher);
 function quitterEcran() { cle = ""; vue = null; retirerManette(); veille?.release?.().catch(() => {}); veille = null; fermer(); accueil(); }
 async function eveil() { try { if (s && !document.hidden) veille = await navigator.wakeLock?.request("screen"); } catch {} }
 document.addEventListener("visibilitychange", eveil);
@@ -108,8 +114,12 @@ function installer() {
   manette = Manette.creer({ envoyer: c => { if (L.vif("tv", "m", c) && c.tir && vue.viv && vue.ph === "jeu" && !battementTir) { battementTir = setTimeout(() => battementTir = 0, 600); manette.recharge(600); } } });
   parts = { tank: el("div"), nom: el("b"), coeurs: el("div", { class: "coeurs" }), points: el("div", { class: "points" }), mot: el("div", { class: "ma-message", role: "status" }), bonus: el("div", { class: "ma-bonus" }), lent: el("p", { class: "ma-lent", hidden: true }, "Ta liaison avec la TV est trop lente : un robot conduit ton tank. Mets ton téléphone sur le même Wi-Fi que la TV.") };
   const sortie = el("button", { type: "button", class: "sortie", "aria-label": "Quitter la partie", onclick: quitter }); sortie.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
-  ecran = el("div", { class: "ecran" }, el("div", { class: "barre" }, sortie, parts.tank, el("div", { class: "qui" }, parts.nom, parts.coeurs), parts.points), parts.lent, el("div", { class: "milieu" }, parts.mot, parts.bonus), manette.element);
-  document.body.append(ecran); document.documentElement.classList.add("en-jeu"); vuTouche = vue.touche; vuBombe = vue.bombe?.[0] ?? 0; parts.coul = "";
+  const demi = el("button", { type: "button", class: "sortie demi", "aria-label": "Retourner la manette de l'autre côté", onclick() { memo.inverse = !memo.inverse; garder(); coucher(); } }); demi.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg>';
+  ecran = el("div", { class: "ecran" }, el("div", { class: "barre" }, sortie, demi, parts.tank, el("div", { class: "qui" }, parts.nom, parts.coeurs), parts.points), parts.lent, el("div", { class: "milieu" }, parts.mot, parts.bonus), manette.element);
+  document.body.append(ecran); document.documentElement.classList.add("en-jeu");
+  // Partie d'essai : la TV simulée passe en grand, et la manette se pose dessus.
+  try { if (s.essai && parent.essaiPaysage) { parent.essaiPaysage(true); document.documentElement.classList.add("sur-tele"); } } catch {}
+  coucher(); vuTouche = vue.touche; vuBombe = vue.bombe?.[0] ?? 0; parts.coul = "";
   // On répète l'état de la manette : un paquet perdu ne laisse jamais le tank rouler tout seul, et la TV sait que je suis là.
   let lent = 0; battement = setInterval(() => { lent = L.lent ? lent + 1 : 0; parts.lent.hidden = lent < 40; if (manette && !document.hidden && !L.lent) L.vif("tv", "m", manette.etat()); }, 100);
 }
@@ -119,6 +129,7 @@ function jouerVue() {
   parts.coeurs.innerHTML = COEUR.repeat(3); parts.coeurs.setAttribute("aria-label", v.v + " vies"); [...parts.coeurs.children].forEach((c, i) => c.classList.toggle("vide", i >= v.v));
   parts.points.replaceChildren(el("b", {}, String(v.pts)), v.pts > 1 ? "points" : "point");
   manette.mode(!jeu ? "pause" : v.viv ? "tank" : "avion");
+  ecran.dataset.phase = v.ph;
   const t = v.ph === "compte" ? ["Manche " + v.m, "Repère ta couleur sur la TV"] : v.ph === "bilan" ? [v.g === 1 ? "Manche gagnée !" : v.g === 0 ? "Manche perdue" : "Match nul", "La suite arrive sur la TV"] : v.viv ? ["", ""] : ["Tank détruit", "Vise et lâche des bombes"];
   parts.mot.replaceChildren(...(t[0] ? [el("b", {}, t[0]), el("span", {}, t[1])] : []));
   const b = jeu && v.viv ? v.bonus : []; parts.bonus.replaceChildren(...b.map(n => { const c = el("canvas", { width: 80, height: 80 }), x = c.getContext("2d"); x.scale(2, 2); Dessin.bonus(x, n, 20, 20, 18); return el("span", {}, c, Dessin.NOMS[n]); }));
