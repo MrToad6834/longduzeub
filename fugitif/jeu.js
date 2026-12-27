@@ -69,7 +69,8 @@ $("aide").onclick = () => {
     ["radar", "Des positions par moments", "Les chasseurs ne voient un fugitif que toutes les quelques minutes. Entre deux, il peut filer."],
     ["coeur", "Une zone à ne pas quitter", "Dehors, tu perds de la vie et ta position est révélée. La zone rétrécit."],
     ["capture", "La capture", "Touche le fugitif, puis entre le code à 4 chiffres affiché sur son téléphone."],
-    ["piece", "Des points et des pouvoirs", "Marcher, survivre, frôler un chasseur et ouvrir les caisses rapporte des points à dépenser."],
+    ["pouvoirs", "Des pouvoirs", "Survivre, capturer et ouvrir les caisses rapporte des pièces, à dépenser en pouvoirs."],
+    ["trophee", "La victoire", "Les fugitifs gagnent s'il en reste au moins un à la fin du temps. Les chasseurs gagnent s'ils les attrapent tous avant."],
     ["poche", "Garde l'app ouverte", "iPhone coupe la position si l'écran se verrouille. Utilise le mode Poche pendant que tu marches."]];
   const u = el("ul", { className: "etapes" });
   for (const [i, t, x] of l) { const li = html("li", ic(i, 52)); li.append(el("div", {}, el("b", { textContent: t }), el("span", { textContent: x }))); u.append(li); }
@@ -114,8 +115,41 @@ function garder(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } 
 /* ---------- Préparation ---------- */
 let reglages, camps = {}, mini, cercle, centree = false, envoiPrepa;
 const RAYONS = v => Math.round(80 * Math.pow(3000 / 80, v / 100) / 10) * 10;
-const OPTIONS = [["duree", "Durée de la chasse", [10, 15, 20, 30, 45, 60, 90], v => `${v} min`], ["cache", "Temps pour se cacher", [1, 2, 3, 5, 10, 15], v => `${v} min`],
-  ["ping", "Positions révélées", [1, 2, 3, 5, 8], v => `${v} min`], ["chasseurs", "Chasseurs", [1, 2, 3, 4, 5, 6, 7, 8], v => v]];
+// Tous les temps sont en minutes.
+const temps = v => v < 1 || v % 1 ? (v < 1 ? `${Math.round(v * 60)} s` : `${Math.floor(v)} min ${DOUBLE(Math.round(v % 1 * 60))}`) : `${v} min`;
+const MINUTES = [.5, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60];
+const OPTIONS = {
+  partie: ["La partie", [["duree", "Durée de la chasse", [5, 10, 15, 20, 25, 30, 40, 45, 60, 75, 90, 120], temps], ["cache", "Temps pour se cacher", MINUTES.slice(0, 14), temps],
+    ["ping", "Positions révélées toutes les", MINUTES.slice(0, 14), temps], ["dehors", "Survie hors de la zone", [.25, .5, .75, 1, 1.5, 2, 3, 5], temps],
+    ["chasseurs", "Nombre de chasseurs", [1, 2, 3, 4, 5, 6, 7, 8], v => v, r => r.equipes === "hasard" && r.mode !== "solo"]],
+    r => `${temps(r.duree)}, révélations toutes les ${temps(r.ping)}`],
+  zone: ["La zone rétrécit", [["etapes", "Nombre de fois", [1, 2, 3, 4, 5, 6, 8], v => v], ["attente", "Première fois après", MINUTES, temps],
+    ["vitesse", "Durée du rétrécissement", MINUTES.slice(0, 14), temps], ["pause", "Pause entre deux", MINUTES, temps, r => r.etapes > 1], ["finale", "Taille finale", [5, 10, 15, 20, 30, 40, 50, 60, 75], v => `${v} %`]],
+    r => r.retrecit ? `${r.etapes} fois, dès ${temps(r.attente)}` : "Non", "retrecit"],
+  pouvoirs: ["Pouvoirs", [["effets", "Durée des effets", [.25, .5, .75, 1, 1.5, 2, 3], temps]], r => r.pouvoirs ? `Effets de ${temps(r.effets)}` : "Non", "pouvoirs"],
+  largages: ["Largages de caisses", [["premier", "Premier largage après", MINUTES, temps], ["intervalle", "Puis un largage toutes les", MINUTES, temps],
+    ["nombre", "Caisses par largage", [1, 2, 3, 4, 5], v => v], ["vie", "Une caisse reste", MINUTES, temps]], r => r.largages ? `Toutes les ${temps(r.intervalle)}` : "Non", "largages"],
+};
+let ouverte = "partie";
+function dessinerOptions() {
+  const g = reglages, blocs = [];
+  for (const [id, [titre, lignes, resume, interrupteur]] of Object.entries(OPTIONS)) {
+    if (id === "largages" && !g.pouvoirs) continue;
+    const d = el("details", { open: ouverte === id }, el("summary", {}, el("b", { textContent: titre }), el("span", { textContent: resume(g) })));
+    d.firstChild.onclick = e => { e.preventDefault(); ouverte = ouverte === id ? "" : id; dessinerOptions(); };
+    if (interrupteur) d.append(el("label", {}, "Activé", el("input", { type: "checkbox", checked: g[interrupteur], onchange: e => changer({ [interrupteur]: e.target.checked }) })));
+    if (!interrupteur || g[interrupteur]) for (const [cle, texte, valeurs, dit, montrerSi] of lignes) {
+      if (montrerSi && !montrerSi(g)) continue;
+      const avant = valeurs.filter(v => v < g[cle]).pop(), apres = valeurs.find(v => v > g[cle]);
+      const b = (t, v) => el("button", { type: "button", textContent: t, ariaLabel: `${texte} ${t}`, disabled: v === undefined, onclick: () => changer({ [cle]: v }) });
+      d.append(el("div", {}, texte, el("span", { className: "pas" }, b("−", avant), el("b", { textContent: dit(g[cle]) }), b("+", apres))));
+    }
+    const trop = id === "zone" && g.retrecit && M.finZone(g) > g.duree, loin = id === "largages" && g.largages && g.premier >= g.duree;
+    if (trop || loin) d.append(el("p", { className: "note", textContent: trop ? `Il faut ${temps(M.finZone(g))} pour tout rétrécir, mais la chasse dure ${temps(g.duree)}. La fin du rétrécissement sera coupée.` : "Le premier largage tombe après la fin de la chasse." }));
+    blocs.push(d);
+  }
+  $("options").replaceChildren(...blocs, el("button", { type: "button", className: "gros", textContent: `Adapter zone et largages à ${temps(g.duree)}`, onclick: () => changer(M.caler(g.duree)) }));
+}
 function preparer() {
   montrer("prepa");
   if (s.entrainement) $("gps").hidden = $("gpsnote").hidden = true; else { $("gps").hidden = $("gpsnote").hidden = false; if (gps.autorise) suivreGps(etatGps); etatGps(); }
@@ -157,10 +191,7 @@ function dessinerPrepa() {
       const b = html("button", `${ic({ cavale: "chasseur", contagion: "equipe", solo: "fugitif" }[id], 48)}<b>${m.nom}</b><span>${m.texte}</span>`);
       b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", reglages.mode === id); b.onclick = () => changer({ mode: id }); return b;
     }));
-    $("options").replaceChildren(...OPTIONS.filter(o => o[0] !== "chasseurs" || (reglages.equipes === "hasard" && reglages.mode !== "solo")).map(([cle, texte, valeurs, dit]) => {
-      const i = valeurs.indexOf(reglages[cle]), b = (t, d) => el("button", { type: "button", textContent: t, ariaLabel: `${texte} ${t}`, disabled: !valeurs[i + d], onclick: () => changer({ [cle]: valeurs[i + d] }) });
-      return el("div", {}, texte, el("span", { className: "pas" }, b("−", -1), el("b", { textContent: dit(reglages[cle]) }), b("+", 1)));
-    }), ...[["retrecit", "La zone rétrécit"], ["pouvoirs", "Pouvoirs et caisses"]].map(([cle, texte]) => el("label", {}, texte, el("input", { type: "checkbox", checked: reglages[cle], onchange: e => changer({ [cle]: e.target.checked }) }))));
+    dessinerOptions();
     for (const b of $("segequipes").children) { b.setAttribute("aria-pressed", b.dataset.v === reglages.equipes); b.onclick = () => changer({ equipes: b.dataset.v }); }
   }
   $("equipesnote").textContent = s.entrainement ? "Tu joues contre des robots, pendant 6 minutes." : choix === "choix" ? (hote ? "Chacun choisit son camp. Tu peux aussi changer celui des autres." : "Choisis ton camp.")
@@ -203,7 +234,7 @@ $("lancer").onclick = () => {
   const c = mini.getCenter();
   $("lancer").disabled = true; setTimeout(() => { $("lancer").disabled = false; }, 3000);
   s.ecrire({ debut: s.maintenant() + 7000, graine: crypto.getRandomValues(new Uint32Array(1))[0], hote: s.moi, equipes,
-    reglages: { ...reglages, ...(s.entrainement ? { duree: 6, cache: .5, ping: .75 } : {}), zone: { lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6), r: rayon() } } });
+    reglages: { ...reglages, ...(s.entrainement ? { ...M.REGLAGES, mode: reglages.mode, duree: 6, cache: .5, ping: .75, attente: 1.5, vitesse: .5, pause: .75, premier: 1, intervalle: 2, vie: 1.5 } : {}), zone: { lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6), r: rayon() } } });
 };
 
 /* ---------- La partie ---------- */
@@ -226,10 +257,11 @@ function publierFiche() {
   Promise.resolve(s.maFiche({ j: Object.values(moi.connus).filter(v => v.de === s.moi).map(({ de, ...v }) => v) })).catch(() => {});
 }
 function commencer(e) {
+  e.reglages = { ...M.REGLAGES, ...e.reglages };
   partie = e; clearTimeout(envoiPrepa); feuille.close();
   const garde = lire(CLE, null), id = s.code + e.debut;
   moi = garde?.id === id ? { ...garde, vus: new Set(garde.vus) } : { id, pts: s.entrainement ? 80 : 0, pv: 100, m: 0, sac: {}, vus: new Set(), envoi: 0, demandes: {}, connus: {}, noms: {}, fini: false };
-  moi.dehors = 0; moi.dernier = null; moi.dernierEnvoi = 0; moi.frisson = 0; moi.dit = {}; moi.arrivee = maintenant();
+  moi.dehors = 0; moi.dernier = null; moi.dernierEnvoi = 0; moi.dit = {}; moi.arrivee = maintenant();
   situation = M.situation(e, journal(), maintenant()); s.suivrePositions?.();
   // Après une coupure, renvoyer ce qui n'était pas parti.
   if (Object.values(moi.connus).some(v => v.de === s.moi && !joueur(s.moi)?.data?.j?.some(w => w.id === v.id))) publierFiche();
@@ -275,7 +307,7 @@ function message(icone, texte, alerte) {
   $("messages").append(d); while ($("messages").children.length > 3) $("messages").firstChild.remove();
   setTimeout(() => d.remove(), 5500);
 }
-function gagner(n, raison, icone = "piece") { moi.pts += n; moi.total = (moi.total ?? 0) + n; if (raison) message(icone, `+${n} ${raison}`); }
+function gagner(n, raison, icone = "piece") { if (!partie.reglages.pouvoirs) return; moi.pts += n; if (raison) message(icone, `+${n} ${raison}`); }
 // Une seule fois par partie.
 const uneFois = (cle, fn) => { if (!moi.dit[cle]) { moi.dit[cle] = 1; fn(); } };
 
@@ -315,16 +347,14 @@ function vivre(j, z, t) {
     if (!moi.dernier) moi.dernier = { ...p };
     const d = M.distance(moi.dernier, p), dt = (p.t - moi.dernier.t) / 1000;
     if (d > Math.max(8, p.p * .6)) {
-      if (dt > 0 && d / dt < 9) { const a = Math.floor(moi.m / M.GAINS.metres); moi.m += d; gagner(Math.floor(moi.m / M.GAINS.metres) - a); }
+      if (dt > 0 && d / dt < 9) moi.m += d;
       moi.dernier = { ...p };
     }
     // Zone : la précision du GPS profite toujours au joueur
     const hors = M.distance(p, z) - Math.min(p.p, 25) > z.r;
     if (hors) {
       if (!moi.dehors) { moi.dehors = t; message("coeur", "Tu es hors de la zone !", true); }
-      if (t - moi.dehors > 6000 && !bouclier) {
-        moi.pv = Math.max(0, moi.pv - 2);
-      }
+      if (!bouclier) moi.pv = Math.max(0, moi.pv - 100 / (e.reglages.dehors * 60));
       if (j.camp === "f" && chasse && t - moi.dernierEnvoi > 12000) publier("dehors");
     } else { if (moi.dehors) message("bouclier", "De retour dans la zone"); moi.dehors = 0; }
     // Caisses
@@ -344,7 +374,7 @@ function vivre(j, z, t) {
   for (const [id, quand] of Object.entries(moi.demandes)) if (quand > 0 && t - quand > 2500) {
     if (situation.prises[id] === s.moi) {
       const cadeau = M.contenu(M.caisses(e).find(c => c.id === id), j.camp);
-      if (cadeau) { moi.sac[cadeau] = (moi.sac[cadeau] ?? 0) + 1; message(cadeau, `Caisse : ${M.POUVOIRS[cadeau].nom} gratuit`); } else gagner(M.GAINS.caisse, "dans la caisse", "caisse");
+      if (cadeau) { moi.sac[cadeau] = (moi.sac[cadeau] ?? 0) + 1; message(cadeau, `Caisse : ${M.POUVOIRS[cadeau].nom} gratuit`); } else gagner(M.GAINS.caisse, "pièces dans la caisse", "caisse");
     } else message("caisse", "Un autre joueur a été plus rapide");
     moi.demandes[id] = -1;
   }
@@ -376,14 +406,6 @@ function vivre(j, z, t) {
   for (const f of situation.pieges) if (frais && t - f.t > 8000 && M.distance(f, p) < M.POUVOIRS.piege.rayon && !moi.vus.has("r" + f.id)) {
     moi.vus.add("r" + f.id); publier("piege"); emettre("declenche", { id: f.id }); message("piege", "Tu as déclenché un piège !", true);
   }
-  // Distance du chasseur le plus proche, affichée au fugitif
-  let pres = Infinity;
-  for (const k of Object.values(situation.joueurs)) if (k.actif && k.camp === "c" && frais) {
-    const q = s.positions[k.id];
-    if (q && t - q.t < 150000 && !situation.actif("masque", f => f.de === k.id)) pres = Math.min(pres, M.distance(q, p));
-  }
-  moi.pres = pres < 40 ? 40 : pres < 80 ? 80 : pres < 150 ? 150 : 0;
-  if (moi.pres && moi.pres < 80 && t - moi.frisson > 60000) { moi.frisson = t; gagner(M.GAINS.frisson, "frisson, un chasseur est tout près", "coeur"); }
 }
 
 // Ce que les autres viennent de faire.
@@ -396,9 +418,9 @@ function nouvelles(t) {
     const d = v.donnees ?? {}, ennemi = j && partie.equipes[v.de] && situation.joueurs[v.de]?.camp !== j.camp;
     if (v.type === "capture" && situation.joueurs[d.cible]?.sorti?.t === v.t) {
       const contagion = partie.reglages.mode === "contagion";
-      if (d.cible === s.moi) { feuille.close(); message("capture", contagion ? "Attrapé ! Tu deviens chasseur" : "Tu es attrapé", true); if (contagion) { moi.pv = 100; moi.ko = 0; moi.pres = 0; } else s.position(null); }
+      if (d.cible === s.moi) { feuille.close(); message("capture", contagion ? "Attrapé ! Tu deviens chasseur" : "Tu es attrapé", true); if (contagion) { moi.pv = 100; moi.ko = 0; } else s.position(null); }
       else { message("capture", `${nom(d.cible)} s'est fait attraper par ${v.de === s.moi ? "toi" : nom(v.de)}`); }
-      if (v.de === s.moi) gagner(M.GAINS.capture, "capture", "capture");
+      if (v.de === s.moi) gagner(M.GAINS.capture, "pièces pour ta capture", "capture");
     } else if (v.type === "rendu") {
       if (v.de === s.moi) { message("coeur", d.cause === "zone" ? "La zone a eu raison de toi" : "Tu t'es rendu", true); if (partie.reglages.mode === "contagion") { moi.pv = 100; moi.ko = 0; } else s.position(null); }
       else { message("fugitif", d.cause === "zone" ? `${nom(v.de)} n'a pas survécu à la zone` : `${nom(v.de)} se rend`); }
@@ -420,7 +442,7 @@ function annonces(z, t) {
   }
   if (z.bouge) uneFois("bouge" + Math.round(z.change), () => { message("coeur", "La zone rétrécit"); });
   else if (z.suivante && avant < 30000) uneFois("avant" + Math.round(z.change), () => { message("coeur", "La zone va rétrécir dans 30 secondes"); });
-  for (const c of M.caisses(partie)) if (t > c.t && t < c.t + 20000) uneFois("caisse" + c.id, () => { message("caisse", "Une caisse vient de tomber"); });
+  for (const c of M.caisses(partie)) if (t > c.t && t < c.t + 20000) uneFois("caisse" + c.t, () => { message("caisse", partie.reglages.nombre > 1 ? "Des caisses viennent de tomber" : "Une caisse vient de tomber"); });
   if (reste < 60000) uneFois("minute", () => { message("fugitif", "Dernière minute !"); });
 }
 
@@ -461,13 +483,13 @@ function dessiner(z, t) {
   for (const k of Object.values(situation.joueurs)) {
     const p = s.positions[k.id];
     if (k.id === s.moi || !k.actif || !p || !camp || t - p.t > 20 * 60000 || p.t < e.debut) continue;
-    if (camp === "f" && k.camp === "c" && !radar && j.actif) continue;
+    if (camp === "f" && k.camp === "c" && j.actif && (!radar || situation.actif("masque", f => f.de === k.id))) continue;
     const m = marque("j" + k.id + k.camp, p, "", () => pion(joueur(k.id)), t - p.t < (k.camp === "c" ? 60000 : 15000) ? nom(k.id) : `${nom(k.id)}, ${court(t - p.t)}`), d = m.getElement();
     if (d) { d.style.setProperty("--teinte", TEINTE[k.camp]); d.classList.toggle("vieux", t - p.t > 90000); d.classList.toggle("neuf", k.camp === "f" && t - p.t < 4000); }
     if (k.camp === "f" && camp === "c" && m.quand !== p.t) { m.quand = p.t; }
   }
-  for (const c of M.caisses(e)) if (t > c.t && t < c.fin && !situation.prises[c.id]) marque("c" + c.id, c, "objet", () => html("div", ic("caisse", 40)), gps.pos ? metres(M.distance(c, gps.pos)) : "");
-  if (camp === "c") for (const f of situation.pieges) marque("p" + f.id, f, "objet", () => html("div", ic("piege", 34)), "");
+  for (const c of M.caisses(e)) if (t > c.t && t < c.fin && !situation.prises[c.id]) marque("c" + c.id, c, "objet", () => html("div", ic("caisse", 30)), "");
+  if (camp === "c") for (const f of situation.pieges) marque("p" + f.id, f, "objet", () => html("div", ic("piege", 26)), "");
   for (const [cle, m] of Object.entries(marques)) if (!m.vu) { m.remove(); delete marques[cle]; }
 
   const panne = j?.actif && situation.effets.find(f => f.p === "blackout" && f.camp !== camp && t < f.jusqu);
@@ -477,21 +499,22 @@ function dessiner(z, t) {
   const cache = situation.phase === "cache", reste = (cache ? M.chasseA(e) : M.finA(e)) - t;
   $("temps").textContent = duree(reste);
   $("camp").innerHTML = ic(camp === "c" ? "chasseur" : camp === "f" ? "fugitif" : "equipe", 28); $("camp").append(!j ? "Spectateur" : !j.actif ? "Éliminé" : CAMP[camp]);
-  $("points").innerHTML = ic("piece", 26); $("points").append(moi.pts);
+  $("points").innerHTML = ""; if (e.reglages.pouvoirs) { $("points").innerHTML = ic("piece", 26); $("points").append(moi.pts); }
   $("vie").firstElementChild.style.width = moi.pv + "%"; $("vie").className = moi.pv < 35 ? "bas" : "";
   const infos = [], info = (a, b, c) => infos.push(el("div", { className: c ? "chaud" : "" }, a, el("b", { textContent: b })));
   if (cache) info(camp === "c" ? "Les fugitifs se cachent" : "Cache-toi, la chasse commence bientôt", "");
   else info(situation.enFuite > 1 ? "Fugitifs en fuite" : "Fugitif en fuite", situation.enFuite);
   if (!cache && j) { const n = M.envoi(e, t), q = M.envoiA(e, n + 1); if (q < M.finA(e)) info(camp === "f" && j.actif ? "Ta position part dans" : "Prochaines positions dans", duree(q - t), camp === "f" && q - t < 20000); }
+  const largage = !cache && M.caisses(e).find(c => c.t > t);
+  if (largage) info("Prochain largage dans", duree(largage.t - t));
   if (bord > 0) info("Reviens dans la zone, suis le pointillé", metres(bord), true);
   if (z.suivante) info(z.bouge ? "La zone rétrécit encore" : "La zone rétrécit dans", duree(z.change - t), z.bouge);
-  if (camp === "f" && j.actif && moi.pres) info("Un chasseur est à moins de", `${moi.pres} m`, true);
   if (!s.entrainement && j?.actif && (!gps.pos || Date.now() - gps.pos.t > 45000)) info(gps.erreur ? "Position introuvable, va à découvert" : "Recherche du GPS…", "", true);
   if (s.entrainement && t - e.debut < 25000) info("Touche la carte pour marcher", "", true);
   $("infos").replaceChildren(...infos);
   $("jeu").style.setProperty("--sous", $("tete").offsetTop + $("tete").offsetHeight + 10 + "px");
   $("noirtemps").textContent = duree(reste);
-  $("noirtxt").textContent = moi.dehors ? "Tu es hors de la zone !" : moi.pres ? `Un chasseur est à moins de ${moi.pres} m` : cache ? "Les fugitifs se cachent" : `${situation.enFuite} en fuite`;
+  $("noirtxt").textContent = moi.dehors ? "Tu es hors de la zone !" : cache ? "Les fugitifs se cachent" : `${situation.enFuite} en fuite`;
   dessinerBarre(j);
 }
 let barre = "";
@@ -515,13 +538,13 @@ function boutique() {
   const chasse = situation.phase === "chasse";
   const l = Object.entries(M.POUVOIRS).filter(([, p]) => !p.camp || p.camp === j.camp).map(([id, p]) => {
     const libre = moi.sac[id] ?? 0, b = html("button", `${ic(id, 50)}<span></span><b></b>`); b.type = "button";
-    b.children[1].append(p.nom, el("small", { textContent: p.texte }));
+    b.children[1].append(p.nom, el("small", { textContent: p.texte.replace("{d}", temps(partie.reglages.effets)) }));
     if (libre) b.children[2].textContent = libre > 1 ? `Gratuit ×${libre}` : "Gratuit"; else { b.children[2].innerHTML = ic("piece", 24); b.children[2].append(p.prix); }
     b.disabled = !chasse || !!moi.ko || (!libre && moi.pts < p.prix) || (id === "trousse" && moi.pv >= 100);
     b.onclick = () => { feuille.close(); if (p.viser) commencerVisee(id); else utiliser(id); };
     return b;
   });
-  ouvrirFeuille("Pouvoirs", el("p", { textContent: chasse ? `Tu as ${moi.pts} points.` : "Les pouvoirs s'ouvrent quand la chasse commence." }), el("div", { className: "liste-p" }, ...l));
+  ouvrirFeuille("Pouvoirs", el("p", { textContent: chasse ? `Tu as ${moi.pts} pièces.` : "Les pouvoirs s'ouvrent quand la chasse commence." }), el("div", { className: "liste-p" }, ...l));
 }
 function utiliser(id, lieu) {
   const j = mien(), p = M.POUVOIRS[id]; if (!j?.actif || situation.phase !== "chasse" || moi.ko) return;
@@ -602,13 +625,12 @@ function terminer() {
   veille?.release?.().catch(() => {}); veille = null;
   const premiere = !moi.fini;
   if (premiere) {
-    if (j?.actif && j.camp === "f" && situation.fini.camp === "f") gagner(100);
     moi.fini = true; enregistrer();
-    if (j) emettre("bilan", { pts: moi.total ?? 0, m: Math.round(moi.m) });
-    if (j && situation.fini.camp && !s.entrainement) Compte.terminer("Fugitif", bravo, { points: moi.total ?? 0, metres: Math.round(moi.m), captures: j.captures });
+    if (j) emettre("bilan", { m: Math.round(moi.m) });
+    if (j && situation.fini.camp && !s.entrainement) Compte.terminer("Fugitif", bravo, { metres: Math.round(moi.m), captures: j.captures });
   }
   arreterGps();
-  if (s.entrainement) s.joueurs.forEach(k => { if (k.id !== s.moi && e.equipes[k.id]) k.data.j = [...(k.data.j ?? []), { id: "b" + k.id, type: "bilan", t: maintenant(), donnees: { pts: 60 + 80 * (situation.joueurs[k.id].captures) + Math.floor(Math.random() * 60), m: 400 + Math.floor(Math.random() * 500) } }]; });
+  if (s.entrainement) s.joueurs.forEach(k => { if (k.id !== s.moi && e.equipes[k.id]) k.data.j = [...(k.data.j ?? []), { id: "b" + k.id, type: "bilan", t: maintenant(), donnees: { m: 400 + Math.floor(Math.random() * 500) } }]; });
   montrer("fin"); dessinerFin(true);
   arrets.push(s.ecouter("joueurs", () => { if (ecran === "fin" && partie) { situation = M.situation(partie, journal(), maintenant()); dessinerFin(false); } }));
 }
@@ -618,19 +640,22 @@ function dessinerFin(tout) {
     f.innerHTML = `${ic(!camp ? "equipe" : camp === "c" ? "chasseur" : "fugitif", 130)}<h1></h1><p></p><ul class="rangs"></ul><div id="xp"></div>`;
     f.firstChild.classList.add("grand");
     f.children[1].textContent = !camp ? "Partie arrêtée" : !j ? "Partie terminée" : bravo ? "Victoire !" : "Défaite";
-    f.children[2].textContent = !camp ? "Cette partie ne compte pas dans les statistiques." : camp === "c" ? "Tous les fugitifs ont été attrapés." : "Le temps est écoulé, des fugitifs courent toujours.";
+    f.children[2].textContent = !camp ? "Cette partie ne compte pas dans les statistiques." : camp === "c" ? "Tous les fugitifs ont été attrapés." : situation.enFuite > 1 ? `Le temps est écoulé et ${situation.enFuite} fugitifs ont survécu.` : "Le temps est écoulé et un fugitif a survécu.";
     try { if (j && camp && !s.entrainement && typeof Passe !== "undefined") $("xp").append(Passe.bilan()); } catch (x) { console.error(x); }
     if (s.estHote) f.append(el("button", { type: "button", className: "gros fort", textContent: "Rejouer", onclick: () => { camps = {}; s.rejouer(); } }));
     else f.append(el("p", { className: "note", textContent: "L'hôte peut relancer une partie." }));
     f.append(el("button", { type: "button", className: "lien", textContent: "Quitter", onclick: sortir }));
   }
-  const l = Object.values(situation.joueurs).map(k => ({ k, b: situation.bilans[k.id] })).sort((a, b) => (b.b?.pts ?? -1) - (a.b?.pts ?? -1));
-  f.querySelector(".rangs").replaceChildren(...l.map(({ k, b }, i) => {
-    const d = [CAMP[k.depart]]; if (k.captures) d.push(`${k.captures} capture${k.captures > 1 ? "s" : ""}`);
-    if (k.depart === "f") d.push(k.sorti ? `pris après ${Math.max(1, Math.round((k.sorti.t - M.chasseA(e)) / 60000))}\u00a0min` : "jamais pris");
+  // Les vainqueurs d'abord, puis par temps de survie ou nombre de captures. Aucun score.
+  const survie = k => k.depart === "f" ? (k.sorti?.t ?? Infinity) : k.captures;
+  const l = Object.values(situation.joueurs).sort((a, b) => M.gagne(e, situation, b.id) - M.gagne(e, situation, a.id) || (a.depart === b.depart ? (survie(b) > survie(a)) - (survie(b) < survie(a)) : a.depart === "f" ? -1 : 1));
+  f.querySelector(".rangs").replaceChildren(...l.map(k => {
+    const d = [], b = situation.bilans[k.id];
+    if (k.depart === "f") d.push(!k.sorti ? "a survécu" : `${{ abandon: "parti", zone: "perdu hors zone" }[k.sorti.cause] ?? "pris"} après ${Math.max(1, Math.round((k.sorti.t - M.chasseA(e)) / 60000))}\u00a0min`);
+    if (k.depart === "c" || k.captures) d.push(`${k.captures} capture${k.captures > 1 ? "s" : ""}`);
     if (b) d.push(metres(b.m));
-    const li = el("li", { className: k.id === s.moi ? "toi" : "" }, i < 3 && b ? html("span", ic("medaille" + (i + 1), 38), "place") : el("span", { className: "place", textContent: i + 1 }), avatar(joueur(k.id)), el("span", { className: "nom", textContent: nom(k.id) }, el("small", { textContent: d.join(", ") })), el("b", { textContent: b ? b.pts : "…" }));
-    return li;
+    return el("li", { className: k.id === s.moi ? "toi" : "" }, avatar(joueur(k.id)), el("span", { className: "nom", textContent: nom(k.id) }, el("small", { textContent: `${CAMP[k.depart]}, ${d.join(", ")}` })),
+      M.gagne(e, situation, k.id) ? html("span", ic("trophee", 36)) : html("span", ic(k.depart === "c" ? "chasseur" : "fugitif", 32), "perdu"));
   }));
 }
 montrer("accueil");

@@ -38,12 +38,18 @@ button:disabled{opacity:.45}
 #modes span{align-self:start;color:var(--doux);font-size:15px;line-height:1.3}
 #modes [aria-checked=true]{background:var(--degrade)}
 #modes [aria-checked=true] span{color:#fff}
-#options{border-radius:18px;background:var(--carte);padding:4px 14px}
-#options>div,#options>label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px}
-#options>*+*{border-top:1px solid #ffffff14}
-.pas{display:flex;align-items:center;gap:4px}
-.pas b{min-width:68px;text-align:center;font-weight:600}
-.pas button{width:44px;height:44px;border:0;border-radius:14px;background:#3a3a5a;font-size:22px;line-height:1}
+#options{display:grid;gap:10px}
+#options details{padding:0 14px;border-radius:18px;background:var(--carte)}
+#options summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;list-style:none;cursor:pointer}
+#options summary::-webkit-details-marker{display:none}
+#options summary b{font-weight:600}
+#options summary span{color:var(--doux);font-size:15px;text-align:right}
+#options details[open] summary span{display:none}
+#options details>div,#options details>label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px}
+#options details>*+*{border-top:1px solid #ffffff14}
+.pas{flex:none;display:flex;align-items:center;gap:4px}
+.pas b{min-width:74px;white-space:nowrap;text-align:center;font-weight:600}
+.pas button{flex:none;width:44px;height:44px;border:0;border-radius:14px;background:#3a3a5a;font-size:22px;line-height:1}
 #options input{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;margin:0;border-radius:16px;background:#3a3a5a;transition:background .15s;cursor:pointer}
 #options input::before{content:"";display:block;width:26px;height:26px;margin:3px;border-radius:50%;background:#fff;transition:transform .15s}
 #options input:checked{background:#c8414f}
@@ -112,16 +118,18 @@ button:disabled{opacity:.45}
 #viser button{min-height:50px;border:0;border-radius:16px;background:#3a3a5a;font-size:17px;font-weight:600}
 /* Pions */
 .pion{display:grid;justify-items:center;width:0!important;height:0!important;overflow:visible}
-.pion>div{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translateY(-22px)}
-.pion .rond{width:42px;height:42px;font-size:17px;border:3px solid var(--teinte);box-shadow:0 3px 8px #000a}
-.pion .skin{width:46px;height:46px;filter:drop-shadow(0 3px 5px #000a)}
-.pion span:not(.rond){margin-top:3px;padding:1px 8px;border-radius:9px;background:#1b1b30e6;font-size:13px;line-height:1.35;font-weight:600;white-space:nowrap}
+.pion>div{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translateY(-15px)}
+.pion .rond{width:28px;height:28px;font-size:13px;box-sizing:content-box;border:2px solid var(--teinte);box-shadow:0 3px 8px #000a}
+/* Leaflet remet les images des marqueurs à leur taille réelle : on impose celle du pion. */
+.leaflet-container .leaflet-marker-pane .pion .rond>img{width:100%;height:100%;max-width:100%!important;max-height:100%!important}
+.leaflet-container .leaflet-marker-pane .pion .skin{width:32px;height:32px;max-width:32px!important;max-height:32px!important;filter:drop-shadow(0 3px 5px #000a)}
+.pion span:not(.rond){margin-top:3px;padding:0 6px;border-radius:8px;background:#1b1b30e6;font-size:12px;line-height:1.35;font-weight:600;white-space:nowrap}
 .pion.vieux{opacity:.6}
-.pion.neuf>div::before{content:"";position:absolute;top:-1px;width:44px;height:44px;border-radius:50%;border:3px solid var(--teinte);animation:onde 1.2s ease-out 3}
+.pion.neuf>div::before{content:"";position:absolute;top:0;width:32px;height:32px;border-radius:50%;border:2px solid var(--teinte);animation:onde 1.2s ease-out 3}
 @keyframes onde{to{transform:scale(3.4);opacity:0}}
-.objet>div{transform:translateY(-20px)}
-.moi>div{transform:translateY(-24px)}
-.moi i{position:absolute;top:-15px;width:0;height:0;border:9px solid #0000;border-top:0;border-bottom:13px solid #fff;transform-origin:50% 39px;filter:drop-shadow(0 1px 2px #0008)}
+.objet>div{transform:translateY(-15px)}
+.moi>div{transform:translateY(-16px)}
+.moi i{position:absolute;top:-10px;width:0;height:0;border:6px solid #0000;border-top:0;border-bottom:9px solid #fff;transform-origin:50% 26px;filter:drop-shadow(0 1px 2px #0008)}
 /* Feuilles */
 dialog{width:100%;max-width:520px;max-height:86dvh;margin:auto auto 0;padding:20px 16px calc(20px + var(--bas));border:0;border-radius:26px 26px 0 0;background:#232339;color:#fff;overflow-y:auto;overscroll-behavior:contain}
 dialog[open]{animation:monte .22s ease-out}
@@ -163,3 +171,8 @@ dialog p{margin:8px 0;color:var(--doux)}
 #noir #noiraide{position:absolute;bottom:calc(30px + var(--bas));max-width:280px;font-size:15px;color:#6f6f86}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 #xp:not(:empty){margin-top:10px;text-align:left}
+.rangs .perdu{opacity:.35}
+#options summary::after{content:"";flex:none;width:9px;height:9px;margin:-5px 3px 0 0;border:solid var(--doux);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+#options summary span{flex:1}
+#options details[open] summary{justify-content:space-between}
+#options details[open] summary::after{margin-top:5px;transform:rotate(225deg)}

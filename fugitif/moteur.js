@@ -8,21 +8,31 @@ const Moteur = (() => {
     contagion: { nom: "Contagion", texte: "Un fugitif attrapé devient chasseur. Le dernier en fuite a gagné." },
     solo: { nom: "Seul contre tous", texte: "Un seul fugitif, et tous les autres à ses trousses." },
   };
-  // camp : f = fugitif, c = chasseur, "" = les deux. duree en secondes.
+  // camp : f = fugitif, c = chasseur, "" = les deux. duree : dure le temps réglé par l'hôte.
   const POUVOIRS = {
     brouilleur: { camp: "f", nom: "Brouilleur", prix: 60, texte: "Ta prochaine position n'est pas envoyée." },
     leurre: { camp: "f", nom: "Leurre", prix: 50, viser: true, texte: "Ta prochaine position s'affiche à l'endroit de ton choix." },
-    radar: { camp: "f", nom: "Radar", prix: 45, duree: 45, texte: "Tu vois les chasseurs pendant 45 secondes." },
-    bouclier: { camp: "f", nom: "Bouclier", prix: 40, duree: 90, texte: "Sortir de la zone ne te blesse plus pendant 90 secondes." },
+    radar: { camp: "f", nom: "Radar", prix: 45, duree: true, texte: "Tu vois les chasseurs pendant {d}." },
+    bouclier: { camp: "f", nom: "Bouclier", prix: 40, duree: true, texte: "Sortir de la zone ne te blesse plus pendant {d}." },
     scan: { camp: "c", nom: "Scan", prix: 70, texte: "Tous les fugitifs apparaissent tout de suite sur la carte." },
     drone: { camp: "c", nom: "Drone", prix: 45, viser: true, rayon: 150, texte: "Révèle les fugitifs à moins de 150 m d'un point de la carte." },
     piege: { camp: "c", nom: "Piège", prix: 35, rayon: 25, texte: "Posé là où tu es. Il révèle le fugitif qui passe à moins de 25 m." },
-    masque: { camp: "c", nom: "Masque", prix: 50, duree: 60, texte: "Les fugitifs ne sentent plus ton approche pendant 60 secondes." },
-    blackout: { camp: "", nom: "Panne", prix: 90, duree: 45, texte: "La carte des adversaires est coupée pendant 45 secondes." },
+    masque: { camp: "c", nom: "Masque", prix: 50, duree: true, texte: "Le radar des fugitifs ne te voit plus pendant {d}." },
+    blackout: { camp: "", nom: "Panne", prix: 90, duree: true, texte: "La carte des adversaires est coupée pendant {d}." },
     trousse: { camp: "", nom: "Trousse", prix: 40, texte: "Tu récupères 50 points de vie." },
   };
-  const GAINS = { minute: 10, capture: 80, caisse: 50, frisson: 15, metres: 25 };
-  const REGLAGES = { mode: "cavale", equipes: "hasard", chasseurs: 1, duree: 30, cache: 5, ping: 3, retrecit: true, pouvoirs: true, zone: null };
+  // Les pièces ne servent qu'à payer les pouvoirs, elles ne décident jamais du vainqueur.
+  const GAINS = { minute: 12, capture: 80, caisse: 50 };
+  // Tous les temps sont en minutes. finale : taille du dernier cercle, en % du premier.
+  const REGLAGES = { mode: "cavale", equipes: "hasard", chasseurs: 1, duree: 30, cache: 5, ping: 3, dehors: 1,
+    retrecit: true, etapes: 4, attente: 6, vitesse: 2, pause: 4, finale: 20,
+    pouvoirs: true, effets: .75, largages: true, premier: 5, intervalle: 10, vie: 6, nombre: 1, zone: null };
+  // Les temps de la zone et des largages qui vont bien avec une durée de partie.
+  function caler(duree) {
+    const rond = v => v >= 1.5 ? Math.round(v) : Math.max(.5, Math.round(v * 2) / 2);
+    return { attente: rond(duree * .2), vitesse: rond(duree / 15), pause: rond(duree * .13), etapes: 4, premier: rond(duree / 6), intervalle: rond(duree / 3), vie: rond(duree / 5) };
+  }
+  const finZone = r => r.attente + r.etapes * r.vitesse + (r.etapes - 1) * r.pause;
 
   const RAD = Math.PI / 180, TERRE = 6371008;
   function distance(a, b) {
@@ -45,35 +55,42 @@ const Moteur = (() => {
   const finA = e => chasseA(e) + e.reglages.duree * MIN;
 
   // Les cercles successifs, tirés une fois pour toutes à partir de la graine.
-  const TAILLES = [1, .75, .52, .34, .2];
   function cercles(e) {
-    const h = hasard(e.graine), z = e.reglages.zone, l = [{ lat: z.lat, lng: z.lng, r: z.r }];
-    if (e.reglages.retrecit) for (let i = 1; i < TAILLES.length; i++) {
-      const r = Math.max(40, z.r * TAILLES[i]), a = l[i - 1];
+    const g = e.reglages, h = hasard(e.graine), z = g.zone, l = [{ lat: z.lat, lng: z.lng, r: z.r }];
+    if (g.retrecit) for (let i = 1; i <= g.etapes; i++) {
+      const r = Math.min(z.r, Math.max(30, z.r * Math.pow(g.finale / 100, i / g.etapes))), a = l[i - 1];
       l.push({ ...dansCercle(a, Math.max(0, a.r - r), h), r });
     }
     return l;
   }
-  // La zone à l'instant t : cercle actuel, cercle suivant, et ce qui se passe.
+  // La zone à l'instant t : cercle actuel, cercle suivant, et quand ça change.
   function zone(e, t) {
-    const l = cercles(e), n = l.length - 1;
-    if (!n || t < chasseA(e)) return { ...l[0], suivante: n && t > e.debut ? l[1] : null, bouge: false, change: chasseA(e) + (n ? .6 * e.reglages.duree * MIN / n : 0) };
-    const pas = e.reglages.duree * MIN / n, k = Math.min(n - 1, Math.floor((t - chasseA(e)) / pas));
-    const debut = chasseA(e) + k * pas, part = Math.min(1, (t - debut) / pas), a = l[k], b = l[k + 1];
-    if (part < .6) return { ...a, suivante: b, bouge: false, change: debut + .6 * pas };
-    const f = (part - .6) / .4, m = (x, y) => x + (y - x) * f;
-    return { lat: m(a.lat, b.lat), lng: m(a.lng, b.lng), r: m(a.r, b.r), suivante: b, bouge: true, change: debut + pas };
+    const g = e.reglages, l = cercles(e), fin = finA(e);
+    if (t >= e.debut) for (let i = 1; i < l.length; i++) {
+      const a = l[i - 1], b = l[i], part = chasseA(e) + (g.attente + (i - 1) * (g.vitesse + g.pause)) * MIN, arrivee = part + g.vitesse * MIN;
+      if (part >= fin) return { ...a, suivante: null, bouge: false, change: fin };
+      if (t < part) return { ...a, suivante: b, bouge: false, change: part };
+      if (t < arrivee) {
+        const f = (t - part) / (arrivee - part), m = (x, y) => x + (y - x) * f;
+        return { lat: m(a.lat, b.lat), lng: m(a.lng, b.lng), r: m(a.r, b.r), suivante: b, bouge: true, change: arrivee };
+      }
+    }
+    return { ...(t < e.debut ? l[0] : l[l.length - 1]), suivante: null, bouge: false, change: fin };
   }
 
   // Les caisses : apparaissent en cours de partie, premier arrivé, premier servi.
   function caisses(e) {
-    if (!e.reglages.pouvoirs) return [];
-    const h = hasard(e.graine ^ 0x5bd1e995), l = [], nb = Math.max(1, Math.round(Object.keys(e.equipes).length / 4));
-    const pas = Math.max(45000, e.reglages.duree * MIN / 9);
-    for (let k = 0; k < 8; k++) for (let i = 0; i < nb; i++) {
-      const t = chasseA(e) + k * pas + pas * .3, z = zone(e, t), c = z.suivante ?? z;
-      const p = dansCercle(c, c.r * .8, h), sorte = h();
-      l.push({ id: `${k}-${i}`, t, fin: t + 2.5 * pas, lat: p.lat, lng: p.lng, bonus: sorte < .5 ? "points" : "pouvoir", tirage: h() });
+    const g = e.reglages, l = [];
+    if (!g.pouvoirs || !g.largages) return l;
+    const h = hasard(e.graine ^ 0x5bd1e995);
+    for (let k = 0; k < 60; k++) {
+      const t = chasseA(e) + (g.premier + k * g.intervalle) * MIN;
+      if (t >= finA(e)) break;
+      const z = zone(e, t), c = z.suivante ?? z;
+      for (let i = 0; i < g.nombre; i++) {
+        const p = dansCercle(c, c.r * .8, h), sorte = h();
+        l.push({ id: `${k}-${i}`, t, fin: t + g.vie * MIN, lat: p.lat, lng: p.lng, bonus: sorte < .5 ? "points" : "pouvoir", tirage: h() });
+      }
     }
     return l;
   }
@@ -120,7 +137,7 @@ const Moteur = (() => {
       else if (v.type === "pouvoir") {
         const p = POUVOIRS[d.p];
         if (!p || (p.camp && p.camp !== j.camp)) continue;
-        const f = { id: v.id, p: d.p, de: v.de, camp: j.camp, t: v.t, jusqu: v.t + (p.duree ?? 0) * 1000, lat: d.lat, lng: d.lng };
+        const f = { id: v.id, p: d.p, de: v.de, camp: j.camp, t: v.t, jusqu: v.t + (p.duree ? e.reglages.effets * MIN : 0), lat: d.lat, lng: d.lng };
         effets.push(f);
         if (d.p === "piege") pieges[v.id] = f;
       }
@@ -154,6 +171,6 @@ const Moteur = (() => {
     const l = melanger(ids, h), n = Math.max(1, Math.min(l.length - 1, nbChasseurs));
     return Object.fromEntries(l.map((id, i) => [id, i < n ? "c" : "f"]));
   }
-  return { MIN, MODES, POUVOIRS, GAINS, REGLAGES, distance, decaler, hasard, dansCercle, melanger, chasseA, finA, cercles, zone, caisses, contenu, envoi, envoiA, codeDe, situation, gagne, camouflage, equipes };
+  return { MIN, MODES, POUVOIRS, GAINS, REGLAGES, caler, finZone, distance, decaler, hasard, dansCercle, melanger, chasseA, finA, cercles, zone, caisses, contenu, envoi, envoiA, codeDe, situation, gagne, camouflage, equipes };
 })();
 if (typeof module !== "undefined") module.exports = Moteur;

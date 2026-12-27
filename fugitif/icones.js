@@ -7,7 +7,6 @@ const Icones = (() => {
   const g = id => `url(#fg-${id})`;
   const eclat = (x, y, rx, ry, a = -30) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".65" transform="rotate(${a} ${x} ${y})"/>`;
   const trait = (chemin, c, l) => `<path d="${chemin}" fill="none" stroke="${c}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const medaille = (c, n) => `<path d="M18 4h12l6 22H26ZM46 4H34l-6 22h10Z" fill="${g("r")}"/><circle cx="32" cy="41" r="19" fill="${g(c)}"/><circle cx="32" cy="41" r="14" fill="#0002"/><text x="32" y="49" text-anchor="middle" font-family="Outfit,system-ui,sans-serif" font-weight="700" font-size="22" fill="#fff">${n}</text>${eclat(23, 30, 5, 2.6)}`;
   const DESSINS = {
     fugitif: `<g fill="none" stroke="${g("c")}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M36 23 28 38 40 45 37 58"/><path d="M28 38 22 48 8 49"/><path d="M36 24 23 22 15 31" stroke-width="7"/><path d="M37 25 45 33 55 29" stroke-width="7"/></g><circle cx="43" cy="11" r="8" fill="${g("c")}"/>${eclat(40, 8, 3, 1.8)}`,
     chasseur: `<path d="M12 18q0-7 8-7t8 7l3 28H5Z" fill="${g("o")}"/><path d="M52 18q0-7-8-7t-8 7l-3 28h26Z" fill="${g("o")}"/><rect x="26" y="22" width="12" height="14" rx="4" fill="#8f2a10"/><circle cx="17" cy="45" r="13" fill="#8f2a10"/><circle cx="47" cy="45" r="13" fill="#8f2a10"/><circle cx="17" cy="45" r="9.5" fill="${g("b")}"/><circle cx="47" cy="45" r="9.5" fill="${g("b")}"/>${eclat(14, 41, 3.6, 2.2)}${eclat(44, 41, 3.6, 2.2)}${eclat(17, 17, 2, 5, 12)}${eclat(43, 17, 2, 5, 12)}`,
@@ -29,7 +28,7 @@ const Icones = (() => {
     code: `<rect x="5" y="13" width="54" height="38" rx="9" fill="${g("c")}"/><rect x="11" y="25" width="42" height="16" rx="5" fill="#06303b"/><g fill="#a5fff0"><circle cx="19" cy="33" r="3"/><circle cx="28" cy="33" r="3"/><circle cx="37" cy="33" r="3"/><circle cx="46" cy="33" r="3"/></g>${eclat(14, 19, 5, 1.8, -8)}`,
     pouvoirs: `<path d="M36 3 10 36h17l-6 25 33-36H36l8-22Z" fill="${g("p")}" stroke="${g("p")}" stroke-width="3" stroke-linejoin="round"/>${eclat(28, 21, 2.4, 7, 38)}`,
     equipe: `<circle cx="22" cy="19" r="11" fill="${g("o")}"/><path d="M3 55c0-15 8-22 19-22s19 7 19 22Z" fill="${g("o")}"/><circle cx="44" cy="24" r="9.500" fill="${g("c")}"/><path d="M28 57c0-13 7-19 16-19s17 6 17 19Z" fill="${g("c")}"/>${eclat(18, 14, 4, 2.2)}${eclat(41, 20, 3, 1.8)}`,
-    medaille1: medaille("j", 1), medaille2: medaille("ag", 2), medaille3: medaille("br", 3),
+    trophee: `<path d="M14 12H5q0 17 14 19M50 12h9q0 17-14 19" fill="none" stroke="${g("j")}" stroke-width="5" stroke-linecap="round"/><path d="M13 5h38c0 21-6 33-19 33S13 26 13 5Z" fill="${g("j")}"/><path d="M28 36h8v12h-8Z" fill="#c87800"/><rect x="18" y="47" width="28" height="12" rx="4" fill="${g("w")}"/>${eclat(21, 15, 3, 7, 6)}`,
   };
   document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${DEFS}</defs></svg>`);
   const html = (nom, taille = 32) => `<svg class="ic" width="${taille}" height="${taille}" viewBox="0 0 64 64" aria-hidden="true">${DESSINS[nom] ?? ""}</svg>`;
