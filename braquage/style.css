@@ -6,8 +6,10 @@ main.page:has(>#scene){display:flex;flex-direction:column;min-height:100vh;min-h
 h2{margin:0;font-size:24px;font-weight:700;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
 h3{font-size:18px;font-weight:600;line-height:1.2}
 button{touch-action:manipulation}
-:root{--accent:#ffc23d;--lueur:transparent}
-body{background:radial-gradient(120% 420px at 50% 0,var(--lueur),transparent) no-repeat,var(--nuit)}
+:root{--accent:#ffc23d;--photo:none}
+/* Pendant la partie, la photo de l'étape derrière le haut de l'écran. */
+body::before{content:"";position:fixed;z-index:-1;inset:0 0 auto;height:min(62vh,560px);background:linear-gradient(#12121fb3,#12121f8c 35%,#1b1b30d9 72%,var(--nuit)),var(--photo) center/cover;opacity:0;transition:opacity .5s;pointer-events:none}
+.en-photo body{background:none}.en-photo body::before{opacity:1}
 /* Entrée d'une étape : les blocs montent l'un après l'autre. */
 #scene>:not(.ac){animation:monte .4s cubic-bezier(.2,.9,.3,1) both}#scene>:nth-child(2){animation-delay:.06s}#scene>:nth-child(3){animation-delay:.12s}#scene>:nth-child(n+4){animation-delay:.18s}
 @keyframes monte{from{opacity:0;transform:translateY(18px)}}
@@ -41,10 +43,23 @@ body{background:radial-gradient(120% 420px at 50% 0,var(--lueur),transparent) no
 .bascule i{flex:none;width:52px;height:32px;padding:3px;border-radius:16px;background:#4a4a6c}
 .bascule i::before{content:"";display:block;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
 .bascule[aria-checked=true] i{background:#d98e0b}.bascule[aria-checked=true] i::before{transform:translateX(20px)}
-.univers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.univers button{display:grid;justify-items:center;align-content:start;gap:6px;padding:12px 4px 10px;border:2px solid transparent;border-radius:18px;background:radial-gradient(circle at 50% 30%,var(--f),var(--g));cursor:pointer;transition:transform .15s}
-.univers button:active{transform:scale(.95)}.univers img{width:60px;height:60px;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}.univers b{font-weight:600;font-size:14px;line-height:1.15;text-align:center;text-wrap:balance}
-.univers [aria-pressed=true]{border-color:var(--a)}.univers [aria-pressed=true] img{transform:scale(1.14) rotate(-4deg)}
+.affiches button{position:relative;display:block;overflow:hidden;padding:0;border:0;border-radius:20px;background:#101020;color:#fff;text-align:left;cursor:pointer;isolation:isolate;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.affiches button::after{content:"";position:absolute;z-index:3;inset:0;border:3px solid transparent;border-radius:inherit;transition:border-color .2s}
+.affiches [aria-pressed=true]::after{border-color:var(--a)}
+.affiches .photo{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.affiches [aria-pressed=true] .photo{transform:scale(1.08)}
+.affiches span{position:absolute;z-index:2;inset:auto 0 0;display:grid;gap:2px;padding:44px 14px 12px;background:linear-gradient(transparent,#0b0b18e6 55%)}
+.affiches b{font-weight:700;font-size:20px;line-height:1.1;text-wrap:balance}.affiches small{font-size:14px;line-height:1.25;color:#dcdcf0}
+.rail{display:flex;gap:12px;margin:0 -16px;padding:6px 16px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.rail button{flex:none;width:min(66vw,260px);height:clamp(150px,25vh,220px);scroll-snap-align:center;transform:scale(.94)}.rail [aria-pressed=true]{transform:none}
+.grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grille button{height:128px}.grille b{font-size:16px}.grille small{display:none}.grille span{padding:34px 12px 10px}.grille button:active{transform:scale(.96)}
+.choix{width:100%;min-width:0}.choix h2{margin:0 0 6px;font-size:20px;text-align:center}
+.avec-affiches .ac-logo{height:clamp(84px,15vh,150px)!important}.avec-affiches .ac-phrase{margin-top:4px!important;font-size:19px}
+.avec-affiches .choix{margin-top:14px}.avec-affiches .ac-boutons{padding-top:14px}
+.avec-affiches .ac-btn{min-height:60px}
+@media(max-height:620px){.avec-affiches .ac-detail{display:none}.rail button{height:130px}}
+.en-photo #scene .centre .doux,.en-photo #scene>.doux{color:#e4e4f2}.en-photo #scene h2,.en-photo #scene .centre p,.en-photo .haut h1,.en-photo #scene h3{text-shadow:0 1px 6px #000c}
+.en-photo .infos li,.en-photo .table li,.en-photo .role,.en-photo .attente{background:#26263fee}
 /* Plan */
 .role{padding:14px 16px;border-radius:18px;background:#4a3a28;text-align:center}
 .equipe{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;padding:8px 0 0;list-style:none}

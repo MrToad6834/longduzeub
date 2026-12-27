@@ -59,15 +59,15 @@ var Decor = (function () {
     if (style === "elements") return rect(-42, -42, 84, 84, 12, 'fill="#e8f0b0"') + texte(0, 16, n, 46, MIL + 'font-weight="800" fill="#26330c"');
     return glyphe(n, "#a4ffd2");
   }
-  function image(nom, x, y, t, plus) { return '<image href="images/' + nom + '.png" xlink:href="images/' + nom + '.png" x="' + (x - t / 2) + '" y="' + (y - t / 2) + '" width="' + t + '" height="' + t + '" ' + (plus || "") + "/>"; }
+  function image(nom, x, y, t, plus) { return '<image href="photos/' + nom + '.png" xlink:href="photos/' + nom + '.png" x="' + (x - t / 2) + '" y="' + (y - t / 2) + '" width="' + t + '" height="' + t + '" ' + (plus || "") + "/>"; }
+  // La photo de fond de l'étape en cours, ou celle de l'univers.
+  function photo(e, petite) { var u = univers(e), n = e && e.phase === "jeu" && u.scenes[e.type]; return "photos/fonds/" + (UNIVERS[e && e.univers] ? e.univers : "classique") + (n ? "-" + n : "") + (petite ? "-p" : "") + ".jpg"; }
+  function eclat(x, y, t) { return '<path d="M' + x + " " + (y - t) + "Q" + x + " " + y + " " + (x + t) + " " + y + "Q" + x + " " + y + " " + x + " " + (y + t) + "Q" + x + " " + y + " " + (x - t) + " " + y + "Q" + x + " " + y + " " + x + " " + (y - t) + 'Z" fill="#fff3b8"/>'; }
   function univers(e) { return UNIVERS[e && e.univers] || UNIVERS.classique; }
   function lignes(t, max) { var m = String(t).split(" "), l = [], c = "", i; for (i = 0; i < m.length; i++) { if (c && (c + " " + m[i]).length > max) { l.push(c); c = m[i]; } else c += (c ? " " : "") + m[i]; } if (c) l.push(c); return l; }
   // Fiole, œuf ou cristal, dans une case de 100 de large ; pied en y = 0.
   function objet(o, forme) {
-    var h = o.g ? 1.25 : .85, f = 'fill="url(#d-' + o.c + ')"', s;
-    if (forme === "oeuf") s = '<path d="M0-130C30-130 46-78 46-46A46 46 0 0 1-46-46C-46-78-30-130 0-130Z" ' + f + '/><path d="M-20-100C-28-88-32-74-33-62" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round"/>' + rond(18, -84, 6, 'fill="#000" fill-opacity=".25"') + rond(-6, -58, 8, 'fill="#000" fill-opacity=".25"');
-    else if (forme === "cristal") s = '<path d="M0-140L32-104 26-10 0 0-26-10-32-104Z" ' + f + '/><path d="M0-140L8-98 0 0-26-10-32-104Z" fill="#fff" fill-opacity=".22"/><path d="M0-140L32-104 8-98Z" fill="#fff" fill-opacity=".45"/>';
-    else s = rect(-13, -140, 26, 22, 6, 'fill="#9b6a3c"') + '<path d="M-12-122H12V-84L42-26C48-10 40 0 26 0H-26C-40 0-48-10-42-26L-12-84Z" fill="#dfe6ff" fill-opacity=".45"/><path d="M-20-62H20L38-27C43-13 36-5 24-5H-24C-36-5-43-13-38-27Z" ' + f + '/><path d="M-6-112V-82L-24-48" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="6" stroke-linecap="round"/>';
+    var h = o.g ? 1.25 : .85, s = image(forme + "-" + o.c, 0, -68, 146);
     if (o.r) s += rect(-22, -46, 44, 24, 5, 'fill="#fff"') + rect(-14, -36, 28, 4, 2, 'fill="#7b7ea5"');
     return '<g transform="scale(' + h + ')">' + s + "</g>";
   }
@@ -232,50 +232,22 @@ var Decor = (function () {
       return { l: 1000, h: 560, svg: s };
     }
   };
-  // Début et fin : la porte du coffre, fermée ou ouverte.
+  // Début et fin : les objets de l'univers, le butin ou la menace.
   function porte(ouverte, perdu, e) {
-    var s = "", i, a, u = univers(e);
-    if (u.images) {
-      if (perdu) return { l: 1000, h: 560, svg: '<g class="gyro">' + rond(330, 280, 270, 'fill="url(#d-alerte)"') + '</g><g class="gyro autre">' + rond(670, 280, 270, 'fill="url(#d-alerte)"') + "</g>" + image(u.images.perdu, 500, 280, 420) };
-      if (ouverte) return { l: 1000, h: 560, svg: rond(500, 280, 330, 'fill="url(#d-halo)"') + image("sparkles", 240, 130, 130) + image("sparkles", 780, 400, 160) + image(u.images.gagne, 500, 280, 400) };
-      return { l: 1000, h: 560, svg: rond(500, 280, 320, 'fill="url(#d-halo)" opacity=".7"') + image(u.decor[0], 210, 390, 190) + image(u.decor[1], 790, 390, 190) + image(u.image, 500, 270, 420) };
-    }
-    if (perdu) s += '<g class="gyro">' + rond(250, 250, 260, 'fill="url(#d-alerte)"') + "</g>" + '<g class="gyro autre">' + rond(750, 250, 260, 'fill="url(#d-police)"') + "</g>";
-    if (ouverte) {
-      s += rond(500, 280, 330, 'fill="url(#d-halo)"') + rond(500, 280, 235, 'fill="url(#d-acier)"') + rond(500, 280, 196, 'fill="#1a1024"') + rond(500, 280, 190, 'fill="url(#d-halo)"');
-      var B = [[-120, 90], [-40, 90], [40, 90], [-80, 46], [0, 46], [-40, 2]];
-      for (i = 0; i < 6; i++) s += place(500 + B[i][0], 280 + B[i][1], 1, '<path d="M4 40L14 6H66L76 40Z" fill="url(#d-or)" stroke="#8a4c05" stroke-width="3"/><path d="M20 12H60" stroke="#fff" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"/>');
-      s += place(500, 222, 1.1, '<path d="M-44-14L-24-38H24L44-14 0 40Z" fill="url(#d-bleu)"/><path d="M-44-14H44M-24-38L-14-14 0 40 14-14 24-38" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/>');
-      s += '<g transform="translate(790 280) scale(.34 1)">' + rond(0, 0, 235, 'fill="url(#d-acier)"') + rond(0, 0, 190, 'fill="url(#d-mur)"') + rond(0, 0, 80, 'fill="url(#d-or)"') + "</g>";
-      return { l: 1000, h: 560, svg: s };
-    }
-    s += rond(500, 280, 262, 'fill="#0d0e20"') + rond(500, 280, 250, 'fill="url(#d-acier)"') + rond(500, 280, 206, 'fill="url(#d-mur)" stroke="#15162e" stroke-width="8"');
-    for (i = 0; i < 12; i++) { a = i * Math.PI / 6; s += rond(Math.round(500 + 228 * Math.cos(a)), Math.round(280 + 228 * Math.sin(a)), 11, 'fill="url(#d-argent)"'); }
-    s += '<g stroke="url(#v-or)" stroke-linecap="round">'; for (i = 0; i < 3; i++) { a = .52 + i * Math.PI / 3; s += trait("M" + Math.round(500 - 138 * Math.cos(a)) + " " + Math.round(280 - 138 * Math.sin(a)) + "L" + Math.round(500 + 138 * Math.cos(a)) + " " + Math.round(280 + 138 * Math.sin(a)), 'stroke="#f0ae2a" stroke-width="22"'); }
-    s += "</g>" + rond(500, 280, 84, 'fill="url(#d-or)"') + rond(500, 280, 44, 'fill="url(#d-acier)"');
-    return { l: 1000, h: 560, svg: s };
+    var u = univers(e);
+    if (perdu) return { l: 1000, h: 560, svg: '<g class="gyro">' + rond(330, 280, 270, 'fill="url(#d-alerte)"') + '</g><g class="gyro autre">' + rond(670, 280, 270, 'fill="url(#d-alerte)"') + "</g>" + image(u.images.perdu, 500, 280, 420) };
+    if (ouverte) return { l: 1000, h: 560, svg: rond(500, 280, 330, 'fill="url(#d-halo)"') + eclat(240, 130, 70) + eclat(780, 400, 90) + eclat(740, 90, 40) + image(u.images.gagne, 500, 280, 420) };
+    return { l: 1000, h: 560, svg: rond(500, 280, 320, 'fill="url(#d-halo)" opacity=".5"') + image(u.decor[0], 190, 370, 260) + image(u.decor[1], 810, 370, 260) + image(u.image, 500, 270, 440) };
   }
-  // Le paysage derrière l'écran TV : dégradé, silhouette au sol et deux objets de l'univers.
-  var SOLS = {
-    ville: "M0 900V700H90V620H200V760H260V560H380V720H470V660H560V780H1010V690H1090V600H1200V740H1270V540H1380V680H1470V610H1600V900Z",
-    montagnes: "M0 900V700L170 480 300 640 420 540 620 780H980L1180 560 1290 660 1450 440 1600 650V900Z",
-    dunes: "M0 900V640C200 540 340 660 560 740S1000 760 1160 640 1440 540 1600 620V900Z",
-    desert: "M0 900V700H80V560H250V700H420L500 780H1060L1120 720H1300V520H1480V720H1600V900Z",
-    jungle: "M0 900V600Q60 520 120 620 160 500 250 610 300 560 350 680 430 640 480 780H1100Q1140 660 1230 690 1270 560 1360 640 1420 500 1490 610 1550 540 1600 620V900Z",
-    sapins: "M0 900V700L40 560 80 700 130 500 190 720 240 600 290 740 340 640 400 800H1180L1240 640 1290 740 1340 580 1400 720 1460 500 1520 700 1560 580 1600 700V900Z",
-    etoiles: ""
-  };
+  // Voile posé sur la photo de fond de l'écran TV, pour que les textes restent lisibles.
   function fond(e, rouge) {
-    var u = univers(e), s = '<defs><radialGradient id="mur" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="' + (rouge ? "#6a1838" : u.fond[0]) + '"/><stop offset="1" stop-color="' + u.fond[1] + '"/></radialGradient></defs>' + rect(-1600, -900, 4800, 2700, 0, 'fill="url(#mur)"'), i;
-    if (u.sol === "etoiles") for (i = 0; i < 70; i++) s += rond(i * 379 % 1600, i * 211 % 900, 1.5 + i % 3, 'fill="#fff" fill-opacity="' + (.25 + i % 4 * .15) + '"');
-    else if (u !== UNIVERS.classique) s += '<path d="' + SOLS[u.sol] + '" fill="#000" fill-opacity=".28"/>';
-    if (u !== UNIVERS.classique) s += image(u.decor[0], 108, 770, 180) + image(u.decor[1], 1492, 770, 180);
-    return s;
+    var n = rouge ? "#4a0718" : univers(e).fond[1];
+    return '<defs><linearGradient id="voile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + n + '" stop-opacity=".88"/><stop offset=".28" stop-color="' + n + '" stop-opacity=".5"/><stop offset=".7" stop-color="' + n + '" stop-opacity=".5"/><stop offset="1" stop-color="' + n + '" stop-opacity=".9"/></linearGradient></defs>' + rect(-1600, 0, 4800, 900, 0, 'fill="url(#voile)"') + rect(-1600, -900, 4800, 900, 0, 'fill="' + n + '" fill-opacity=".88"') + rect(-1600, 900, 4800, 900, 0, 'fill="' + n + '" fill-opacity=".9"');
   }
   function scene(e, o) { o = o || {}; if (!e || e.phase === "plan" || !e.phase) return porte(false, false, e); if (e.phase === "fin") return porte(e.gagne, !e.gagne, e); return SCENES[e.type](e.commun, o, e); }
   function dessiner(s, classe) { return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + s.l + " " + s.h + '" class="' + (classe || "") + '" aria-hidden="true">' + defs() + s.svg + "</svg>"; }
   function minutes(s) { s = Math.max(0, Math.ceil(s)); var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
   function argent(n, unite) { return String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0") + "\u00a0" + (unite || "€"); }
 
-  return { scene: scene, porte: porte, dessiner: dessiner, defs: defs, signe: signe, glyphe: glyphe, secret: secret, image: image, univers: univers, lignes: lignes, objet: objet, fond: fond, propre: propre, texte: texte, rect: rect, rond: rond, place: place, initiale: initiale, minutes: minutes, argent: argent };
+  return { scene: scene, porte: porte, dessiner: dessiner, defs: defs, signe: signe, glyphe: glyphe, secret: secret, image: image, univers: univers, lignes: lignes, objet: objet, fond: fond, photo: photo, propre: propre, texte: texte, rect: rect, rond: rond, place: place, initiale: initiale, minutes: minutes, argent: argent };
 })();

@@ -24,11 +24,25 @@ fenetre.onclick = e => { if (e.target === fenetre) fenetre.close(); };
 function montrer(nom, ...contenu) { titre.textContent = nom; titre.className = ""; scene.replaceChildren(...contenu.filter(Boolean)); scrollTo(0, 0); }
 const logo = () => el("img", { class: "logo", src: "logo.svg", alt: "", width: 100, height: 100 });
 
+/* ---------- Choix de l'univers : une affiche par univers ---------- */
+const affiches = () => [...Object.entries(UNIVERS), ["hasard", { nom: "Au hasard", accroche: "La surprise du chef", accent: "#c3b4ff" }]];
+const univers = () => affiches().find(([id]) => id === memo.univers) ?? affiches()[0];
+function choixUnivers(classe, apres) {
+  const liste = el("div", { class: "affiches " + classe, role: "group", "aria-label": "Univers" }, affiches().map(([id, u]) => el("button", { type: "button", "aria-pressed": String(univers()[0] === id), style: `--a:${u.accent}`,
+    onclick(ev) { memo.univers = id; garder(); for (const b of liste.children) b.setAttribute("aria-pressed", String(b === ev.currentTarget)); if (classe === "rail") centrer(ev.currentTarget, "smooth"); apres?.(u); } },
+    el("img", { class: "photo", src: `photos/fonds/${id}-p.jpg`, alt: "", width: 640, height: 360, draggable: "false" }), el("span", {}, el("b", {}, u.nom), el("small", {}, u.accroche)))));
+  const centrer = (b, behavior) => liste.scrollTo({ left: b.offsetLeft - (liste.clientWidth - b.offsetWidth) / 2, behavior });
+  if (classe === "rail") requestAnimationFrame(() => { const b = liste.querySelector("[aria-pressed=true]"); if (b) centrer(b, "instant"); });
+  return liste;
+}
+
 /* ---------- Accueil ---------- */
 function accueil() {
-  montrer(JEU, Accueil.creer({ teinte: "#3f8ff2", phrase: "Ouvrez le coffre ensemble avant l'arrivée de la police.", detail: `De ${MIN} à ${MAX} joueurs, ${Object.keys(UNIVERS).length} univers`,
+  const page = Accueil.creer({ teinte: "#3f8ff2", phrase: "Ouvrez le coffre ensemble avant l'arrivée de la police.", detail: `De ${MIN} à ${MAX} joueurs, ${Object.keys(UNIVERS).length} univers`,
     boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }, Essai.bouton({ tv: true })],
-    liens: [{ texte: "Comment jouer", action: regles }, { texte: "Sur la TV", action: () => aideTV() }] }));
+    liens: [{ texte: "Comment jouer", action: regles }, { texte: "Sur la TV", action: () => aideTV() }] });
+  page.classList.add("avec-affiches"); page.querySelector(".ac-boutons").before(el("div", { class: "choix" }, el("h2", {}, "Choisis ton univers"), choixUnivers("rail")));
+  montrer(JEU, page);
 }
 function regles() {
   ouvrir(el("h2", {}, "Comment jouer"), Accueil.regles(["Chaque téléphone montre une information différente. Personne ne peut réussir seul.",
@@ -61,11 +75,9 @@ function options(zone, salon) {
   const refaire = () => { garder(); options(zone, salon); };
   const puces = (cle, l) => el("div", { class: "puces" }, l.map((x, i) => el("button", { type: "button", class: "puce", "aria-pressed": String(memo[cle] === i), onclick() { memo[cle] = i; refaire(); } }, x.nom)));
   zone.classList.add("options");
-  const hasardeux = memo.univers === "hasard";
   zone.replaceChildren(
     el("h2", {}, "Univers"),
-    el("div", { class: "univers" }, [...Object.entries(UNIVERS), ["hasard", { nom: "Au hasard", image: "game_die", accent: "#c3b4ff", fond: ["#3a3568", "#17152e"] }]].map(([id, u]) => el("button", { type: "button", "aria-pressed": String(memo.univers === id), style: `--a:${u.accent};--f:${u.fond[0]};--g:${u.fond[1]}`, onclick() { memo.univers = id; refaire(); } }, el("img", { src: `images/${u.image}.png`, alt: "", width: 64, height: 64 }), el("b", {}, u.nom)))),
-    el("p", { class: "doux centre" }, hasardeux ? "La surprise sera pour tout le monde." : (UNIVERS[memo.univers] ?? UNIVERS.classique).accroche + "."),
+    choixUnivers("grille"),
     el("h2", {}, "Longueur"), puces("longueur", Moteur.LONGUEURS),
     el("h2", {}, "Difficulté"), puces("niveau", Moteur.NIVEAUX),
     el("p", { class: "doux" }, `${Moteur.LONGUEURS[memo.longueur].n} étapes, ${Moteur.duree(memo.longueur, memo.niveau) / 60 | 0} minutes au chrono, ${Moteur.NIVEAUX[memo.niveau].faute} secondes perdues par erreur.`),
@@ -133,7 +145,8 @@ setInterval(() => { if (E()?.phase !== "jeu") return; chrono(); verifier(); }, 5
 
 // Couleurs de l'univers sur toute la page.
 const U = () => Moteur.U(E() ?? {}), infos = e => Moteur.infos(e);
-function habiller(u) { const r = document.documentElement; r.style.setProperty("--accent", u?.accent ?? "#ffc23d"); r.style.setProperty("--lueur", u && u !== UNIVERS.classique ? u.fond[0] : "transparent"); }
+let fondVu = "";
+function habiller(u) { const r = document.documentElement; r.style.setProperty("--accent", u?.accent ?? "#ffc23d"); const p = u ? new URL(Decor.photo(E(), true), location.href).href : ""; if (p !== fondVu) { fondVu = p; r.style.setProperty("--photo", p ? `url("${p}")` : "none"); r.classList.toggle("en-photo", !!p); } }
 
 /* ---- Suivi */
 function suivre() {
@@ -228,7 +241,7 @@ const ACTIONS = {
   },
   ordre(e) {
     const o = U().ordre;
-    if (o) return [el("h3", {}, "À toi de jouer, dans l'ordre"), el("div", { class: "touches", style: "--c:2" }, e.commun.couleurs.map((c, i) => [o.objets[c], i]).sort((a, b) => a[0][0].localeCompare(b[0][0])).map(([x, i]) => el("button", { type: "button", class: "touche objet", disabled: e.commun.coupes.includes(i), onclick: () => coup(i) }, el("img", { src: `images/${x[1]}.png`, alt: "", width: 44, height: 44 }), el("span", {}, x[0]))))];
+    if (o) return [el("h3", {}, "À toi de jouer, dans l'ordre"), el("div", { class: "touches", style: "--c:2" }, e.commun.couleurs.map((c, i) => [o.objets[c], i]).sort((a, b) => a[0][0].localeCompare(b[0][0])).map(([x, i]) => el("button", { type: "button", class: "touche objet", disabled: e.commun.coupes.includes(i), onclick: () => coup(i) }, el("img", { src: `photos/${x[1]}.png`, alt: "", width: 44, height: 44 }), el("span", {}, x[0]))))];
     const ordre = e.commun.couleurs.map((c, i) => [c, i]).sort((a, b) => a[0].localeCompare(b[0]));
     return [el("h3", {}, "C'est toi qui tiens la pince"), el("div", { class: "touches", style: "--c:2" }, ordre.map(([c, i]) => el("button", { type: "button", class: "touche fil " + c, disabled: e.commun.coupes.includes(i), onclick: () => coup(i) }, e.commun.coupes.includes(i) ? `${c}, coupé` : `Couper le ${c}`)))];
   },
@@ -240,7 +253,7 @@ const ACTIONS = {
   pas(e) { const moi = e.commun.de === s.moi && s.joueurs.length > 1; return [el("button", { type: "button", class: "grosse-cle" + (moi ? " tournee" : ""), disabled: moi, onclick: () => coup(1, 700) }, petit(Decor.image(U().pas.image, 0, 0, 100)), el("span", {}, moi ? "Aux autres" : "Un pas"))]; },
   places(e) {
     const P = U().places, n = e.commun.items.length; saisie.pl ??= Array(n).fill(null); const v = saisie.pl;
-    const vignette = i => { const [nom, im] = P.items[e.commun.items[i]], court = P.courts?.[e.commun.items[i]] ?? nom.replace(/^(le |la |les |l')/, ""); return [im[0] === "*" ? petit(Decor.place(0, 48, .68, Decor.objet({ c: im.slice(1) }, "cristal"))) : el("img", { src: `images/${im}.png`, alt: "", width: 44, height: 44 }), el("span", {}, court)]; };
+    const vignette = i => { const [nom, im] = P.items[e.commun.items[i]], court = P.courts?.[e.commun.items[i]] ?? nom.replace(/^(le |la |les |l')/, ""); return [im[0] === "*" ? petit(Decor.place(0, 48, .68, Decor.objet({ c: im.slice(1) }, "cristal"))) : el("img", { src: `photos/${im}.png`, alt: "", width: 44, height: 44 }), el("span", {}, court)]; };
     const places = el("div", { class: "touches", style: `--c:${n}` }), reste = el("div", { class: "touches", style: "--c:2" }), ok = bouton("Valider les places", () => coup(v), "fort");
     const maj = () => {
       places.replaceChildren(...v.map((i, k) => el("button", { type: "button", class: "touche case", "aria-label": `Place ${k + 1}`, "aria-pressed": String(k === (saisie.k ?? v.indexOf(null))), onclick() { if (v[k] != null) v[k] = null; saisie.k = k; maj(); } }, el("small", {}, k + 1), i == null ? "" : vignette(i))));

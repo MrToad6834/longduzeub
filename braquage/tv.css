@@ -13,7 +13,7 @@ h1{margin:0;font-size:7vh;font-size:7vmin;line-height:1.1;font-weight:700}
 #touches button:focus,#bas a:focus{outline:.8vmin solid #ffc23d}
 #bas{margin:1vmin 0 0;font-size:3vmin}#bas a{color:#b4b4cc}
 @media(orientation:portrait){#touches button{width:14vw;height:12vw;margin:1vw;font-size:6vw}#touches button.large{width:30vw;font-size:4.6vw}#mot{font-size:5vw}h1{font-size:12vw}#code span{width:12vw;height:15vw;line-height:15vw;font-size:9vw}#bas{font-size:4vw}}
-#ecran{position:absolute;top:0;left:0;right:0;bottom:0}
+#ecran{background:#12121f center/cover no-repeat;-webkit-transition:background-image .6s;transition:background-image .6s;position:absolute;top:0;left:0;right:0;bottom:0}
 #ecran>svg{display:block;width:100%;height:100%}
 #ecran text{font-family:Outfit,Arial,sans-serif}
 #alerte{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(150,10,35,.86);text-align:center}

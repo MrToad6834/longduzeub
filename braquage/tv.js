@@ -41,7 +41,7 @@
   }
 
   /* ---------- Saisie du code, à la télécommande, à la souris, au doigt ou au clavier ---------- */
-  var code = "", actif = null, minuterie = null, rates = 0, touches = [], dernierTexte = "", etat = null, phase = "", vuBravo = null, vuFlash = null, alerteFin = 0, cache = "";
+  var code = "", actif = null, minuterie = null, rates = 0, touches = [], dernierTexte = "", etat = null, phase = "", vuBravo = null, vuFlash = null, alerteFin = 0, cache = "", photo = "";
   function montrerCode() { var s = "", i; for (i = 0; i < 6; i++) s += '<span class="' + (i === code.length ? "ici" : "") + '">' + (code.charAt(i) || "&nbsp;") + "</span>"; $("code").innerHTML = s; }
   function mot(t) { $("mot").innerHTML = Decor.propre(t); }
   function taper(c) { if (code.length >= 6) return; code += c; montrerCode(); if (code.length === 6) suivre(code); }
@@ -112,6 +112,7 @@
       else if (etat.main) s += Decor.texte(800, 790, pseudo(etat.main) + " " + info[2], 44, 'text-anchor="middle" fill="#ffd97a" font-weight="600"');
       for (i = 0; i < n; i++) { x = 800 + (i - (n - 1) / 2) * 92; if (i) s += Decor.rect(x - 70, 851, 48, 8, 4, 'fill="' + (i <= etat.etape ? u.accent : "#3a3b60") + '"'); s += Decor.rond(x, 855, i === etat.etape ? 26 : 19, 'fill="' + (i < etat.etape ? "url(#d-vert)" : i === etat.etape ? "url(#d-or)" : "#3a3b60") + '"') + Decor.texte(x, i === etat.etape ? 866 : 864, i + 1, i === etat.etape ? 32 : 25, 'text-anchor="middle" font-weight="700" fill="' + (i === etat.etape ? "#3b1d00" : "#fff") + '"'); }
     }
+    var ph = Decor.photo(etat); if (ph !== photo) { photo = ph; $("ecran").style.backgroundImage = 'url("' + ph + '")'; }
     if (cle !== cache) { cache = cle; $("ecran").innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + L + " " + H + '">' + Decor.defs() + s + "</svg>"; }
     if ($("chrono")) $("chrono").textContent = Decor.minutes(r);
   }
