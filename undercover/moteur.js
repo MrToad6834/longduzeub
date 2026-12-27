@@ -46,13 +46,13 @@ const Moteur = (() => {
     }
     return {
       phase: "distribution", joueurs, options, motCivil, motUnder, secrets, vivants: ids, vus: [],
-      tour: 0, premier: "", ordre: [], ici: 0, indices: [], votes: {}, candidats: [], bilan: null,
+      tour: 0, premier: "", ordre: [], indices: [], votes: {}, candidats: [], bilan: null,
       sortis: [], file: [], restes: [], gagnant: "", gagnants: [], gains: {},
     };
   }
 
   const electeurs = e => e.joueurs.map(j => j.id).filter(id => e.vivants.includes(id) || e.secrets[id].pouvoir === "fantome");
-  const auTour = e => e.phase === "indices" ? e.ordre[e.ici] : "";
+  const aParle = (e, id) => e.indices.some(i => i.tour === e.tour && i.id === id);
   const mime = (e, id) => e.tour % 2 === 0 && e.secrets[id]?.pouvoir === "mime";
 
   function nouveauTour(e) {
@@ -68,7 +68,7 @@ const Moteur = (() => {
     }
     const d = ids.indexOf(e.premier);
     e.ordre = [...ids.slice(d), ...ids.slice(0, d)].filter(id => e.vivants.includes(id));
-    e.ici = 0; e.phase = "indices"; e.votes = {}; e.candidats = []; e.bilan = null;
+    e.phase = "indices"; e.votes = {}; e.candidats = []; e.bilan = null;
   }
 
   function sortir(e, id, cause) {
@@ -131,9 +131,9 @@ const Moteur = (() => {
       e.vus.push(id); if (e.vus.length === e.joueurs.length) nouveauTour(e);
     },
     indice(e, { id, texte }) {
-      if (!id || auTour(e) !== id) return false;
-      if (texte) e.indices.push({ tour: e.tour, id, texte: String(texte).slice(0, 40) });
-      if (++e.ici >= e.ordre.length) e.phase = "vote";
+      if (e.phase !== "indices" || !texte || !e.ordre.includes(id) || aParle(e, id)) return false;
+      e.indices.push({ tour: e.tour, id, texte: String(texte).slice(0, 40) });
+      if (e.ordre.every(j => aParle(e, j))) e.phase = "vote";
     },
     vote(e, { id, cible }) {
       if (e.phase !== "vote" || !electeurs(e).includes(id) || id === cible) return false;
@@ -165,6 +165,8 @@ const Moteur = (() => {
       sortir(e, cible, "vengeance");
     },
     suite(e) {
+      // Les joueurs gèrent eux-mêmes l'ordre de passage : on passe au vote quand tout le monde a parlé.
+      if (e.phase === "indices") { e.phase = "vote"; return; }
       if (e.phase === "revelation") return continuer(e);
       if (e.phase === "personne") return nouveauTour(e);
       if (e.phase === "reponse") {
@@ -176,7 +178,6 @@ const Moteur = (() => {
     // En ligne, l'hôte débloque la partie quand quelqu'un ne répond plus.
     forcer(e) {
       if (e.phase === "distribution") nouveauTour(e);
-      else if (e.phase === "indices") ACTIONS.indice(e, { id: auTour(e) });
       else if (e.phase === "vote") depouiller(e);
       else if (e.phase === "juge") e.phase = "personne";
       else if (e.phase === "blanc") ACTIONS.deviner(e, { texte: "" });
@@ -195,7 +196,7 @@ const Moteur = (() => {
   function publique(e) {
     const { secrets, motCivil, motUnder, votes, vus, file, restes, ...p } = e;
     return copie({
-      ...p, vus, ontVote: Object.keys(votes), votants: votants(e), mime: auTour(e) && mime(e, auTour(e)) ? auTour(e) : "",
+      ...p, vus, ontVote: Object.keys(votes), votants: votants(e), mime: e.phase === "indices" ? e.ordre.find(id => mime(e, id)) ?? "" : "",
       ...(e.phase === "fin" ? { secrets, motCivil, motUnder } : {}),
     });
   }

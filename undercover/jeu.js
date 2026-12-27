@@ -2,15 +2,42 @@
 {
 const JEU = "Undercover";
 const ROLES = {
-  civil: { nom: "Civil", un: "un civil", texte: "Il a le même mot que la majorité. Il cherche les infiltrés, sans trop en dire." },
-  undercover: { nom: "Undercover", un: "un undercover", texte: "Son mot est très proche de celui des civils, et il ne sait pas qu'il est l'intrus. À lui de le comprendre." },
-  blanc: { nom: "Mister White", un: "Mister White", texte: "Il n'a aucun mot et il improvise. S'il est éliminé, il peut encore gagner en devinant le mot des civils." },
-  juge: { nom: "Le Juge", texte: "En cas d'égalité au vote, c'est lui qui choisit qui sort.", bref: "Tu tranches les égalités." },
-  fantome: { nom: "Le Fantôme", texte: "Une fois éliminé, il continue à voter.", bref: "Éliminé, tu votes encore." },
-  vengeur: { nom: "Le Vengeur", texte: "Quand il est éliminé, il emporte quelqu'un avec lui.", bref: "Éliminé, tu emportes quelqu'un." },
-  mime: { nom: "Le Mime", texte: "Un tour sur deux, il mime son indice sans parler. En ligne, il l'écrit seulement en émojis.", bref: "Un tour sur deux, tu mimes ton indice." },
-  amoureux: { nom: "Les Amoureux", texte: "Deux joueurs sont liés : si l'un est éliminé, l'autre sort aussi.", bref: "" },
-  bouffon: { nom: "Le Bouffon", texte: "S'il est le premier éliminé par un vote, il marque 3 points de bonus.", bref: "Fais-toi éliminer en premier." },
+  civil: { nom: "Civil", un: "un civil", titre: "Le mot de la majorité",
+    but: "Démasquer tous les infiltrés avant qu'il ne reste qu'un seul civil.",
+    jeu: "Donne un indice assez clair pour rassurer les autres civils, mais assez flou pour ne pas offrir ton mot à Mister White.",
+    exemple: "Ton mot est « Plage ». « Serviette » rassure sans tout dire, alors que « Sable » donne presque la réponse." },
+  undercover: { nom: "Undercover", un: "un undercover", titre: "Un mot voisin, sans le savoir",
+    but: "Survivre jusqu'à ce qu'il ne reste qu'un seul civil.",
+    jeu: "Ton mot ressemble à celui des civils et rien ne te dit que tu es l'intrus. Écoute les indices : s'ils collent mal à ton mot, c'est sûrement toi. Fonds-toi alors dans la masse.",
+    exemple: "Tu as « Piscine » et quelqu'un dit « Coquillage ». Tu comprends que les autres ont « Plage » : dis « Soleil »." },
+  blanc: { nom: "Mister White", un: "Mister White", titre: "Aucun mot, que du bluff",
+    but: "Survivre avec les undercovers, ou deviner le mot des civils.",
+    jeu: "Tu sais que tu n'as pas de mot. Copie l'ambiance des indices et reste vague. Si tu es éliminé, tu as une dernière chance : trouve le mot des civils et tu gagnes tout seul.",
+    exemple: "Tu entends « Vacances » puis « Serviette ». Tente « Été », et prépare déjà ta réponse : « Plage »." },
+  juge: { nom: "Le Juge", titre: "Il départage les égalités", bref: "Tu tranches les égalités.",
+    but: "Le même que celui de ton camp.",
+    jeu: "Quand le vote finit à égalité, c'est toi qui choisis qui sort. Sans Juge en vie, on revote, puis personne ne sort.",
+    exemple: "Léa et Tom ont deux voix chacun. Le Juge se montre et élimine Tom." },
+  fantome: { nom: "Le Fantôme", titre: "Il vote depuis l'au-delà", bref: "Éliminé, tu votes encore.",
+    but: "Le même que celui de ton camp.",
+    jeu: "Une fois éliminé, tu ne donnes plus d'indice, mais tu continues à voter à chaque tour.",
+    exemple: "Tu sors au premier tour. Au deuxième, ta voix peut encore faire tomber un infiltré." },
+  vengeur: { nom: "Le Vengeur", titre: "Il ne part jamais seul", bref: "Éliminé, tu emportes quelqu'un.",
+    but: "Le même que celui de ton camp.",
+    jeu: "Quand tu es éliminé, tu choisis aussitôt un joueur qui sort avec toi. Réfléchis-y avant, car tu peux emporter un allié.",
+    exemple: "Tu es civil et on t'élimine par erreur. Tu emportes celui qui a mené le vote contre toi." },
+  mime: { nom: "Le Mime", titre: "Un tour sur deux sans parler", bref: "Un tour sur deux, tu mimes ton indice.",
+    but: "Le même que celui de ton camp.",
+    jeu: "Au deuxième tour, puis au quatrième et ainsi de suite, tu mimes ton indice sans un mot. Si les indices sont écrits dans l'app, tu n'as droit qu'aux émojis.",
+    exemple: "Ton mot est « Tennis ». Mime plutôt un spectateur qui tourne la tête qu'un coup de raquette." },
+  amoureux: { nom: "Les Amoureux", titre: "Deux joueurs liés", bref: "",
+    but: "Le même que celui de ton camp, en gardant ton amoureux en vie.",
+    jeu: "Deux joueurs sont liés et le savent dès le début. Si l'un est éliminé, l'autre sort aussitôt. Ils peuvent être dans des camps opposés.",
+    exemple: "Tom est éliminé. Inès, son amoureuse, sort avec lui alors que personne n'a voté contre elle." },
+  bouffon: { nom: "Le Bouffon", titre: "Il veut sortir le premier", bref: "Fais-toi éliminer en premier.",
+    but: `Être le premier éliminé par un vote, pour ${Moteur.POINTS.bouffon} points de bonus.`,
+    jeu: "Attire les soupçons au premier tour, sans que ce soit trop visible. Si tu ne sors pas en premier, tu joues normalement avec ton camp.",
+    exemple: "Ton mot est « Plage » et tu dis « Voiture ». Ça sent l'infiltré, donc tout le monde vote contre toi." },
 };
 const $ = (s, r = document) => r.querySelector(s);
 const e = t => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -32,6 +59,10 @@ try {
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch {} };
 const o = memo.options;
 o.categories = o.categories.filter(c => MOTS[c] || c === "Nos mots");
+// Les catégories ajoutées après coup s'activent toutes seules, sauf si le joueur avait fait son propre choix.
+memo.connues ??= ["À table", "Animaux", "Tous les jours", "Lieux", "Écrans et stars", "Sports et loisirs", "Gens et métiers", "Soirée et vie"];
+const toutPris = memo.connues.every(c => o.categories.includes(c));
+for (const c of Object.keys(MOTS)) if (!memo.connues.includes(c)) { memo.connues.push(c); if (toutPris && !o.categories.includes(c)) o.categories.push(c); }
 if (!memo.joueurs) { const p = Compte.moi().pseudo; memo.joueurs = p ? [{ id: "moi", pseudo: p }] : []; }
 
 let ecran = "accueil", etat = null, salon = null, amis = [], choix = "", cle = "", arrets = [];
@@ -90,18 +121,43 @@ ${memo.partie ? btn("reprendre", "Reprendre la partie", "fort large") : ""}
 <button type="button" class="mode" data-a="local"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="5" fill="url(#u-ruban)"/><rect x="17" y="9" width="14" height="27" rx="2" fill="#1b1b30"/><circle cx="24" cy="40" r="1.800" fill="#fff"/></svg><b>Un seul téléphone</b><span>On se le passe, de 3 à 16 joueurs</span></button>
 <button type="button" class="mode" data-a="enligne"><svg viewBox="0 0 48 48" aria-hidden="true"><g><rect x="3" y="10" width="15" height="29" rx="4" fill="url(#u-civil-c)"/><rect x="30" y="10" width="15" height="29" rx="4" fill="url(#u-bouffon-c)"/><rect x="15" y="4" width="18" height="36" rx="4.500" fill="url(#u-ruban)"/><rect x="18" y="8.500" width="12" height="24" rx="1.500" fill="#1b1b30"/></g></svg><b>Chacun le sien</b><span>En ligne, avec un code de salon</span></button>
 </div>
-${btn("regles", "Les règles et les rôles", "lien large")}`, { retour: false });
+${btn("roles", `<span class="trio">${["juge", "bouffon", "vengeur"].map(Dessins.role).join("")}</span>Découvrir les 9 rôles`, "large")}
+${btn("regles", "Les règles du jeu", "lien large")}`, { retour: false });
 }
 function regles() {
-  const carte = r => `<li>${Dessins.role(r)}<div><b>${ROLES[r].nom}</b><span>${ROLES[r].texte}</span></div></li>`;
   ouvrir(`<h2>Comment on joue</h2>
-<ol class="etapes"><li>Chacun découvre son mot en secret.</li><li>À tour de rôle, chacun donne un indice sur son mot, en un mot.</li><li>On discute, puis on vote pour éliminer un suspect.</li><li>Les civils gagnent quand tous les infiltrés sont sortis. Les infiltrés gagnent s'il ne reste qu'un civil.</li></ol>
-<h2>Les camps</h2><ul class="roles">${["civil", "undercover", "blanc"].map(carte).join("")}</ul>
-<h2>Les pouvoirs</h2><p class="doux">Ils s'ajoutent au camp. Un civil comme un infiltré peut en recevoir un.</p>
-<ul class="roles">${Moteur.POUVOIRS.map(carte).join("")}</ul>
+<ol class="etapes"><li>Chacun découvre son mot en secret.</li><li>Dans l'ordre affiché, chacun donne un indice sur son mot, en un mot.</li><li>On discute, puis on vote pour éliminer un suspect.</li><li>On recommence jusqu'à la victoire d'un camp.</li></ol>
+<h2>Qui gagne</h2><p class="doux">Les civils gagnent quand tous les infiltrés sont sortis. Les infiltrés gagnent s'il ne reste qu'un civil.</p>
 <h2>Les points</h2><p class="doux">Victoire des civils : ${Moteur.POINTS.civil} points chacun. Victoire des infiltrés : ${Moteur.POINTS.undercover} points chacun. Mister White devine le mot : ${Moteur.POINTS.devine} points pour lui seul.</p>
-<div class="bas">${btn("fermer", "Compris", "fort large")}</div>`);
+<div class="bas">${btn("fermer", "Compris", "fort large")}${btn("roles", "Découvrir les rôles", "lien large")}</div>`);
 }
+// La présentation : une page par rôle, à faire glisser. En partie, seulement les rôles en jeu.
+const CAMPS = ["civil", "undercover", "blanc"];
+function rolesEnJeu() {
+  if (!etat) return [...CAMPS, ...Moteur.POUVOIRS];
+  const { undercovers, blancs, pouvoirs } = etat.options, n = etat.joueurs.length;
+  return ["civil", ...(undercovers ? ["undercover"] : []), ...(blancs ? ["blanc"] : []), ...Moteur.POUVOIRS.filter(p => pouvoirs.includes(p) && n >= (Moteur.MINIMUM[p] ?? 3))];
+}
+let pageRole = 0;
+function roles(debut) {
+  const l = rolesEnJeu(), page = (r, i) => { const x = ROLES[r], min = Moteur.MINIMUM[r];
+    return `<article class="page-role r-${r}" id="role-${i}"><div class="heros">${Dessins.role(r)}</div><h2>${x.nom}</h2><p class="sous">${x.titre}</p>
+<dl><dt>Son but</dt><dd>${x.but}</dd><dt>Comment le jouer</dt><dd>${x.jeu}</dd><dt>Exemple</dt><dd>${x.exemple}</dd></dl>
+${CAMPS.includes(r) ? "" : `<p class="doux">C'est un pouvoir : il s'ajoute à ton camp, civil ou infiltré.${min ? ` À partir de ${min} joueurs.` : ""}</p>`}</article>`; };
+  ouvrir(`<nav class="vignettes" aria-label="Les rôles">${l.map((r, i) => `<button type="button" data-a="page-role" data-v="${i}" aria-label="${ROLES[r].nom}">${Dessins.role(r)}</button>`).join("")}</nav>
+<div class="defile" tabindex="0" aria-label="Présentation des rôles">${l.map(page).join("")}</div>
+<div class="bas">${btn("role-suivant", "Rôle suivant", "fort large")}${btn("fermer", "Fermer", "lien large")}</div>`);
+  const d = $(".defile", fenetre), v = [...fenetre.querySelectorAll(".vignettes button")], suivant = $("[data-a=role-suivant]", fenetre);
+  const suivre = () => {
+    pageRole = Math.max(0, Math.min(l.length - 1, Math.round(d.scrollLeft / d.clientWidth)));
+    v.forEach((b, i) => i === pageRole ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
+    const b = v[pageRole], n = b.parentNode; n.scrollLeft = b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2;
+    suivant.textContent = pageRole === l.length - 1 ? "Revenir au premier" : `Suivant : ${ROLES[l[pageRole + 1]].nom}`;
+  };
+  d.addEventListener("scroll", suivre, { passive: true });
+  const i = Math.max(0, l.indexOf(debut)); d.scrollLeft = i * d.clientWidth; suivre();
+}
+function allerRole(i) { const d = $(".defile", fenetre); d.scrollTo({ left: i * d.clientWidth, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
 
 /* ---------- Réglages, partagés entre la préparation et la salle d'attente ---------- */
 let zoneOptions = null, nombre = () => 3;
@@ -112,7 +168,7 @@ function composition(n) {
   if (undercovers + blancs < 1) undercovers = 1;
   return { undercovers, blancs };
 }
-const motsMaison = () => memo.maison.map(p => p.join(" / "));
+const nbPaires = () => o.categories.reduce((n, c) => n + (c === "Nos mots" ? memo.maison : MOTS[c] ?? []).length, 0);
 function options(avecEcrit) {
   const n = Math.max(3, nombre()), c = composition(n), max = Moteur.maxInfiltres(n), total = c.undercovers + c.blancs;
   const compteur = (cle, r) => `<div class="compteur">${Dessins.role(r)}<b>${ROLES[r].nom}</b><div>
@@ -123,8 +179,8 @@ ${compteur("undercovers", "undercover")}${compteur("blancs", "blanc")}${o.auto ?
 <h2>Les pouvoirs</h2><div class="pouvoirs">${Moteur.POUVOIRS.map(p => {
     const min = Moteur.MINIMUM[p] ?? 3, on = o.pouvoirs.includes(p);
     return `<button type="button" data-a="pouvoir" data-v="${p}" aria-pressed="${on}">${Dessins.role(p)}<b>${ROLES[p].nom}</b><span>${n < min ? `À partir de ${min} joueurs` : { juge: "Tranche les égalités", fantome: "Vote même éliminé", vengeur: "Emporte quelqu'un", mime: "Mime un tour sur deux", amoureux: "Sortent ensemble", bouffon: "Veut sortir en premier" }[p]}</span></button>`;
-  }).join("")}</div>
-<h2>Les mots</h2><div class="puces">${[...Object.keys(MOTS), "Nos mots"].map(c => `<button type="button" data-a="categorie" data-v="${e(c)}" aria-pressed="${o.categories.includes(c)}">${e(c)}${c === "Nos mots" ? ` (${memo.maison.length})` : ""}</button>`).join("")}</div>
+  }).join("")}</div>${btn("roles", "Comprendre les rôles", "lien large")}
+<h2>Les mots</h2><p class="doux">${nbPaires().toLocaleString("fr-FR")} paires dans le tirage.</p><div class="puces">${[...Object.keys(MOTS), "Nos mots"].map(c => `<button type="button" data-a="categorie" data-v="${e(c)}" aria-pressed="${o.categories.includes(c)}">${e(c)}${c === "Nos mots" ? ` (${memo.maison.length})` : ""}</button>`).join("")}</div>
 ${btn("maison", "Ajouter nos propres mots", "large")}
 <h2>Le débat</h2><div class="puces">${[[0, "Sans chrono"], [60, "1 min"], [120, "2 min"], [180, "3 min"]].map(([s, t]) => `<button type="button" data-a="chrono" data-v="${s}" aria-pressed="${o.chrono === s}">${t}</button>`).join("")}</div>
 ${avecEcrit ? `<h2>Les indices</h2><div class="puces"><button type="button" data-a="ecrit" data-v="1" aria-pressed="${o.ecrit}">Écrits dans l'app</button><button type="button" data-a="ecrit" data-v="" aria-pressed="${!o.ecrit}">Dits à voix haute</button></div>` : ""}`;
@@ -213,7 +269,7 @@ async function recevoirAction({ de: id, type, data }) {
   const n = Moteur.jouer(p, { ...data, type, id });
   if (n !== p) publier(n);
 }
-const repere = p => [p.numero, p.phase, p.tour, p.ici, p.sortis.length, p.bilan?.second ? 1 : 0].join(".");
+const repere = p => [p.numero, p.phase, p.tour, p.sortis.length, p.bilan?.second ? 1 : 0].join(".");
 function recevoir() {
   const p = salon?.etat?.partie; if (!p) return;
   const m = salon.prive?.numero === p.numero ? salon.prive : null, t = JSON.stringify([p, m]);
@@ -292,6 +348,7 @@ const ilJoue = id => enLigne() ? id === moi() : true;
 const meneur = () => !enLigne() || salon.estHote;
 const attendre = t => `<p class="patiente"><i></i>${t}</p>`;
 const suivant = (t = "Continuer") => meneur() ? btn("suite", t, "fort large") : attendre("L'hôte lance la suite");
+const forcerVote = () => salon?.estHote ? btn("suite", "Passer au vote sans attendre", "lien large") : "";
 const forcer = t => enLigne() && salon.estHote ? btn("forcer", t, "lien large") : "";
 const tuiles = (ids, detail = () => "") => `<div class="tuiles">${ids.map(id => `<button type="button" data-a="choisir" data-v="${e(id)}" aria-pressed="${choix === id}">${av(id)}<b>${e(pseudo(id))}</b>${detail(id)}</button>`).join("")}</div>`;
 const pastille = id => { const s = etat.sortis.find(x => x.id === id); return s ? Dessins.role(s.camp) : ""; };
@@ -318,13 +375,16 @@ const ECRANS = {
     plateau(`<div class="qui">${enLigne() ? "" : "<p>Passe le téléphone à</p>"}${av(id, "grand")}<h2>${e(pseudo(id))}</h2></div>${carte(id)}
 <div class="bas">${btn("vu", enLigne() ? "J'ai lu mon mot" : "J'ai lu, je cache", "fort large", id, `id="vu" disabled`)}</div>`, neuf, enLigne() ? "Ton mot secret" : `Mot ${etat.vus.length + 1} sur ${etat.joueurs.length}`);
   },
+  // Chaque joueur dans l'ordre de passage : la table se débrouille, l'app ne fait pas défiler les tours.
   indices(neuf) {
-    const id = etat.ordre[etat.ici], p = infos(), mime = p.mime === id, a = ilJoue(id), apres = etat.ordre[etat.ici + 1], ecrit = etat.options.ecrit;
-    const consigne = mime ? (ecrit ? "Le Mime n'a droit qu'aux émojis ce tour-ci." : "Le Mime mime son indice, sans un mot.") : a ? (ecrit ? "Écris un indice sur ton mot, en un mot." : "Donne un indice sur ton mot, en un mot.") : "donne son indice";
-    plateau(`<div class="qui tour">${av(id, "geant")}<h2>${enLigne() && a ? "À toi" : e(pseudo(id))}</h2><p>${consigne}</p>${mime ? `<i class="signe">${Dessins.role("mime")}</i>` : ""}</div>
-${ecrit && a ? `<form id="findice"><input class="champ" id="texte" data-cle="${cle}" maxlength="40" placeholder="${mime ? "Tes émojis" : "Ton indice"}" aria-label="Ton indice" autocomplete="off" required><button class="btn fort">Envoyer</button></form><p class="alerte" id="alerte" role="status"></p>` : ""}
-${ecrit ? `<ul class="fil">${etat.indices.map(i => `<li>${av(i.id)}<b>${e(pseudo(i.id))}</b><q>${e(i.texte)}</q></li>`).reverse().join("")}</ul>` : `<div class="rangee">${etat.ordre.map((x, i) => av(x, i < etat.ici ? "fait" : i === etat.ici ? "ici" : "")).join("")}</div>`}
-${monMot()}<div class="bas">${!ecrit && a ? btn("indice", apres ? `Au tour ${e(de(pseudo(apres)))}` : "Passer au vote", "fort large", id) : ""}${enLigne() && !a ? forcer(`Passer le tour ${e(de(pseudo(id)))}`) : ""}</div>`, neuf);
+    const p = infos(), ecrit = etat.options.ecrit, m = moi();
+    const texte = id => etat.indices.find(i => i.tour === etat.tour && i.id === id)?.texte;
+    const avant = id => ecrit ? etat.indices.filter(i => i.tour < etat.tour && i.id === id).map(i => e(i.texte)).join(", ") : "";
+    const ecrire = ecrit && etat.ordre.includes(m) && !texte(m), restants = ecrit ? etat.ordre.filter(id => !texte(id)).length : 0;
+    plateau(`<h2 class="centre">L'ordre de passage</h2><p class="doux centre">${ecrit ? "Chacun écrit un indice en un mot, dans cet ordre." : "Chacun donne un indice en un mot, dans cet ordre."}</p>
+<ol class="passage ${etat.ordre.length > 8 ? "serre" : ""}">${etat.ordre.map((id, i) => `<li class="${enLigne() && id === m ? "toi" : ""}"><span class="rang">${i + 1}</span>${av(id)}<div><b>${e(pseudo(id))}</b>${p.mime === id ? `<small>${ecrit ? "Le Mime : en émojis" : "Le Mime : sans parler"}</small>` : ""}${avant(id) ? `<small>Avant : ${avant(id)}</small>` : ""}</div>${p.mime === id ? Dessins.role("mime") : ""}${texte(id) ? `<q>${e(texte(id))}</q>` : ""}</li>`).join("")}</ol>
+<div class="duo">${monMot()}${btn("roles", "Les rôles", "lien")}</div>
+<div class="bas">${ecrire ? `<form id="findice"><input class="champ" id="texte" data-cle="${cle}" maxlength="40" placeholder="${p.mime === m ? "Tes émojis" : "Ton indice"}" aria-label="Ton indice" autocomplete="off" enterkeyhint="send" required><button class="btn fort">Envoyer</button></form><p class="alerte" id="alerte" role="status"></p>` : ""}${ecrit ? (restants && !ecrire ? attendre(`Encore ${pl(restants, "indice")}`) : "") + forcerVote() : meneur() ? btn("suite", "Passer au vote", "fort large") : attendre("L'hôte lance le vote quand tout le monde a parlé")}</div>`, neuf);
   },
   vote(neuf) {
     const cibles = etat.candidats.length ? etat.candidats : etat.vivants, p = infos(), second = !!etat.bilan?.second;
@@ -439,7 +499,7 @@ const BOUTONS = {
     if (!enLigne()) { memo.partie = null; return preparer(); }
     salon.rejouer().catch(() => signaler("Le salon ne répond pas. Vérifie ta connexion, puis réessaie."));
   },
-  vu: v => agir({ type: "vu", id: v }), indice: v => agir({ type: "indice", id: v }),
+  vu: v => agir({ type: "vu", id: v }), roles: () => roles(), "page-role": allerRole, "role-suivant": () => allerRole((pageRole + 1) % rolesEnJeu().length),
   choisir(v) { choix = v; jouerEcran(true); },
   designer: () => agir({ type: "designer", cible: choix }), egalite: () => agir({ type: "egalite" }),
   voter: () => { agir({ type: "vote", id: moi(), cible: choix }); }, trancher: () => agir({ type: "trancher", cible: choix }), venger: () => agir({ type: "venger", cible: choix }),
