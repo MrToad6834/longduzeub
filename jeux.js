@@ -10,4 +10,5 @@ const JEUX = [
   { nom: "Mission secrète", page: "mission-secrete/", image: "mission-secrete/logo.svg" },
   { nom: "Qui de nous ?", page: "qui-de-nous/", image: "qui-de-nous/logo.svg" },
   { nom: "Braquage", page: "", dessin: "anneau" },
+  { nom: "Chasse photo", page: "", dessin: "gemme" },
 ];
