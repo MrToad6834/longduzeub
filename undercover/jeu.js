@@ -114,15 +114,11 @@ const btn = (a, t, c = "", v = "", plus = "") => `<button type="button" class="b
 /* ---------- Accueil ---------- */
 function accueil() {
   ecran = "accueil"; etat = null;
-  montrer(`<div class="affiche"><i class="p3">${Dessins.role("blanc")}</i><i class="p2">${Dessins.role("civil")}</i><i class="p4">${Dessins.role("vengeur")}</i><i class="p1">${Dessins.role("undercover")}</i></div>
-<p class="accroche">Tout le monde a le même mot. Sauf un.</p>
-${memo.partie ? btn("reprendre", "Reprendre la partie", "fort large") : ""}
-<div class="modes">
-<button type="button" class="mode" data-a="local"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="5" fill="url(#u-ruban)"/><rect x="17" y="9" width="14" height="27" rx="2" fill="#1b1b30"/><circle cx="24" cy="40" r="1.800" fill="#fff"/></svg><b>Un seul téléphone</b><span>On se le passe, de 3 à 16 joueurs</span></button>
-<button type="button" class="mode" data-a="enligne"><svg viewBox="0 0 48 48" aria-hidden="true"><g><rect x="3" y="10" width="15" height="29" rx="4" fill="url(#u-civil-c)"/><rect x="30" y="10" width="15" height="29" rx="4" fill="url(#u-bouffon-c)"/><rect x="15" y="4" width="18" height="36" rx="4.500" fill="url(#u-ruban)"/><rect x="18" y="8.500" width="12" height="24" rx="1.500" fill="#1b1b30"/></g></svg><b>Chacun le sien</b><span>En ligne, avec un code de salon</span></button>
-</div>
-${btn("roles", `<span class="trio">${["juge", "bouffon", "vengeur"].map(Dessins.role).join("")}</span>Découvrir les 9 rôles`, "large")}
-${btn("regles", "Les règles du jeu", "lien large")}`, { retour: false });
+  montrer("", { retour: false });
+  scene.append(Accueil.creer({ teinte: "#e0338f", phrase: "Tout le monde a le même mot. Sauf un.", detail: "De 3 à 16 joueurs",
+    boutons: [memo.partie && { icone: "reprendre", texte: "Reprendre la partie", detail: "Là où vous en étiez", action: BOUTONS.reprendre, fort: true },
+      { icone: "chacun", texte: "Un téléphone chacun", detail: "Ensemble ou à distance", action: enligne, fort: !memo.partie }, { icone: "seul", texte: "Un seul téléphone", detail: "On se le passe", action: BOUTONS.local }],
+    liens: [{ texte: "Comment jouer", action: regles }, { texte: "Les 9 rôles", action: () => roles() }] }));
 }
 function regles() {
   ouvrir(`<h2>Comment on joue</h2>

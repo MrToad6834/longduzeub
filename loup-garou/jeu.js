@@ -110,10 +110,9 @@
   function ecran(...e) { app.className = "page"; app.replaceChildren(...e); scrollTo(0, 0); }
   function accueil() {
     moment("nuit"); arreter();
-    const grand = (t, s, f, c = "") => el("button", { type: "button", class: "mode " + c, onclick: () => { f(); } }, el("b", {}, t), el("span", {}, s));
-    ecran(entete(JEU, "../"), el("div", { class: "affiche" }, el("img", { src: "logo.svg", alt: "" })),
-      el("div", { class: "modes" }, grand("Un téléphone chacun", "Dans la même pièce ou à distance", enLigne, "fort"), grand("Un seul téléphone", "Posé au milieu de la table", unSeul), grand("S'entraîner", "Seul contre des robots", robots)),
-      el("div", { class: "deux" }, bouton("Les cartes", () => lesCartes()), bouton("Comment jouer", regles)));
+    ecran(entete(JEU, "../"), Accueil.creer({ teinte: "#ffd257", phrase: "Le village s'endort. Les loups, non.", detail: `De ${MIN} à ${MAX} joueurs`,
+      boutons: [{ icone: "chacun", texte: "Un téléphone chacun", detail: "Ensemble ou à distance", action: enLigne, fort: true }, { icone: "seul", texte: "Un seul téléphone", detail: "Posé au milieu de la table", action: unSeul }, { icone: "robot", texte: "S'entraîner", detail: "Seul contre des robots", action: robots }],
+      liens: [{ texte: "Comment jouer", action: regles }, { texte: "Les cartes", action: () => lesCartes() }] }));
   }
 
   async function enLigne() {

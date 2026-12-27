@@ -33,14 +33,15 @@ function montrer(nom, ...contenu) { titre.textContent = nom; scene.replaceChildr
 
 /* ---------- Accueil ---------- */
 function accueil() {
-  montrer("Chasse photo",
-    el("div", { class: "affiche" }, logo()),
-    el("p", { class: "accroche" }, "Un défi, quelques minutes, une seule photo."),
-    el("ol", { class: "etapes" },
-      el("li", {}, "Tout le monde reçoit le même défi et part le photographier avant la fin du temps."),
-      el("li", {}, "Les photos s'affichent sans le nom de leur auteur, et chacun vote pour sa préférée."),
-      el("li", {}, "Tu marques 1 point par voix reçue, et 2 de plus si ta photo arrive en tête.")),
-    el("div", { class: "bas" }, bouton("Jouer", jouer, "fort"), bouton("Écrire nos défis", () => maison(), "lien")));
+  montrer(JEU, Accueil.creer({ teinte: "#4db8ff", phrase: "Un défi, quelques minutes, une seule photo.", detail: `De ${MIN} à ${MAX} joueurs`,
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }],
+    liens: [{ texte: "Comment jouer", action: regles }, { texte: "Nos défis", action: () => maison() }] }));
+}
+function regles() {
+  ouvrir(el("h2", {}, "Comment jouer"), Accueil.regles(["Tout le monde reçoit le même défi et part le photographier avant la fin du temps.",
+    "Les photos s'affichent sans le nom de leur auteur, et chacun vote pour sa préférée.",
+    "Tu marques 1 point par voix reçue, et 2 de plus si ta photo arrive en tête."]),
+    bouton("Compris", () => fenetre.close(), "fort"));
 }
 
 /* ---------- Nos défis ---------- */

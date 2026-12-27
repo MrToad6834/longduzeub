@@ -29,6 +29,8 @@ main{width:100%;margin:0 auto;padding:calc(16px + var(--haut)) max(16px,env(safe
 .case{display:grid;grid-template-rows:1fr auto auto;justify-items:center;align-items:center;width:100%;height:100%;padding:14px 8px 14px;border:0;border-radius:24px;background:linear-gradient(#2f2f4d,#26263f);box-shadow:inset 0 1px 0 #ffffff12;color:inherit;text-align:center;text-decoration:none;cursor:pointer;transition:transform .12s}
 .case:active{transform:scale(.97)}
 .case.choisi,a.case:active{background:var(--degrade)}
+/* la case touchée prête son dessin au jeu, qui le fait voler jusqu'à son accueil */
+.case img.objet{width:auto!important;aspect-ratio:1}
 .case .objet{display:block;width:100%;height:clamp(72px,13vh,122px);object-fit:contain;filter:drop-shadow(0 7px 7px #0006);transition:transform .25s}
 .choisi .objet{transform:translateY(-6px) rotate(8deg)}
 .case b{margin-top:10px;font-size:18px;font-weight:600;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
@@ -154,6 +156,12 @@ anneau:'<g transform="rotate(-20 50 50)" fill="none"><ellipse cx="50" cy="54" rx
 // Cadrage de chaque dessin : même taille à l'œil, bien centré.
 const CADRES={cube:'2.0 3.0 96.0 96.0',tube:'3.3 3.2 93.5 93.5',oeuf:'2.9 1.1 97.5 97.5',gemme:'-2.5 -2.5 105.0 105.0',pion:'0.5 -0.2 99.0 99.0',anneau:'-1.2 -0.3 103.6 103.6'};
 const liste=document.getElementById('liste');
+const voler=c=>{for(const i of liste.querySelectorAll('.objet'))i.style.viewTransitionName='';if(c)c.querySelector('.objet').style.viewTransitionName='logo-jeu'};
+addEventListener('pagereveal',e=>{
+  if(!e.viewTransition)return;
+  voler([...liste.querySelectorAll('[data-page]')].find(c=>document.referrer.startsWith(c.href)));
+  e.viewTransition.finished.finally(()=>voler()).catch(()=>{});
+});
 JEUX.forEach(j=>{
   const c=document.createElement(j.page?'a':'button');
   c.className='case';
@@ -161,7 +169,7 @@ JEUX.forEach(j=>{
   if(j.image)c.querySelector('img').src=j.image;
   c.querySelector('b').textContent=j.nom;
   c.querySelector('span').textContent=j.page?'Jouer':'À venir';
-  if(j.page)c.href=j.page;
+  if(j.page){c.href=j.page;c.dataset.page=j.page;c.addEventListener('click',()=>voler(c))}
   else{c.type='button';c.onclick=()=>{document.querySelector('.choisi')?.classList.remove('choisi');c.classList.add('choisi')}}
   const li=document.createElement('li');li.append(c);liste.append(li);
 });

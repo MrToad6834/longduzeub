@@ -38,14 +38,16 @@ function montrer(nom, ...contenu) { titre.textContent = nom; scene.replaceChildr
 let retour = null; // ce que fait la flèche hors partie (null : retour au menu)
 function accueil() {
   retour = null; const gardee = Locale.lire();
-  montrer("Qui de nous ?",
-    el("div", { class: "affiche" }, main()),
-    el("p", { class: "accroche" }, "Une question, un vote secret, un coupable."),
-    el("ol", { class: "etapes" },
-      el("li", {}, "Chacun désigne en secret la personne du groupe qui correspond à la question."),
-      el("li", {}, "Quand tout le monde a voté, la photo du plus désigné s'affiche."),
-      el("li", {}, "Tu marques 1 point si tu as voté comme la majorité, et 2 points si tu t'es désigné toi-même avec raison.")),
-    el("div", { class: "bas" }, gardee ? bouton("Reprendre la partie", () => jouerLocal(gardee), "fort") : "", bouton("Un téléphone chacun", jouer, gardee ? "" : "fort"), bouton("Un seul téléphone", preparerLocal), bouton("Écrire nos questions", () => maison(), "lien")));
+  montrer("Qui de nous ?", Accueil.creer({ teinte: "#4fd05a", phrase: "Une question, un vote secret, un coupable.", detail: `De ${MIN} à ${MAX} joueurs`,
+    boutons: [gardee && { icone: "reprendre", texte: "Reprendre la partie", detail: "Là où vous en étiez", action: () => jouerLocal(gardee), fort: true },
+      { icone: "chacun", texte: "Un téléphone chacun", detail: "Ensemble ou à distance", action: jouer, fort: !gardee }, { icone: "seul", texte: "Un seul téléphone", detail: "On se le passe", action: preparerLocal }],
+    liens: [{ texte: "Comment jouer", action: regles }, { texte: "Nos questions", action: () => maison() }] }));
+}
+function regles() {
+  ouvrir(el("h2", {}, "Comment jouer"), Accueil.regles(["Chacun désigne en secret la personne du groupe qui correspond à la question.",
+    "Quand tout le monde a voté, la photo du plus désigné s'affiche.",
+    "Tu marques 1 point si tu as voté comme la majorité, et 2 points si tu t'es désigné toi-même avec raison."]),
+    bouton("Compris", () => fenetre.close(), "fort"));
 }
 
 /* ---------- Nos questions ---------- */

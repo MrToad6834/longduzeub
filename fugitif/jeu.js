@@ -84,7 +84,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ec
 
 /* ---------- Accueil ---------- */
 
-$("aide").onclick = () => {
+function aide() {
   const l = [["equipe", "Deux camps", "Les fugitifs se cachent pendant que les chasseurs attendent. Ensuite, la chasse commence."],
     ["radar", "Des positions par moments", "Les chasseurs ne voient un fugitif que toutes les quelques minutes. Entre deux, il peut filer."],
     ["coeur", "Une zone à ne pas quitter", "Dehors, tu perds de la vie et ta position est révélée. La zone rétrécit."],
@@ -97,7 +97,7 @@ $("aide").onclick = () => {
   const modes = el("ul", { className: "etapes" });
   for (const m of Object.values(M.MODES)) { const li = html("li", ic(m.icone, 52)); li.append(el("div", {}, el("b", { textContent: m.nom }), el("span", { textContent: m.texte }))); modes.append(li); }
   ouvrirFeuille("Comment jouer", u, el("h3", { textContent: "Les modes de jeu" }), modes, el("p", { textContent: "Regarde autour de toi avant ton écran : ne traverse pas une route sans regarder, et n'entre jamais chez quelqu'un." }));
-};
+}
 const CODE = "longduzeub.salon";
 const reglagesDe = m => ({ ...M.REGLAGES, ...conseils(m), ...lire(cleMode(m), {}), mode: m, zone: null });
 function accueillir() { montrer("accueil"); }
@@ -120,12 +120,13 @@ async function connecter(f) {
   try { entrer(await f()); } catch (e) { console.warn(e); mot.textContent = Salon.phrase(e); }
   b.forEach(x => { x.disabled = false; });
 }
-$("amis").onclick = () => ouvrirConnexion();
 $("retouraccueil").onclick = accueillir;
 $("rejoindre").onsubmit = e => { e.preventDefault(); if (!$("code").value.trim()) { $("mot").textContent = "Entre le code donné par l'hôte."; $("code").focus(); return; } connecter(() => Salon.rejoindre($("code").value, "fugitif", 16)); };
 $("creer").onclick = () => connecter(() => Salon.creer("fugitif"));
-$("optionsaccueil").onclick = () => { if (!s) reglages = reglagesDe(lire(MES_REGLAGES, {}).mode ?? "cavale"); ouvrirOptions(); };
-$("essai").onclick = () => entrer(salonEntrainement());
+function optionsAccueil() { if (!s) reglages = reglagesDe(lire(MES_REGLAGES, {}).mode ?? "cavale"); ouvrirOptions(); }
+$("accueil").lastElementChild.replaceWith(Accueil.creer({ teinte: "#ff8145", phrase: "Un cache-cache grandeur nature, dehors, sur une vraie carte.", detail: "De 2 à 16 joueurs",
+  boutons: [{ icone: "chacun", texte: "Un téléphone chacun", detail: "Dehors, avec tes amis", action: () => ouvrirConnexion(), fort: true }, { icone: "robot", texte: "S'entraîner", detail: "Seul contre des robots", action: () => entrer(salonEntrainement()) }],
+  liens: [{ texte: "Comment jouer", action: aide }, { texte: "Options", action: optionsAccueil }] }));
 
 /* ---------- Entrée dans un salon ---------- */
 function entrer(salon) {

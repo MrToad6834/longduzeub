@@ -26,14 +26,15 @@ const logo = () => el("img", { class: "logo", src: "logo.svg", alt: "", width: 1
 
 /* ---------- Accueil ---------- */
 function accueil() {
-  montrer("Braquage",
-    el("div", { class: "affiche" }, logo()),
-    el("p", { class: "accroche" }, "Ouvrez le coffre ensemble avant l'arrivée de la police."),
-    el("ol", { class: "etapes" },
-      el("li", {}, "Chaque téléphone montre une information différente. Personne ne peut réussir seul."),
-      el("li", {}, "Parlez, décrivez, comptez à voix haute, mais ne montrez jamais votre écran."),
-      el("li", {}, "Chaque erreur fait perdre du temps. Vous gagnez ou vous perdez tous ensemble.")),
-    el("div", { class: "bas" }, bouton("Jouer", jouer, "fort"), bouton("Afficher le jeu sur une TV", () => aideTV(), "lien")));
+  montrer(JEU, Accueil.creer({ teinte: "#3f8ff2", phrase: "Ouvrez le coffre ensemble avant l'arrivée de la police.", detail: `De ${MIN} à ${MAX} joueurs`,
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }],
+    liens: [{ texte: "Comment jouer", action: regles }, { texte: "Sur la TV", action: () => aideTV() }] }));
+}
+function regles() {
+  ouvrir(el("h2", {}, "Comment jouer"), Accueil.regles(["Chaque téléphone montre une information différente. Personne ne peut réussir seul.",
+    "Parlez, décrivez, comptez à voix haute, mais ne montrez jamais votre écran.",
+    "Chaque erreur fait perdre du temps. Vous gagnez ou vous perdez tous ensemble."]),
+    bouton("Compris", () => fenetre.close(), "fort"));
 }
 
 /* ---------- Écran TV ---------- */

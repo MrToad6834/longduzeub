@@ -39,11 +39,10 @@ let bulle;
 function signaler(t) { bulle?.remove(); const b = bulle = document.createElement("p"); b.className = "bulle"; b.setAttribute("role", "status"); b.textContent = t; (fenetre.open ? fenetre : document.body).append(b); setTimeout(() => b.remove(), 5000); }
 
 function accueil() {
-  montrer(`<div class="affiche"><img src="logo.svg" alt=""></div>
-<p class="accroche">Tu as une cible. Quelqu'un d'autre t'a pour cible.</p>
-${btn("enligne", "Jouer", "fort")}
-<p class="doux centre">De ${MIN} à ${MAX} joueurs, chacun sur son téléphone, sur une soirée ou tout un week-end.</p>
-${btn("regles", "Les règles du jeu", "lien")}`);
+  montrer("");
+  scene.append(Accueil.creer({ teinte: "#f0442f", phrase: "Tu as une cible. Quelqu'un d'autre t'a pour cible.", detail: `De ${MIN} à ${MAX} joueurs, une soirée ou un week‑end`,
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: enligne, fort: true }],
+    liens: [{ texte: "Comment jouer", action: regles }] }));
 }
 function regles() {
   ouvrir(`<h2>Comment on joue</h2>
