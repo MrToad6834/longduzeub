@@ -1,18 +1,20 @@
 // Les écrans de « Qui de nous ? ». Les règles sont dans moteur.js, les questions dans questions.js.
 {
-const JEU = "Qui de nous", MIN = 3, MAX = 16, MAISON = "Nos questions", CLE = "longduzeub.quidenous";
+const JEU = "Qui de nous", MIN = 3, MAX = 16, MAISON = "Nos questions", ADULTE = "Osé 18+", CLE = "longduzeub.quidenous";
 const scene = document.getElementById("scene"), titre = document.getElementById("titre"), fenetre = document.getElementById("fenetre");
 const calme = matchMedia("(prefers-reduced-motion:reduce)");
 
 /* ---------- Mémoire du téléphone ---------- */
-let memo = { themes: Object.keys(QUESTIONS), total: 15, montrer: false, maison: [], vues: [], comptee: "", vote: null, connus: null, locaux: null };
+const THEMES = Object.keys(QUESTIONS).filter(t => t !== ADULTE);
+let memo = { themes: THEMES, total: 15, montrer: false, maison: [], vues: [], comptee: "", vote: null, connus: null, locaux: null };
 try { memo = { ...memo, ...JSON.parse(localStorage.getItem(CLE)) }; } catch {}
 // Les thèmes ajoutés au jeu depuis la dernière fois sont cochés d'office.
 const ANCIENS = ["Caractère", "Survie", "Soirée", "Argent", "Amour", "Téléphone et internet", "Vie de tous les jours", "École et travail", "Voyages", "Absurde"];
-for (const t of Object.keys(QUESTIONS)) if (!(memo.connus ?? ANCIENS).includes(t) && !memo.themes.includes(t)) memo.themes.push(t);
+for (const t of THEMES) if (!(memo.connus ?? ANCIENS).includes(t) && !memo.themes.includes(t)) memo.themes.push(t);
 memo.connus = Object.keys(QUESTIONS);
-memo.themes = memo.themes.filter(t => QUESTIONS[t] || t === MAISON && memo.maison.length);
-if (!memo.themes.length) memo.themes = Object.keys(QUESTIONS);
+// Le thème pour adultes est décoché à chaque ouverture du jeu.
+memo.themes = memo.themes.filter(t => t !== ADULTE && QUESTIONS[t] || t === MAISON && memo.maison.length);
+if (!memo.themes.length) memo.themes = [...THEMES];
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch {} };
 
 /* ---------- Petits outils ---------- */
@@ -56,7 +58,7 @@ function maison(apres = () => {}) {
   const mot = el("p", { class: "doux", role: "status" }), ul = el("ul", { class: "liste maison" });
   const dessiner = () => {
     mot.textContent = memo.maison.length ? "" : "Vos blagues, vos profs, vos vacances. Elles restent sur ce téléphone.";
-    ul.replaceChildren(...memo.maison.map((q, i) => el("li", {}, el("span", {}, q + " ?"), el("button", { type: "button", "aria-label": "Effacer : " + q, onclick() { memo.maison.splice(i, 1); if (!memo.maison.length) { memo.themes = memo.themes.filter(t => t !== MAISON); if (!memo.themes.length) memo.themes = Object.keys(QUESTIONS); } garder(); dessiner(); apres(); } }, "×"))));
+    ul.replaceChildren(...memo.maison.map((q, i) => el("li", {}, el("span", {}, q + " ?"), el("button", { type: "button", "aria-label": "Effacer : " + q, onclick() { memo.maison.splice(i, 1); if (!memo.maison.length) { memo.themes = memo.themes.filter(t => t !== MAISON); if (!memo.themes.length) memo.themes = [...THEMES]; } garder(); dessiner(); apres(); } }, "×"))));
   };
   const ajouter = e => {
     e.preventDefault(); const q = propre(champ.value);
@@ -81,6 +83,8 @@ function options(zone) {
     el("h2", {}, "Thèmes"),
     el("div", { class: "puces" }, [...Object.keys(QUESTIONS), MAISON].map(t => puce(t === MAISON ? `${t} (${memo.maison.length})` : t, memo.themes.includes(t), () => {
       if (t === MAISON && !memo.maison.length) return maison(redessiner);
+      if (t === ADULTE && !memo.themes.includes(t)) return ouvrir(el("h2", {}, "Réservé aux adultes"), el("p", { class: "doux" }, "Ce thème parle de sexe et de séduction. Active-le seulement si tous les joueurs ont 18 ans ou plus et sont d'accord."),
+        bouton("Tout le monde a 18 ans", () => { fenetre.close(); memo.themes.push(ADULTE); redessiner(); }, "fort"), bouton("Annuler", () => fenetre.close()));
       const l = memo.themes.includes(t) ? memo.themes.filter(x => x !== t) : [...memo.themes, t];
       if (l.length) memo.themes = l; else signaler("Garde au moins un thème."); redessiner();
     }))),

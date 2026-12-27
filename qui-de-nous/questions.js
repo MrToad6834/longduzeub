@@ -532,4 +532,65 @@ ferait pleurer un enfant par accident
 dirait à un enfant que le père Noël n'existe pas
 souffle sur les bougies des autres
 serait le premier exclu si on devait virer quelqu'un du groupe`,
+"Osé 18+": `
+a la vie sexuelle la plus mouvementée
+a la vie sexuelle la plus calme en ce moment
+en parle le plus et en fait le moins
+a le plus grand nombre de conquêtes
+ment sur son nombre de conquêtes
+coucherait le premier soir sans se poser de question
+attendrait trois mois avant de passer la nuit ensemble
+aurait le plus de mal à tenir un mois d'abstinence
+tiendrait un an d'abstinence sans s'en rendre compte
+fait le plus de bruit au lit
+s'endort juste après
+s'endormirait pendant
+rirait au pire moment au lit
+appellerait quelqu'un par le mauvais prénom au lit
+regarderait son téléphone pendant l'amour
+demanderait une note après l'amour
+se donnerait dix sur dix à lui-même
+garde ses chaussettes au lit
+mettrait la pire playlist pour une nuit torride
+se bloquerait le dos dans une position trop ambitieuse
+casserait le lit
+se ferait surprendre par ses parents en pleine action
+se ferait surprendre par son colocataire et continuerait la conversation
+réveillerait tout l'immeuble
+le ferait dans une voiture sur un parking
+le ferait dans les toilettes d'un avion
+le ferait dans une cabine d'essayage
+le ferait sur une plage et le regretterait à cause du sable
+le ferait chez ses beaux-parents
+le ferait au bureau après la fermeture
+a le fantasme le plus bizarre
+cache un fantasme qui choquerait tout le groupe
+avouerait son fantasme après deux verres
+a l'historique de navigation le plus chaud
+paierait un abonnement coquin et le nierait
+ouvrirait un compte de photos coquines pour payer son loyer
+gagnerait une fortune en vendant des photos de ses pieds
+enverrait une photo coquine à la mauvaise personne
+enverrait un message très chaud au groupe de la famille
+garde encore les messages chauds de son ex
+recoucherait avec son ex ce soir
+a un tiroir secret dans sa chambre
+oublierait un jouet coquin dans sa valise à la douane
+offrirait un jouet coquin à Noël devant tout le monde
+porterait la tenue la plus osée pour un rendez-vous
+achèterait un costume sexy et n'arriverait pas à l'enlever
+ferait le strip-tease le plus réussi
+tomberait pendant son strip-tease
+gagnerait au poker déshabilleur
+perdrait exprès au poker déshabilleur
+irait en club libertin par curiosité
+finirait au bar du club libertin à parler de ses vacances
+accepterait un plan à trois
+gâcherait un plan à trois en parlant trop
+a déjà fantasmé sur quelqu'un de cette pièce
+embrasse le mieux
+embrasse comme une machine à laver
+laisse les suçons les plus voyants
+arriverait au travail avec les vêtements de la veille
+donnerait les meilleurs conseils au lit`,
 }).map(([theme, texte]) => [theme, texte.trim().split("\n")]));
