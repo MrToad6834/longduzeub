@@ -13,4 +13,5 @@ const JEUX = [
   { nom: "Chasse photo", page: "chasse-photo/", image: "chasse-photo/logo.svg" },
   { nom: "Tueur", page: "tueur/", image: "tueur/logo.svg" },
   { nom: "Petit bac express", page: "petit-bac/", image: "petit-bac/logo.svg" },
+  { nom: "Le bon ordre", page: "bon-ordre/", image: "bon-ordre/logo.svg" },
 ];
