@@ -55,7 +55,7 @@ var Ecran = (function () {
     };
     function course(t) {
       var l = actifs(), i, q, p, v, max = 40, m = e.jeu === "martele";
-      if (m) for (i = 0; i < l.length; i++) { q = directs[l[i].id]; if (q && q.p * 1.12 > max) max = q.p * 1.12; }
+      if (m) for (i = 0; i < l.length; i++) { q = directs[l[i].id]; if (q && q.p * 1.3 > max) max = q.p * 1.3; }
       for (i = 0; i < l.length; i++) { q = directs[l[i].id]; p = q && q.p || 0; v = centre.childNodes[i]; pose(v.childNodes[2], "texte", m ? p || "" : q && q.f ? "Fini !" : ""); p = Math.min(1, m ? p / max : p); p = p * (1460 - refs.r); bouge(v.childNodes[3], "translateX(" + p.toFixed(0) + "px)"); pose(v.childNodes[0], "width", (p + refs.r / 2).toFixed(0) + "px"); }
     }
 
