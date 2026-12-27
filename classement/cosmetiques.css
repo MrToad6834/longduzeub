@@ -24,7 +24,6 @@
 .passe-gains>div{flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:6px;text-align:center;font-size:14px}
 .passe-titre{margin:6px 0 16px;font-size:28px;font-weight:700;line-height:1.1}
 .passe-aide{margin:14px 0;color:#c4c4d8}
-.passe-mot{margin:0;color:#fff}.passe-mot:not(:empty){margin-top:12px}
 .passe-haut{padding:20px;border-radius:22px;background:#282842 center/cover}
 .passe-haut .passe-ligne{margin-top:22px}
 .passe-qui{display:flex;align-items:center;gap:26px;padding:8px 0 0 12px}

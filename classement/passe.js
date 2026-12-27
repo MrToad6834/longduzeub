@@ -44,11 +44,11 @@ const Passe = (() => {
   const trouver = (type, j = Compte.moi()) => RECOMPENSES.find(r => r.type === type && r.id === porte(type, j)) ?? null;
   function skin(type, j) { const r = trouver(type, j); return r && { id: r.id, nom: r.nom, image: image(r) }; }
 
-  const bonus = async n => { try { await Compte.changerPasse({ bonus: nombre(Compte.moi().passe?.bonus) + Math.min(50, nombre(n)) }); } catch {} };
+  const bonus = n => Compte.changerPasse({ bonus: nombre(Compte.moi().passe?.bonus) + Math.min(50, nombre(n)) });
   const PROFIL = ["contour", "fond", "titre"];
-  async function porter(r, oui) {
+  function porter(r, oui) {
     const id = oui ? r.id : "";
-    await Compte.changerStyle(PROFIL.includes(r.type) ? { [r.type]: id } : { skins: { ...Compte.moi().style?.skins, [r.type]: id } });
+    Compte.changerStyle(PROFIL.includes(r.type) ? { [r.type]: id } : { skins: { ...Compte.moi().style?.skins, [r.type]: id } });
   }
 
   /* ---------- Affichage ---------- */
@@ -79,18 +79,7 @@ const Passe = (() => {
     a.href = "#passe"; e.append(h, barre(p), a); return e;
   }
 
-  let audio;
-  function jouer(notes) {
-    try {
-      audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
-      notes.forEach((f, i) => {
-        const t = audio.currentTime + i * .09, o = audio.createOscillator(), g = audio.createGain();
-        o.type = "triangle"; o.frequency.value = f;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + .5);
-        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .5);
-      });
-    } catch {}
-  }
+  const son = nom => { if (typeof Sons !== "undefined") Sons.jouer(nom); };
 
   const VU = "longduzeub.passe.vu";
   function bilan() {
@@ -104,7 +93,7 @@ const Passe = (() => {
     setTimeout(() => { b.firstChild.style.width = fin; }, 60);
     const gagnees = RECOMPENSES.filter(r => r.niveau > avant.niveau && r.niveau <= p.niveau);
     if (gagnees.length) {
-      jouer([523, 659, 784, 1047]);
+      son("succes");
       e.append(el("p", "", gagnees.length > 1 ? "Récompenses débloquées" : "Récompense débloquée"));
       const l = el("div", "passe-gains");
       for (const r of gagnees.slice(-3)) { const c = el("div"); c.append(apercu(r), el("small", "", r.nom)); l.append(c); }
@@ -147,16 +136,14 @@ const Passe = (() => {
       else {
         const b = el("button", "passe-fort", porte ? "Retirer" : "Porter"); b.type = "button";
         b.onclick = () => {
-          const envoi = porter(r, !porte); if (!porte) jouer([659, 988]);
+          porter(r, !porte); if (!porte) son("piece");
           d.close(); page(ou);
-          envoi.catch(() => { ou.querySelector(".passe-mot").textContent = "Gardé sur ce téléphone, mais pas envoyé au groupe. Vérifie ta connexion."; });
         };
         corps.push(b);
       }
       const d = fenetre(...corps);
     }
-    const mot = el("p", "passe-mot"); mot.setAttribute("role", "status");
-    ou.replaceChildren(el("h1", "passe-titre", "Passe de combat"), haut, mot,
+    ou.replaceChildren(el("h1", "passe-titre", "Passe de combat"), haut,
       el("p", "passe-aide", `Chaque partie rapporte ${PAR_PARTIE} XP, une victoire ${PAR_VICTOIRE} de plus. Touche une récompense débloquée pour la porter.`), grille);
   }
 
