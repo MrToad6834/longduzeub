@@ -29,7 +29,7 @@ function montrer(nom, ...contenu) { titre.textContent = nom; scene.replaceChildr
 /* ---------- Accueil ---------- */
 function accueil() {
   montrer(NOM, Accueil.creer({ teinte: "#1fc7b6", phrase: "Combien pèse un éléphant\u00a0? Vise au plus juste.", detail: `De ${MIN} à ${MAX} joueurs`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "La TV et un téléphone chacun", action: jouer, fort: true }],
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "La TV et un téléphone chacun", action: jouer, fort: true }, Essai.bouton({ tv: true })],
     liens: [{ texte: "Comment jouer", action: regles }, { texte: "Sur la TV", action: surTV }] }));
 }
 function regles() {
@@ -209,5 +209,5 @@ function fin(e) {
 function piedFin() { zoneBas.replaceChildren(s.estHote ? bouton("Rejouer", ev => { const b = ev.currentTarget; b.disabled = true; s.rejouer().catch(x => { b.disabled = false; rate(x); }); }, "fort") : el("p", {}, `${fiche(s.hote).pseudo} peut relancer une partie.`)); }
 
 accueil();
-if (new URLSearchParams(location.search).get("code")) jouer();
+if (new URLSearchParams(location.search).get("code") || Essai.actif) jouer();
 }

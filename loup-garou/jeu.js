@@ -111,7 +111,7 @@
   function accueil() {
     moment("nuit"); arreter();
     ecran(entete(JEU, "../"), Accueil.creer({ teinte: "#ffd257", phrase: "Le village s'endort. Les loups, non.", detail: `De ${MIN} à ${MAX} joueurs`,
-      boutons: [{ icone: "chacun", texte: "Un téléphone chacun", detail: "Ensemble ou à distance", action: enLigne, fort: true }, { icone: "seul", texte: "Un seul téléphone", detail: "Posé au milieu de la table", action: unSeul }, { icone: "robot", texte: "S'entraîner", detail: "Seul contre des robots", action: robots }],
+      boutons: [{ icone: "chacun", texte: "Un téléphone chacun", detail: "Ensemble ou à distance", action: enLigne, fort: true }, { icone: "seul", texte: "Un seul téléphone", detail: "Posé au milieu de la table", action: unSeul }, { icone: "robot", texte: "Essayer avec des bots", detail: "Seul, rien n'est compté", action: robots }],
       liens: [{ texte: "Comment jouer", action: regles }, { texte: "Les cartes", action: () => lesCartes() }] }));
   }
 
@@ -146,7 +146,7 @@
     let n = memo.lire("robots", 7);
     const bloc = blocReglages(() => n + 1, {}), nb = el("b", {}, String(n));
     const change = d => { n = Math.min(17, Math.max(3, n + d)); nb.textContent = n; memo.ecrire("robots", n); bloc.dessiner(); };
-    ecran(entete("S'entraîner", accueil), el("div", { class: "ligne-roles" }, el("h2", {}, "Robots"), el("div", { class: "compteur" }, el("button", { type: "button", "aria-label": "Moins de robots", onclick: () => change(-1) }, "−"), nb, el("button", { type: "button", "aria-label": "Plus de robots", onclick: () => change(1) }, "+"))), el("p", { class: "note" }, "Ces parties ne comptent pas dans tes statistiques."), bloc,
+    ecran(entete("Avec des bots", accueil), el("div", { class: "ligne-roles" }, el("h2", {}, "Robots"), el("div", { class: "compteur" }, el("button", { type: "button", "aria-label": "Moins de robots", onclick: () => change(-1) }, "−"), nb, el("button", { type: "button", "aria-label": "Plus de robots", onclick: () => change(1) }, "+"))), el("p", { class: "note" }, "Ces parties ne comptent pas dans tes statistiques."), bloc,
       el("div", { class: "pied" }, bouton("Commencer", () => {
         const l = [...ROBOTS].sort(() => Math.random() - .5).slice(0, n).map((pseudo, i) => ({ id: "r" + i, pseudo, photo: "" }));
         jouer(new Local([{ id: "moi", ...Compte.moi(), pseudo: Compte.moi().pseudo || "Toi" }, ...l], true), partieAvec(n + 1, false, { lieu: "piece" }));

@@ -3,7 +3,7 @@
 const Tele = (() => {
   const LENT = 1000, LENT_VIF = 2500, MAX_SECOURS = 8000;
   const deja = new WeakMap();
-  const lier = s => { let l = deja.get(s); if (!l) deja.set(s, l = new Liaison(s)); return l; };
+  const lier = s => { if (s.essai) return Essai.lier(s); let l = deja.get(s); if (!l) deja.set(s, l = new Liaison(s)); return l; };
 
   class Liaison {
     constructor(s) {

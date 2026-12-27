@@ -125,7 +125,7 @@ $("rejoindre").onsubmit = e => { e.preventDefault(); if (!$("code").value.trim()
 $("creer").onclick = () => connecter(() => Salon.creer("fugitif"));
 function optionsAccueil() { if (!s) reglages = reglagesDe(lire(MES_REGLAGES, {}).mode ?? "cavale"); ouvrirOptions(); }
 $("accueil").lastElementChild.replaceWith(Accueil.creer({ teinte: "#ff8145", phrase: "Un cache-cache grandeur nature, dehors, sur une vraie carte.", detail: "De 2 à 16 joueurs",
-  boutons: [{ icone: "chacun", texte: "Un téléphone chacun", detail: "Dehors, avec tes amis", action: () => ouvrirConnexion(), fort: true }, { icone: "robot", texte: "S'entraîner", detail: "Seul contre des robots", action: () => entrer(salonEntrainement()) }],
+  boutons: [{ icone: "chacun", texte: "Un téléphone chacun", detail: "Dehors, avec tes amis", action: () => ouvrirConnexion(), fort: true }, { icone: "robot", texte: "Essayer avec des bots", detail: "Seul, rien n'est compté", action: () => entrer(salonEntrainement()) }],
   liens: [{ texte: "Comment jouer", action: aide }, { texte: "Options", action: optionsAccueil }] }));
 
 /* ---------- Entrée dans un salon ---------- */

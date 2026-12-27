@@ -98,3 +98,5 @@ form.duo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 #fenetre .btn:not(.fort,.lien){background:#34345a}#fenetre .liste b{flex:1}
 .retirer{min-height:44px;padding:0 14px;border:0;border-radius:14px;background:#a01c38;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.secoue,.bulle,#scene>:not(.ac){animation:none}.grosse-cle .signe,.bascule i::before{transition:none}}
+/* Partie d'essai : ce que disent les bots */
+.bot{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:16px;background:#ffffff0f}.bot>*{margin:0}.bot .touches .touche{min-height:48px;font-size:17px}

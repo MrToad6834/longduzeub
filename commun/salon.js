@@ -216,6 +216,7 @@ const Salon = (() => {
       const e = voile(); let fini = false;
       const sortir = v => { if (!fini) { fini = true; e.fermer(); ok(v); } };
       const entrer = s => { if (fini) return s.quitter(); salle(e, s, { titre, min, max, reglages, sortir }); };
+      if (typeof Essai !== "undefined" && Essai.actif) return entrer(Essai.creer({ jeu, min, max })); // seul avec des bots, sans connexion
       async function accueil(message = "") {
         const mot = el("p", { class: "salon-mot", role: "status" }, message), boutons = [], ouvrirTV = el("div", { class: "salon-bloc" });
         const essayer = f => async ev => { ev?.preventDefault(); if (!Compte.moi().pseudo) { const p = pseudo.value.trim(); if (!p) { mot.textContent = "Choisis d'abord ton pseudo."; pseudo.focus(); return; } Compte.modifier({ pseudo: p }).catch(() => {}); }
@@ -244,13 +245,13 @@ const Salon = (() => {
     const partager = el("button", { class: "btn", type: "button", onclick: async () => { const texte = `Rejoins-moi sur Longduzeub, jeu ${titre}, avec le code ${s.code}`; try { if (navigator.share) await navigator.share({ text: texte }); else { await navigator.clipboard.writeText(s.code); partager.textContent = "Code copié"; } } catch {} } }, "Envoyer le code");
     const finir = () => { arrets.forEach(f => f()); };
     e.page.replaceChildren(entete(titre, async () => { finir(); s.quitter(); e.accueil ? e.accueil() : sortir(null); }),
-      el("div", { class: "salon-carton" }, el("span", {}, "Code de la partie"), el("b", {}, s.code), partager), liste, options, el("div", { class: "salon-pied" }, etat, lancer));
+      s.essai ? Essai.carton(s) : el("div", { class: "salon-carton" }, el("span", {}, "Code de la partie"), el("b", {}, s.code), partager), liste, options, el("div", { class: "salon-pied" }, etat, lancer));
     const dessiner = () => {
       const n = s.joueurs.length;
       liste.replaceChildren(...s.joueurs.map(j => { const li = el("li", {}, Compte.avatar(j), el("div", {}, el("b", {}, j.pseudo), j.id === s.hote ? el("small", {}, "Hôte") : j.moi ? el("small", {}, "Toi") : null));
         if (s.estHote && !j.moi) { const x = el("button", { type: "button", class: "salon-exclure", "aria-label": "Retirer " + j.pseudo, onclick: () => s.exclure(j.id).catch(() => {}) }); x.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>'; li.append(x); } return li; }));
       lancer.hidden = !s.estHote; lancer.disabled = n < min || n > max; options.hidden = !s.estHote;
-      etat.textContent = n < min ? `Il faut au moins ${min} joueurs, vous êtes ${n}.` : s.estHote ? `${n} joueurs prêts.` : "L'hôte va lancer la partie.";
+      etat.textContent = n < min ? `Il faut au moins ${min} joueurs, vous êtes ${n}.` : s.estHote ? `${n} joueur${n > 1 ? "s prêts" : " prêt"}.` : "L'hôte va lancer la partie.";
     };
     if (reglages) reglages(options, s);
     arrets.push(s.ecouter("joueurs", dessiner), s.ecouter("hote", dessiner));
@@ -273,6 +274,7 @@ const Salon = (() => {
 .salon-mot{min-height:1.4em;margin:8px 0 12px;text-align:center;color:#fff}
 .salon-carton{display:grid;justify-items:center;gap:2px;margin-bottom:16px;padding:16px;border-radius:22px;background:var(--degrade)}
 .salon-carton>b{font-size:42px;line-height:1.15;letter-spacing:.1em;margin-right:-.1em;-webkit-user-select:all;user-select:all}
+.salon-essai{display:grid;gap:4px;margin-bottom:16px;padding:16px;border-radius:22px;background:var(--carte);text-align:center}.salon-essai>b{font-size:22px}.salon-essai>span{color:var(--doux)}.salon-essai .btn{margin-top:10px;background:#ffffff1a}
 .salon-carton .btn{width:auto;min-height:44px;margin-top:8px;background:#0003;font-size:16px}
 .salon-joueurs>li>div{flex:1;overflow-wrap:anywhere}.salon-joueurs b{font-weight:600}.salon-joueurs small{display:block;color:var(--doux);font-size:14px}
 .salon-exclure{display:grid;place-items:center;width:44px;height:44px;margin-right:-8px;padding:0;border:0;border-radius:50%;background:none;color:var(--doux)}

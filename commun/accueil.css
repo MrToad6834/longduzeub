@@ -78,3 +78,6 @@ body:has(.ac:not(.ac-vide)) .lune{opacity:0}
 @media(orientation:landscape) and (max-height:500px){.ac-logo{height:130px}}
 @media(prefers-reduced-motion:reduce){.ac *,.ac-objet{animation:none!important}.ac-btn{transition:none}}
 @media(max-width:350px){.ac-btn{gap:10px}.ac-btn b{font-size:17px}.ac-btn small{font-size:14px}}
+
+/* Quatre boutons (une partie à reprendre en plus) : le dessin laisse la place. */
+.ac:has(.ac-btn:nth-child(4)) .ac-logo{height:clamp(110px,24vh,240px)}

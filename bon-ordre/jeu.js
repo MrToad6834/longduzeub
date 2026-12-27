@@ -30,7 +30,7 @@ const attendre = texte => el("div", { class: "vide" }, el("img", { src: "logo.sv
 /* ---------- Accueil ---------- */
 function accueil() {
   montrer(JEU, Accueil.creer({ teinte: "#2cc6c0", phrase: "Tout le monde classe, la TV montre qui s'est planté.", detail: `De ${MIN} à ${MAX} joueurs, avec une TV`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }], liens: [{ texte: "Comment jouer", action: regles }] }));
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }, Essai.bouton({ tv: true })], liens: [{ texte: "Comment jouer", action: regles }] }));
 }
 function regles() {
   ouvrir(el("h2", {}, "Comment jouer"), Accueil.regles(["La TV montre cinq choses à classer, par exemple du plus léger au plus lourd.",
@@ -187,5 +187,5 @@ function fin(e) {
 }
 
 accueil();
-if (new URLSearchParams(location.search).get("code")) jouer();
+if (new URLSearchParams(location.search).get("code") || Essai.actif) jouer();
 }

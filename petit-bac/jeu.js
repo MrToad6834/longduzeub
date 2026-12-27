@@ -32,7 +32,7 @@ function montrer(nom, ...contenu) { titre.textContent = nom; scene.replaceChildr
 /* ---------- Accueil ---------- */
 function accueil() {
   montrer(JEU, Accueil.creer({ teinte: "#22cdbb", phrase: "Une lettre, des thèmes débiles, et le groupe juge.", detail: `De ${MIN} à ${MAX} joueurs`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }],
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }, Essai.bouton()],
     liens: [{ texte: "Comment jouer", action: regles }, { texte: MAISON, action: () => maison() }] }));
 }
 function regles() {
@@ -307,5 +307,5 @@ function fin(e) {
 }
 
 accueil();
-if (new URLSearchParams(location.search).get("code")) jouer();
+if (new URLSearchParams(location.search).get("code") || Essai.actif) jouer();
 }

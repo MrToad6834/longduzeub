@@ -22,7 +22,7 @@ function dessinTank(couleur, taille) { const c = el("canvas", { class: "mon-tank
 /* ---------- Accueil ---------- */
 function accueil() {
   montrer(Accueil.creer({ teinte: "#3ecb72", phrase: "L'arène est sur la TV, ton téléphone est la manette.", detail: `Jusqu'à ${MAX} joueurs, avec une TV`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }],
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }, Essai.bouton({ tv: true })],
     liens: [{ texte: "Comment jouer", action: regles }, { texte: "Sur la TV", action: () => aideTV() }] }));
 }
 function regles() {
@@ -80,7 +80,7 @@ function commencer() { vue = null; cle = ""; lancer(); suivre(); }
 function lancer(encore) {
   if (!s?.estHote || s.phase !== "jeu" || (E().n && !encore)) return;
   const gens = s.joueurs.slice(0, MAX).map((j, i) => ({ id: j.id, pseudo: j.pseudo, camp: campDe(j, i) }));
-  L.ecrire({ n: Math.random().toString(36).slice(2, 9), gens, equipes: memo.equipes, manches: memo.manches, robots: Math.max(memo.robots, gens.length < 2 ? 2 : 0) });
+  L.ecrire({ n: Math.random().toString(36).slice(2, 9), gens, equipes: memo.equipes, manches: memo.manches, robots: Math.max(memo.robots, s.essai ? 4 : gens.length < 2 ? 2 : 0) });
 }
 function ranger() { cle = ""; vue = null; retirerManette(); montrer(el("p", { class: "attente" }, "L'hôte prépare la partie…")); fermer(); }
 function retirerManette() { manette?.arreter(); manette = null; ecran?.remove(); ecran = null; clearInterval(battement); battement = 0; document.documentElement.classList.remove("en-jeu"); }
@@ -140,5 +140,5 @@ function resultat(e) {
 }
 
 accueil();
-if (new URLSearchParams(location.search).get("code")) jouer();
+if (new URLSearchParams(location.search).get("code") || Essai.actif) jouer();
 }

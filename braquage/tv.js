@@ -3,7 +3,7 @@
 // il demande l'état public du salon toutes les 1,5 seconde avec de simples requêtes (une lecture Firestore à chaque fois).
 (function () {
   "use strict";
-  var LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", CLE = "longduzeub.braquage.tv", L = 1600, H = 900;
+  var LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", CLE = "longduzeub.braquage.tv", ESSAI = /[?&]essai=1/.test(location.search) && !!parent.essaiEtat, /* partie avec des bots, voir commun/essai.js */ L = 1600, H = 900;
   function $(id) { return document.getElementById(id); }
   function lire(k) { try { return localStorage.getItem(CLE + k); } catch (e) { return null; } }
   function garder(k, v) { try { if (v === null) localStorage.removeItem(CLE + k); else localStorage.setItem(CLE + k, v); } catch (e) {} }
@@ -27,6 +27,7 @@
     envoyer(RENOUVELER + F.apiKey, "grant_type=refresh_token&refresh_token=" + encodeURIComponent(r), true, function (s, d) { if (s === 200 && d && d.id_token) { jeton = d.id_token; fn(200); } else if (s >= 400 && s < 500) { garder(".jeton", null); nouveau(); } else fn(s || 0); });
   }
   function demander(code, fn) {
+    if (ESSAI) { var p = parent.essaiEtat(); return setTimeout(function () { fn(200, p ? { jeu: { stringValue: "braquage" }, phase: { stringValue: p.phase }, etat: { stringValue: p.etat } } : { jeu: { stringValue: "braquage" }, phase: { stringValue: "attente" }, etat: { stringValue: "{}" } }); }, 0); }
     connecter(function (s) {
       if (s !== 200) return fn(s, null);
       var t0 = +new Date();
@@ -72,10 +73,10 @@
       if (f && f.jeu.stringValue !== "braquage") { garder(".code", null); actif = null; location.replace("../tv/?code=" + c); return; };
       if (!f) { rates++; if (!etat && rates >= 3) return quitter(s === 429 ? "La limite gratuite du jour est atteinte" : s === 403 ? "L'accès est refusé pour le moment" : "Pas de connexion. Vérifie le Wi-Fi de la TV, puis recommence"); }
       else {
-        rates = 0; garder(".code", c); $("entree").style.display = "none"; $("ecran").style.display = "block";
+        rates = 0; if (!ESSAI) garder(".code", c); $("entree").style.display = "none"; $("ecran").style.display = "block";
         if (f.etat.stringValue !== dernierTexte || phase !== f.phase.stringValue || !etat) { dernierTexte = f.etat.stringValue; phase = f.phase.stringValue; try { etat = JSON.parse(dernierTexte) || {}; } catch (e) { etat = {}; } nouvelles(); }
       }
-      dessiner(); minuterie = setTimeout(tour, rates ? Math.min(15000, 2000 * rates) : phase === "jeu" && etat && etat.phase === "jeu" ? 1500 : 3000);
+      dessiner(); minuterie = setTimeout(tour, rates ? Math.min(15000, 2000 * rates) : ESSAI ? 300 : phase === "jeu" && etat && etat.phase === "jeu" ? 1500 : 3000);
     });
   }
   function alerte(classe, t, petit) { var a = $("alerte"); a.className = classe; a.firstChild.innerHTML = Decor.propre(t).replace(/ ([!?:])/g, "&nbsp;$1") + (petit ? "<small>" + Decor.propre(petit) + "</small>" : ""); a.style.display = "block"; alerteFin = +new Date() + 2600; }
@@ -120,5 +121,6 @@
 
   mot("Entre le code affiché sur les téléphones"); clavier(); montrerCode(); touches[0].focus();
   var m = /[?&]code=([A-Za-z2-9]{6})/.exec(location.search), c = m ? m[1].toUpperCase() : lire(".code");
-  if (c && /^[A-Z2-9]{6}$/.test(c)) { code = c; montrerCode(); suivre(c); }
+  if (ESSAI) suivre("ESSAI");
+  else if (c && /^[A-Z2-9]{6}$/.test(c)) { code = c; montrerCode(); suivre(c); }
 })();

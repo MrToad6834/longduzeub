@@ -27,7 +27,7 @@ const signe = n => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
 function accueil() {
   titre.textContent = JEU; document.body.classList.remove("en-jeu");
   scene.replaceChildren(Accueil.creer({ teinte: "#ff4b45", phrase: "Les questions sur la TV, le buzzer dans ta main.", detail: `De ${MIN} à ${MAX} joueurs`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun et une TV", action: jouer, fort: true }],
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun et une TV", action: jouer, fort: true }, Essai.bouton({ tv: true })],
     liens: [{ texte: "Relier la TV", action: relier }, { texte: "Comment jouer", action: regles }] }));
 }
 function regles() {
@@ -200,5 +200,5 @@ document.getElementById("retour").onclick = ev => {
 };
 accueil();
 // Ouvert par le QR code de la TV : on entre tout de suite, le code est déjà rempli.
-if (new URLSearchParams(location.search).get("code")) jouer();
+if (new URLSearchParams(location.search).get("code") || Essai.actif) jouer();
 }

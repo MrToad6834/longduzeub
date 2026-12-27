@@ -22,7 +22,7 @@ function montrer(nom, ...contenu) { titre.textContent = nom; scene.replaceChildr
 /* ---------- Accueil ---------- */
 function accueil() {
   montrer(JEU, Accueil.creer({ teinte: "#ff5d4a", phrase: "La course est sur la TV, ton téléphone est le volant.", detail: "De 1 à 8 joueurs et une TV",
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }], liens: [{ texte: "Comment jouer", action: regles }, { texte: "Les objets", action: objets }] }));
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }, Essai.bouton({ tv: true })], liens: [{ texte: "Comment jouer", action: regles }, { texte: "Les objets", action: objets }] }));
 }
 function regles() {
   ouvrir(el("h2", {}, "Comment jouer"), Accueil.regles(["Ouvre lgzbgames.github.io/tv sur la TV, puis entre son code sur les téléphones.",
@@ -79,7 +79,7 @@ const bonjour = () => { if (s && L && L.lienTV !== "absente") L.envoyer("tv", "b
 /* ---- Côté hôte */
 function nouvelle() {
   const c = Object.keys(Moteur.CIRCUITS); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
-  L.ecrire({ id: Math.random().toString(36).slice(2, 10), phase: "course", manche: 0, courses: c.slice(0, memo.courses), mini: memo.mini, aide: memo.aide, folies: memo.folies, points: {}, gains: {}, noms: Object.fromEntries(s.joueurs.map((j, i) => [j.id, { p: j.pseudo, c: i % 8 }])) });
+  L.ecrire({ id: Math.random().toString(36).slice(2, 10), phase: "course", manche: 0, courses: c.slice(0, memo.courses), mini: Math.max(memo.mini, s.essai ? 4 : 0), aide: memo.aide, folies: memo.folies, points: {}, gains: {}, noms: Object.fromEntries(s.joueurs.map((j, i) => [j.id, { p: j.pseudo, c: i % 8 }])) });
 }
 function resultat(r) {
   const e = E(); if (!s.estHote || e?.phase !== "course" || r?.cle !== `${e.id}:${e.manche}`) return;
@@ -130,7 +130,7 @@ function avantDepart() {
     memo.mode = mode; garder(); pret = toi?.cle ?? ""; if (!pret) return; L.envoyer("tv", "pret", { cle: pret }); suivre();
   };
   montrer("À vos volants", svg(PRISE, "prise"), el("h2", { class: "centre" }, "Tiens ton téléphone à l'horizontale et incline-le comme un volant"), mot,
-    el("div", { class: "bas" }, bouton("Prêt", () => partir("incliner"), "fort"), bouton("Jouer avec des flèches", () => partir("fleches"), "lien")));
+    el("div", { class: "bas" }, ...(s.essai ? [bouton("Jouer avec des flèches", () => partir("fleches"), "fort"), bouton("Incliner le téléphone", () => partir("incliner"), "lien")] : [bouton("Prêt", () => partir("incliner"), "fort"), bouton("Jouer avec des flèches", () => partir("fleches"), "lien")])));
 }
 
 /* ---- L'inclinaison, lue à partir de la direction du haut dans le repère du téléphone */
@@ -216,5 +216,5 @@ function fin() {
 }
 
 accueil();
-if (new URLSearchParams(location.search).get("code")) jouer();
+if (new URLSearchParams(location.search).get("code") || Essai.actif) jouer();
 }

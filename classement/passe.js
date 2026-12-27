@@ -44,7 +44,8 @@ const Passe = (() => {
   const trouver = (type, j = Compte.moi()) => RECOMPENSES.find(r => r.type === type && r.id === porte(type, j)) ?? null;
   function skin(type, j) { const r = trouver(type, j); return r && { id: r.id, nom: r.nom, image: image(r) }; }
 
-  const bonus = n => Compte.changerPasse({ bonus: nombre(Compte.moi().passe?.bonus) + Math.min(50, nombre(n)) });
+  const essai = () => typeof Essai !== "undefined" && Essai.actif;
+  const bonus = n => essai() ? Promise.resolve() : Compte.changerPasse({ bonus: nombre(Compte.moi().passe?.bonus) + Math.min(50, nombre(n)) });
   const PROFIL = ["contour", "fond", "titre"];
   function porter(r, oui) {
     const id = oui ? r.id : "";
@@ -81,6 +82,7 @@ const Passe = (() => {
 
   const VU = "longduzeub.passe.vu";
   function bilan() {
+    if (essai()) return el("section", "passe-bilan", "Partie d'essai avec des bots : rien n'est compté.");
     let vu = 0; try { vu = nombre(localStorage.getItem(VU)); localStorage.setItem(VU, xp()); } catch {}
     const total = xp(), avant = progres(Math.min(vu, total)), p = progres(total), gain = Math.max(0, total - vu);
     const e = el("section", "passe-bilan"), haut = el("div", "passe-ligne"), b = barre(p);

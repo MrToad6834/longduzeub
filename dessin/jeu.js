@@ -26,7 +26,7 @@ function montrer(nom, classe, ...contenu) { titre.textContent = nom; page.classN
 /* ---------- Accueil ---------- */
 function accueil() {
   montrer(NOM, "libre", Accueil.creer({ teinte: "#28c0e4", phrase: "Tu dessines ici, tout le monde le voit sur la TV.", detail: `De ${MIN} à ${MAX} joueurs, avec une TV`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }],
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }, Essai.bouton({ tv: true })],
     liens: [{ texte: "Comment jouer", action: regles }] }));
 }
 function regles() {
@@ -85,6 +85,7 @@ function publier(etat) {
 }
 function demarrer() {
   const p = Moteur.creer({ gens: s.joueurs, tours: memo.tours, duree: memo.duree, niveau: memo.niveau, vus: memo.vus, maintenant: heure() }), vus = p.arbitre.trios.flat().map(m => m.mot);
+  if (s.essai) Bots.preparer(p);
   memo.vus = [...memo.vus.filter(m => !vus.includes(m)), ...vus].slice(-150); garder();
   arbitre = p.arbitre; publier(p.etat);
 }
@@ -184,7 +185,7 @@ function outils() {
 }
 function juge(e, mot) {
   const dire = bon => () => { b.forEach(x => x.disabled = true); Liaison.dire("juge", { tour: e.tour, pour: e.buzz, bon }); setTimeout(() => b.forEach(x => x.disabled = false), 3000); }, b = [bouton("Non", dire(false), "non"), bouton("Oui !", dire(true), "oui")];
-  return el("div", { class: "juge" }, el("h2", {}, `${fiche(e.buzz).pseudo} a buzzé`), el("p", {}, `Est-ce que sa réponse est « ${mot} » ?`), el("div", { class: "duo" }, b));
+  return el("div", { class: "juge" }, el("h2", {}, `${fiche(e.buzz).pseudo} a buzzé`), s.essai && el("p", { class: "dit" }, `« ${Bots.reponse(e)} »`), el("p", {}, `Est-ce que sa réponse est « ${mot} » ?`), el("div", { class: "duo" }, b));
 }
 
 function buzzer(e) {
@@ -199,11 +200,14 @@ function buzzer(e) {
   chrono = () => {
     const x = E(), t = heure(), bloque = Math.ceil(((x.bloques?.[s.moi] ?? 0) - t) / 1000); b.classList.toggle("moi", x.buzz === s.moi || !!presse);
     const [texte, dit] = x.phase === "choix" ? ["Prêt ?", `${qui} choisit son mot.`]
-      : x.phase === "buzz" ? x.buzz === s.moi ? ["À toi !", "Dis ta réponse à voix haute."] : ["Trop tard", `${fiche(x.buzz).pseudo} répond.`]
+      : x.phase === "buzz" ? x.buzz === s.moi ? ["À toi !", s.essai ? "Écris ta réponse." : "Dis ta réponse à voix haute."] : ["Trop tard", `${fiche(x.buzz).pseudo} répond${s.essai ? ` : « ${Bots.reponse(x)} »` : "."}`]
       : bloque > 0 ? [String(bloque), "Raté ! Ton buzzer revient bientôt."] : [presse ? "Buzz !" : "Buzz", `Regarde la TV. Une idée ? ${pts(Moteur.valeur(x, t))} à gagner.`];
     if (b.textContent !== texte) b.textContent = texte; if (mot.textContent !== dit) mot.textContent = dit; b.disabled = x.phase !== "dessin" || bloque > 0;
   };
-  montrer(entete(e), "", el("div", { class: "zone" }, mot, b, el("p", { class: "points" }, `Tu as ${pts(e.points[s.moi])}`))); chrono();
+  // Partie d'essai : un bot n'entend pas, alors la réponse s'écrit.
+  const champ = s.essai && e.phase === "buzz" && e.buzz === s.moi && el("input", { class: "champ", maxlength: 40, "aria-label": "Ta réponse", placeholder: "Ta réponse", autocomplete: "off", enterkeyhint: "send" });
+  const ecrire = champ && el("form", { class: "ecrire", onsubmit(ev) { ev.preventDefault(); if (champ.value.trim()) { Bots.repondre(E(), champ.value); champ.disabled = true; } } }, champ, el("button", { class: "btn fort" }, "Répondre")); if (champ) setTimeout(() => champ.focus(), 50);
+  montrer(entete(e), "", el("div", { class: "zone" }, mot, ecrire || b, el("p", { class: "points" }, `Tu as ${pts(e.points[s.moi])}`))); chrono();
   if (e.phase === "buzz" && e.buzz === s.moi) navigator.vibrate?.([80, 60, 80]);
 }
 function resultat(e) {
@@ -220,5 +224,5 @@ function fin(e) {
     el("div", { class: "bas" }, s.estHote ? bouton("Rejouer", ev => { ev.target.disabled = true; Liaison.ecrire({ phase: "salle" }); s.rejouer().catch(x => { ev.target.disabled = false; rate(x); }); }, "fort") : el("p", {}, "L'hôte peut relancer une partie.")));
 }
 accueil();
-if (new URLSearchParams(location.search).get("code")) jouer(); // ouvert par le carré à scanner de la TV
+if (new URLSearchParams(location.search).get("code") || Essai.actif) jouer(); // ouvert par le carré à scanner de la TV
 }

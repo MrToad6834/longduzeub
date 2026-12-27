@@ -45,7 +45,7 @@ const Moteur = (() => {
   const peutBuzzer = (e, id, t) => e.phase === "dessin" && id !== e.dessinateur && e.points[id] !== undefined && !(e.bloques[id] > t) && e.fin > t;
   function buzzer(e, id, t) {
     if (!peutBuzzer(e, id, t)) return false;
-    e.reste = reste(e, t); e.phase = "buzz"; e.buzz = id; e.fin = t + REPONSE;
+    e.reste = reste(e, t); e.phase = "buzz"; e.buzz = id; e.fin = t + (e.reponse ?? REPONSE); // « reponse » : partie d'essai, le temps d'écrire
   }
   function juger(e, a, de, bon, t) {
     if (e.phase !== "buzz" || de !== e.dessinateur && de !== "temps") return false;

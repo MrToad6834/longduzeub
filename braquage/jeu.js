@@ -27,7 +27,7 @@ const logo = () => el("img", { class: "logo", src: "logo.svg", alt: "", width: 1
 /* ---------- Accueil ---------- */
 function accueil() {
   montrer(JEU, Accueil.creer({ teinte: "#3f8ff2", phrase: "Ouvrez le coffre ensemble avant l'arrivée de la police.", detail: `De ${MIN} à ${MAX} joueurs, ${Object.keys(UNIVERS).length} univers`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }],
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }, Essai.bouton({ tv: true })],
     liens: [{ texte: "Comment jouer", action: regles }, { texte: "Sur la TV", action: () => aideTV() }] }));
 }
 function regles() {
@@ -177,7 +177,7 @@ function rafraichir(e) {
   const refaire = (nom, dep, fn) => { const k = JSON.stringify(dep); if (zones.cles[nom] !== k) { zones.cles[nom] = k; zones[nom].replaceChildren(...[fn()].flat().filter(Boolean)); } };
   const lasers = e.type === "lasers" ? (p ?? []).filter(x => x.k === "laser").map(x => x.v) : [];
   refaire("vue", [e.commun, tv, lasers, e.gens.map(j => j.parti)], () => tv ? e.type === "lasers" ? dessin(Decor.scene(e, { mobile: true, lasers, sansPion: true })) : bouton("Voir l'écran de la TV ici", () => { ecranIci = true; rafraichir(E()); }, "lien") : dessin(Decor.scene(e, { mobile: true, lasers }), e.type));
-  refaire("sais", [p], () => p ? savoir(e, p) : el("p", { class: "doux centre" }, "Tes informations arrivent…"));
+  refaire("sais", [p, s.essai && [Equipe.sait(e), e.commun.i]], () => p ? [savoir(e, p), s.essai && Equipe.dire(e, s, { el, petit })].flat() : el("p", { class: "doux centre" }, "Tes informations arrivent…"));
   refaire("agir", [e.main, e.commun, p, fiche(e.main).pseudo], () => !p ? null : e.main && e.main !== s.moi ? el("p", { class: "attente" }, el("b", {}, fiche(e.main).pseudo), " " + infos(e)[2] + ".") : ACTIONS[e.type](e, p));
   refaire("aide", [e.aide], () => [...e.aide.map(t => el("p", { class: "conseil" }, t)), e.aide.length < 2 ? bouton(`Demander un coup de main (−${Moteur.AIDE} s)`, () => confirmer(e, "aide"), "lien") : bouton("Passer cette étape (−2 min)", () => confirmer(e, "passer"), "lien")]);
 }
@@ -271,7 +271,7 @@ const ACTIONS = {
 /* ---- Fin */
 function fin(e) {
   if (memo.comptee !== e.id) {
-    memo.comptee = e.id; if (e.somme > memo.record) { memo.nouveau = memo.record ? e.id : ""; memo.record = e.somme; } garder();
+    memo.comptee = e.id; if (e.somme > memo.record && !s.essai) { memo.nouveau = memo.record ? e.id : ""; memo.record = e.somme; } garder();
     if (e.gens.some(j => j.id === s.moi)) { Compte.terminer(JEU, e.gagne, { butin: e.somme }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } }
   }
   const n = e.temps.length;
@@ -285,5 +285,5 @@ function fin(e) {
 }
 
 accueil();
-if (new URLSearchParams(location.search).get("code")) jouer();
+if (new URLSearchParams(location.search).get("code") || Essai.actif) jouer();
 }

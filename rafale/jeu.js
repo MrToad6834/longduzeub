@@ -19,7 +19,7 @@ const rate = e => { console.warn(e); signaler(Salon.phrase?.(e) ?? "Pas de conne
 /* ---------- Accueil ---------- */
 function accueil() {
   montrer(JEU, Accueil.creer({ teinte: "#17c3a5", phrase: "Des défis de quelques secondes. Le dernier est éliminé !", detail: `De ${MIN} à ${MAX} joueurs, avec une TV`,
-    boutons: [{ icone: "chacun", texte: "Jouer sur la TV", detail: "Un téléphone chacun", action: jouer, fort: true }, { icone: "seul", texte: "S'entraîner", detail: "Seul, sans TV", action: entrainement }],
+    boutons: [{ icone: "chacun", texte: "Jouer sur la TV", detail: "Un téléphone chacun", action: jouer, fort: true }, { icone: "seul", texte: "S'entraîner", detail: "Seul, sans TV", action: entrainement }, Essai.bouton({ tv: true })],
     liens: [{ texte: "Comment jouer", action: regles }] }));
 }
 function regles() {
@@ -137,5 +137,5 @@ document.getElementById("retour").onclick = ev => {
   ouvrir(el("h2", {}, "Quitter la partie ?"), el("p", { class: "doux" }, "Les autres continuent sans toi."), bouton("Quitter", () => { const p = s; s = null; vider(); accueil(); p.quitter(); }, "fort"), bouton("Rester", () => fenetre.close()));
 };
 accueil();
-if (/[?&]code=/.test(location.search)) jouer(); // venu du carré à scanner de la TV
+if (/[?&]code=/.test(location.search) || Essai.actif) jouer(); // venu du carré à scanner de la TV
 }

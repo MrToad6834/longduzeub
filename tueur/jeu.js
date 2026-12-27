@@ -41,7 +41,7 @@ function signaler(t) { bulle?.remove(); const b = bulle = document.createElement
 function accueil() {
   montrer("");
   scene.append(Accueil.creer({ teinte: "#f0442f", phrase: "Tu as une cible. Quelqu'un d'autre t'a pour cible.", detail: `De ${MIN} à ${MAX} joueurs, une soirée ou un week‑end`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: enligne, fort: true }],
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: enligne, fort: true }, Essai.bouton()],
     liens: [{ texte: "Comment jouer", action: regles }] }));
 }
 function regles() {
@@ -227,5 +227,5 @@ $("#retour").addEventListener("click", ev => {
 });
 // La cible ne reste pas à l'écran quand on range ou prête son téléphone.
 document.addEventListener("visibilitychange", () => { if (document.hidden && ouvert) { ouvert = false; dessiner(); } });
-accueil();
+accueil(); if (Essai.actif) enligne();
 }

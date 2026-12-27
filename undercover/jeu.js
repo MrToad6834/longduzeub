@@ -117,7 +117,7 @@ function accueil() {
   montrer("", { retour: false });
   scene.append(Accueil.creer({ teinte: "#e0338f", phrase: "Tout le monde a le même mot. Sauf un.", detail: "De 3 à 16 joueurs",
     boutons: [memo.partie && { icone: "reprendre", texte: "Reprendre la partie", detail: "Là où vous en étiez", action: BOUTONS.reprendre, fort: true },
-      { icone: "chacun", texte: "Un téléphone chacun", detail: "Ensemble ou à distance", action: enligne, fort: !memo.partie }, { icone: "seul", texte: "Un seul téléphone", detail: "On se le passe", action: BOUTONS.local }],
+      { icone: "chacun", texte: "Un téléphone chacun", detail: "Ensemble ou à distance", action: enligne, fort: !memo.partie }, { icone: "seul", texte: "Un seul téléphone", detail: "On se le passe", action: BOUTONS.local }, Essai.bouton()],
     liens: [{ texte: "Comment jouer", action: regles }, { texte: "Les 9 rôles", action: () => roles() }] }));
 }
 function regles() {
@@ -217,7 +217,7 @@ function tirerPaire() {
 }
 function nouvelle(joueurs, scores) {
   const paire = tirerPaire(); garder();
-  const p = Moteur.creer({ joueurs, paire, options: { ...composition(joueurs.length), pouvoirs: o.pouvoirs, chrono: o.chrono, ecrit: enLigne() && o.ecrit } });
+  const p = Moteur.creer({ joueurs, paire, options: { ...composition(joueurs.length), pouvoirs: o.pouvoirs, chrono: o.chrono, ecrit: enLigne() && (o.ecrit || !!salon.essai) } });
   return { ...p, numero: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), scores };
 }
 const total = (p = etat) => { const s = { ...p.scores }; for (const id in p.gains) s[id] = (s[id] ?? 0) + p.gains[id]; return s; };
@@ -546,5 +546,5 @@ $("#retour").onclick = ev => {
     return ouvrir(`<h2>Quitter la partie ?</h2><p class="doux">${enLigne() ? "Les autres continuent sans toi." : "Tu pourras la reprendre depuis l'accueil du jeu."}</p><div class="bas">${btn("quitter", "Quitter", "fort large")}${btn("fermer", "Rester", "lien large")}</div>`);
   accueil();
 };
-accueil();
+accueil(); if (Essai.actif) enligne();
 }

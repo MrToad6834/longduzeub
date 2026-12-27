@@ -4,6 +4,7 @@
 var TeleTV = (function () {
   "use strict";
   function ouvrir(o) {
+    if (/[?&]essai=1/.test(location.search) && parent.essaiTV) return parent.essaiTV(o); // TV simulée, voir commun/essai.js
     var m = /[?&]code=([A-Za-z2-9]{6})/.exec(location.search), code = m ? m[1].toUpperCase() : Acces.memo("code");
     function partir() { location.replace("../tv/" + (o._autre ? "?code=" + code : "")); }
     if (!code || !Acces.pret) { partir(); return null; }

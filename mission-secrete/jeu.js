@@ -41,7 +41,7 @@ function signaler(t) { bulle?.remove(); const b = bulle = document.createElement
 function accueil() {
   montrer("");
   scene.append(Accueil.creer({ teinte: "#f3b85c", phrase: "Trois missions secrètes, toute la soirée. Ne te fais pas griller.", detail: `De ${MIN} à ${MAX} joueurs`,
-    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: enligne, fort: true }],
+    boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: enligne, fort: true }, Essai.bouton()],
     liens: [{ texte: "Comment jouer", action: regles }] }));
 }
 function regles() {
@@ -245,5 +245,5 @@ $("#retour").addEventListener("click", ev => {
 });
 // Une mission ouverte ne reste pas à l'écran quand on range ou prête son téléphone.
 document.addEventListener("visibilitychange", () => { if (document.hidden && ouverte) { ouverte = 0; dessiner(); } });
-accueil();
+accueil(); if (Essai.actif) enligne();
 }

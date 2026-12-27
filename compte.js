@@ -44,8 +44,9 @@ const Compte = (() => {
 
   function modifier(champs) { Object.assign(memoire, champs); garder(); return synchroniser(); }
 
-  const suites = [];
+  const suites = [], essai = () => typeof Essai !== "undefined" && Essai.actif; // une partie avec des bots ne compte pas
   function terminer(jeu, gagne, details = {}) {
+    if (essai()) return Promise.resolve();
     const s = memoire.stats[jeu] ?? { p: 0, v: 0 };
     memoire.stats = { ...memoire.stats, [jeu]: { ...s, p: s.p + 1, v: s.v + (gagne ? 1 : 0) } };
     garder();
