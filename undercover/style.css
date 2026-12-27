@@ -192,7 +192,7 @@ q{quotes:"« " " »";font-weight:600;overflow-wrap:anywhere}
 .passage.serre .rang{width:22px;font-size:16px}
 .passage.serre .av{width:40px;height:40px}.passage.serre .av .rond{font-size:17px}
 .passage.serre b{font-size:16px}
-.passage.serre li>svg{display:none}
+#scene .passage.serre li>svg{display:none}
 .passage b{hyphens:auto;-webkit-hyphens:auto}
 .passage.serre q{flex-basis:100%;max-width:none;padding:0 0 4px 30px;text-align:left;font-size:16px}
 .duo{display:flex;justify-content:center;gap:4px}.duo .btn{width:auto}
