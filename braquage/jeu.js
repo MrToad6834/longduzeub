@@ -48,7 +48,7 @@ function aideTV(code) {
     el("ol", { class: "etapes" },
       el("li", {}, "Ouvre le navigateur Internet de la TV."),
       el("li", {}, "Tape cette adresse : ", el("b", { class: "adresse" }, court)),
-      el("li", {}, code ? ["Entre le code ", el("b", {}, code), "."] : "Entre le code de la partie.")),
+      el("li", {}, "Choisis « Taper le code d'une partie déjà ouverte », puis entre ", code ? ["le code ", el("b", {}, code)] : "le code de la partie", ".")),
     el("p", { class: "doux" }, "Ta TV n'a pas de navigateur ? Branche un ordinateur ou une console avec un câble, ou ouvre l'écran sur une tablette et recopie-la sur la TV."),
     diffuser && bouton("Essayer avec un Chromecast", diffuser),
     bouton("Envoyer le lien de l'écran", partager), mot,
