@@ -38,9 +38,9 @@ function regles() {
 }
 
 /* ---------- Écran TV ---------- */
-const adresseTV = new URL("../tv/", location.href), lienTV = code => new URL("tv.html" + (code ? "?code=" + code : ""), location.href).href;
+const lienTV = code => new URL("tv.html" + (code ? "?code=" + code : ""), location.href).href;
 function aideTV(code) {
-  const court = (adresseTV.host + adresseTV.pathname).replace(/\/$/, ""), mot = el("p", { class: "doux", role: "status" });
+  const court = "lgzbgames.github.io/tv", mot = el("p", { class: "doux", role: "status" });
   const partager = async () => { try { if (navigator.share) await navigator.share({ url: lienTV(code) }); else { await navigator.clipboard.writeText(lienTV(code)); mot.textContent = "Lien copié."; } } catch {} };
   const diffuser = window.PresentationRequest && (() => new PresentationRequest([lienTV(code)]).start().then(() => { mot.textContent = "L'écran s'ouvre sur la TV."; }).catch(e => { mot.textContent = e.name === "NotAllowedError" || e.name === "AbortError" ? "" : "Aucun Chromecast trouvé. Utilise le navigateur de la TV."; }));
   ouvrir(el("h2", {}, "Le jeu sur la TV"),

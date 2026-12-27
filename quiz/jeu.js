@@ -1,6 +1,6 @@
 // Quiz TV, côté téléphone : le buzzer, les réponses, et chez l'hôte l'arbitre. Les règles sont dans moteur.js, l'écran TV dans tv.js.
 {
-const JEU = "Quiz TV", MIN = 2, MAX = 12, CLE = "longduzeub.quiz", ADRESSE = "mrtoad6834.github.io/longduzeub/tv";
+const JEU = "Quiz TV", MIN = 2, MAX = 12, CLE = "longduzeub.quiz", ADRESSE = "lgzbgames.github.io/tv";
 const scene = document.getElementById("scene"), titre = document.getElementById("titre"), fenetre = document.getElementById("fenetre");
 const THEMES = Object.keys(QUESTIONS);
 let memo = { themes: THEMES, total: 20, vues: [], comptee: "" };
