@@ -3,17 +3,26 @@
 // chaque téléphone arrive ainsi au même résultat, même après une coupure.
 const Moteur = (() => {
   const MIN = 60000;
+  // camps : noms affichés de chaque camp. solo : chacun pour soi, tout le monde est dans le camp f.
+  // min : nombre de joueurs. conseil : temps proposés quand on choisit ce mode.
+  // un : camp qui n'a qu'un joueur au départ. pouvoirs : liste imposée, sinon chaque camp a les siens.
   const MODES = {
-    cavale: { nom: "Cavale", texte: "Les chasseurs traquent les fugitifs. Un fugitif attrapé est éliminé." },
-    contagion: { nom: "Contagion", texte: "Un fugitif attrapé devient chasseur. Le dernier en fuite a gagné." },
-    solo: { nom: "Seul contre tous", texte: "Un seul fugitif, et tous les autres à ses trousses." },
+    cavale: { nom: "Cavale", icone: "chasseur", min: 2, texte: "Les chasseurs traquent les fugitifs. Un fugitif attrapé est éliminé.", camps: { c: "Chasseur", f: "Fugitif" } },
+    contagion: { nom: "Contagion", icone: "equipe", min: 2, texte: "Un fugitif attrapé devient chasseur. Le dernier en fuite a gagné.", camps: { c: "Chasseur", f: "Fugitif" } },
+    solo: { nom: "Seul contre tous", icone: "fugitif", min: 2, un: "f", texte: "Un seul fugitif, et tous les autres à ses trousses.", camps: { c: "Chasseur", f: "Fugitif" } },
+    gel: { nom: "Gel", icone: "gel", min: 3, texte: "Un fugitif attrapé est gelé sur place. Un coéquipier peut le libérer. Les chasseurs gagnent si tous sont gelés en même temps.", camps: { c: "Chasseur", f: "Fugitif" } },
+    sardines: { nom: "Sardines", icone: "sardines", min: 3, un: "f", texte: "Un seul joueur se cache. Qui le trouve se cache avec lui. Le dernier à chercher a perdu.", camps: { c: "Chercheur", f: "Caché" }, conseil: { duree: 20, cache: 4 } },
+    bombe: { nom: "Bombe", icone: "bombe", min: 3, solo: true, pouvoirs: ["brouilleur", "leurre", "bouclier", "trousse"], texte: "Touche quelqu'un pour lui passer la bombe. Celui qui l'a quand elle explose est éliminé.", camps: { f: "Joueur" }, conseil: { duree: 20, cache: 1, ping: 1 } },
+    assassin: { nom: "Assassins", icone: "assassin", min: 3, solo: true, pouvoirs: ["brouilleur", "leurre", "bouclier", "trousse"], texte: "Chacun a une cible secrète, et quelqu'un te vise aussi. Élimine ta cible pour hériter de la sienne.", camps: { f: "Agent" }, conseil: { cache: 2, ping: 2 } },
+    meteores: { nom: "Météorites", icone: "meteore", min: 2, solo: true, pouvoirs: ["bouclier", "trousse"], texte: "Des météorites tombent sur la carte. Sors des cercles à temps : deux impacts et tu es éliminé.", camps: { f: "Survivant" }, conseil: { duree: 10, cache: .5 } },
+    drapeau: { nom: "Drapeau", icone: "drapeau", min: 2, moitie: true, pouvoirs: ["bouclier", "trousse", "blackout"], texte: "Deux équipes. Vole le drapeau adverse et ramène-le à ta base. Touché dans le camp adverse, tu repars de chez toi.", camps: { c: "Orange", f: "Turquoise" }, conseil: { duree: 20, cache: 2, ping: 2 } },
   };
   // camp : f = fugitif, c = chasseur, "" = les deux. duree : dure le temps réglé par l'hôte.
   const POUVOIRS = {
     brouilleur: { camp: "f", nom: "Brouilleur", prix: 60, texte: "Ta prochaine position n'est pas envoyée." },
     leurre: { camp: "f", nom: "Leurre", prix: 50, viser: true, texte: "Ta prochaine position s'affiche à l'endroit de ton choix." },
     radar: { camp: "f", nom: "Radar", prix: 45, duree: true, texte: "Tu vois les chasseurs en direct pendant {d}." },
-    bouclier: { camp: "f", nom: "Bouclier", prix: 40, duree: true, texte: "Sortir de la zone ne te blesse plus pendant {d}." },
+    bouclier: { camp: "f", nom: "Bouclier", prix: 40, duree: true, texte: "Plus rien ne te blesse pendant {d}." },
     scan: { camp: "c", nom: "Scan", prix: 70, texte: "Tous les fugitifs apparaissent tout de suite sur la carte." },
     drone: { camp: "c", nom: "Drone", prix: 45, viser: true, rayon: 150, texte: "Révèle les fugitifs à moins de 150 m d'un point de la carte." },
     piege: { camp: "c", nom: "Piège", prix: 35, rayon: 25, texte: "Posé là où tu es. Il révèle le fugitif qui passe à moins de 25 m." },
@@ -24,7 +33,7 @@ const Moteur = (() => {
   // Les pièces ne servent qu'à payer les pouvoirs, elles ne décident jamais du vainqueur.
   const GAINS = { minute: 12, capture: 80, caisse: 50 };
   // Tous les temps sont en minutes. finale : taille du dernier cercle, en % du premier.
-  const REGLAGES = { mode: "cavale", equipes: "hasard", chasseurs: 1, duree: 30, cache: 5, ping: 3, dehors: 1,
+  const REGLAGES = { mode: "cavale", equipes: "hasard", chasseurs: 1, duree: 30, cache: 5, ping: 3, dehors: 1, meche: 3, impacts: 1, drapeaux: 2,
     retrecit: true, etapes: 4, attente: 6, vitesse: 2, pause: 4, finale: 20,
     voir: false, noms: false, pouvoirs: true, effets: .75, largages: true, premier: 5, intervalle: 10, vie: 6, nombre: 1, zone: null };
   // Les temps de la zone et des largages qui vont bien avec une durée de partie.
@@ -94,9 +103,10 @@ const Moteur = (() => {
     }
     return l;
   }
-  const contenu = (caisse, camp) => {
+  const pouvoirsDe = (e, camp) => MODES[e.reglages.mode].pouvoirs ?? Object.keys(POUVOIRS).filter(p => !POUVOIRS[p].camp || POUVOIRS[p].camp === camp);
+  const contenu = (e, caisse, camp) => {
     if (caisse.bonus === "points") return null;
-    const l = Object.keys(POUVOIRS).filter(p => !POUVOIRS[p].camp || POUVOIRS[p].camp === camp);
+    const l = pouvoirsDe(e, camp);
     return l[Math.floor(caisse.tirage * l.length)];
   };
 
@@ -104,73 +114,154 @@ const Moteur = (() => {
   const envoi = (e, t) => t < chasseA(e) ? 0 : 1 + Math.floor((t - chasseA(e)) / (e.reglages.ping * MIN));
   const envoiA = (e, n) => chasseA(e) + (n - 1) * e.reglages.ping * MIN;
 
-  // Le code que le fugitif donne quand il est touché.
-  function codeDe(e, uid) {
-    let n = e.graine >>> 0;
+  // Le code à donner quand on est touché. Il change à chaque fois qu'il a servi.
+  function codeDe(e, uid, fois = 0) {
+    let n = Math.imul(e.graine ^ fois * 7919, 2654435761) >>> 0;
     for (const c of uid) n = Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0;
     return String(n % 10000).padStart(4, "0");
   }
 
-  // Rejoue le journal et donne la situation à l'instant t.
+  // Mode Drapeau : une base de chaque côté de la zone.
+  function bases(e) {
+    const z = e.reglages.zone, a = hasard(e.graine ^ 0x2545f491)() * 2 * Math.PI, d = z.r * .65, x = Math.cos(a) * d, y = Math.sin(a) * d;
+    return { c: decaler(z, x, y), f: decaler(z, -x, -y) };
+  }
+  // Mode Météorites : les impacts à venir, annoncés un peu avant.
+  function meteores(e) {
+    const g = e.reglages, l = [], h = hasard(e.graine ^ 0x1b873593), pas = g.impacts * MIN;
+    if (g.mode !== "meteores") return l;
+    for (let k = 1; k < 400; k++) {
+      const t = chasseA(e) + k * pas; if (t > finA(e)) break;
+      const z = zone(e, t), r = Math.max(15, Math.min(60, z.r * .22));
+      for (let i = 0; i < Math.min(7, 2 + Math.floor(k / 2)); i++) l.push({ id: `${k}-${i}`, t, annonce: t - Math.min(40000, pas * .8), r, ...dansCercle(z, z.r * .95, h) });
+    }
+    return l;
+  }
+
+  // Rejoue le journal et donne la situation à l'instant t. comptes : les événements qui ont eu un effet.
   function situation(e, evenements, t) {
-    const joueurs = {}, effets = [], prises = {}, pieges = {}, bilans = {}, chasse = chasseA(e), fin = finA(e);
-    for (const [id, camp] of Object.entries(e.equipes)) joueurs[id] = { id, camp, depart: camp, actif: true, captures: 0, sorti: null };
-    let fini = null;
-    const enFuite = () => Object.values(joueurs).filter(j => j.actif && j.camp === "f").length;
-    const enChasse = () => Object.values(joueurs).filter(j => j.actif && j.camp === "c").length;
+    const g = e.reglages, mode = g.mode, M = MODES[mode], chasse = chasseA(e), fin = finA(e);
+    const joueurs = {}, effets = [], prises = {}, pieges = {}, bilans = {}, ids = Object.keys(e.equipes).sort();
+    for (const id of ids) joueurs[id] = { id, camp: e.equipes[id], depart: e.equipes[id], actif: true, captures: 0, sauvetages: 0, sorti: null, fois: 0, gele: 0, renvoye: 0 };
+    const s = { joueurs, effets, prises, bilans, fini: null, bombe: null, porte: { c: "", f: "" }, score: { c: 0, f: 0 }, comptes: new Set() };
+    const actifs = camp => ids.map(id => joueurs[id]).filter(j => j.actif && (!camp || j.camp === camp));
+    const gagner = (quand, camp, l) => { s.fini = { t: quand, camp, gagnants: l.map(j => j.id) }; };
+    const tous = camp => ids.map(id => joueurs[id]).filter(j => j.depart === camp);
+    const ordre = melanger(ids, hasard(e.graine ^ 0x9e3779b9));
+    if (M.solo) s.cible = id => { const n = ordre.length, i = ordre.indexOf(id); for (let k = 1; k < n; k++) { const o = ordre[(i + k) % n]; if (joueurs[o].actif) return o; } return ""; };
+
+    function sortir(j, quand, par, cause = "capture") {
+      j.sorti = { t: quand, par, cause };
+      if (mode === "contagion" && cause !== "abandon") j.camp = "c"; else j.actif = false;
+      for (const k of ["c", "f"]) if (s.porte[k] === j.id) s.porte[k] = "";
+    }
+    // La bombe : une nouvelle mèche à chaque explosion.
+    let tirage = 0;
+    function armer(quand) { const l = actifs(); if (l.length > 1) s.bombe = { porteur: l[Math.floor(hasard(e.graine ^ ++tirage * 40503)() * l.length)].id, depuis: quand, explose: quand + g.meche * MIN }; else s.bombe = null; }
+    function avancer(jusqu) {
+      if (mode !== "bombe" || jusqu < chasse) return;
+      if (!tirage) armer(chasse);
+      while (!s.fini && s.bombe && s.bombe.explose <= Math.min(jusqu, fin)) { const q = s.bombe.explose; sortir(joueurs[s.bombe.porteur], q, "", "bombe"); s.bombe = null; verifier(q); if (!s.fini) armer(q); }
+    }
+    function verifier(quand) {
+      if (s.fini || quand < e.debut) return;
+      const c = actifs("c"), f = actifs("f");
+      if (M.solo) { if (f.length <= 1 && ids.length > 1) gagner(quand, "f", f); }
+      else if (mode === "sardines") { if (!f.length) gagner(quand, "c", tous("c")); else if (c.length <= 1) gagner(quand, "f", f); }
+      else if (mode === "contagion") { if (!f.length) gagner(quand, "c", tous("c")); else if (!c.length) gagner(quand, "f", f); }
+      else if (!f.some(j => !j.gele)) gagner(quand, "c", tous("c"));
+      else if (!c.length) gagner(quand, "f", tous("f"));
+    }
+
     const l = evenements.filter(v => v.t >= e.debut - 5000).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
     for (const v of l) {
       const j = joueurs[v.de], d = v.donnees ?? {};
       if (!j) continue;
       if (v.type === "bilan") { bilans[v.de] = d; continue; }
-      if (fini || v.t > fin) continue;
-      if (v.type === "arret") { if (v.de === e.hote) fini = { t: v.t, camp: null }; continue; }
+      avancer(v.t);
+      if (s.fini || v.t > fin || v.t > t + 5000) continue;
+      if (v.type === "arret") { if (v.de === e.hote) gagner(v.t, null, []); continue; }
       if (!j.actif) continue;
       if (v.type === "capture") {
         const c = joueurs[d.cible];
-        if (j.camp !== "c" || !c?.actif || c.camp !== "f" || v.t < chasse || d.code !== codeDe(e, d.cible)) continue;
-        j.captures++; sortir(c, v.t, v.de);
-      } else if (v.type === "rendu" && j.camp === "f") sortir(j, v.t, "", d.cause);
-      else if (v.type === "abandon") { j.actif = false; j.sorti = { t: v.t, cause: "abandon", par: "" }; }
+        if (v.t < chasse || !cibles(e, s, v.de, v.t).includes(d.cible) || d.code !== codeDe(e, d.cible, c.fois)) continue;
+        s.comptes.add(v.id); c.fois++;
+        if (mode === "gel" && j.camp === "f") { c.gele = 0; j.sauvetages++; }
+        else {
+          j.captures++;
+          if (mode === "gel") c.gele = v.t;
+          else if (mode === "sardines") { j.camp = "f"; j.rejoint = v.t; }
+          else if (mode === "bombe") Object.assign(s.bombe, { avant: j.id, porteur: c.id, depuis: v.t });
+          else if (mode === "drapeau") { c.renvoye = v.t; if (s.porte[j.camp] === c.id) s.porte[j.camp] = ""; }
+          else sortir(c, v.t, v.de);
+        }
+      } else if (v.type === "rendu") {
+        if (mode === "drapeau") { j.renvoye = v.t; for (const k of ["c", "f"]) if (s.porte[k] === j.id) s.porte[k] = ""; }
+        else if (j.camp === "f") sortir(j, v.t, "", d.cause ?? "rendu");
+      }
+      else if (v.type === "abandon") sortir(j, v.t, "", "abandon");
+      else if (v.type === "prise") { const k = j.camp === "c" ? "f" : "c"; if (mode === "drapeau" && v.t >= chasse && !j.renvoye && !s.porte[k]) { s.porte[k] = j.id; s.comptes.add(v.id); } }
+      else if (v.type === "marque") { const k = j.camp === "c" ? "f" : "c"; if (s.porte[k] === j.id) { s.porte[k] = ""; s.comptes.add(v.id); if (++s.score[j.camp] >= g.drapeaux) gagner(v.t, j.camp, tous(j.camp)); } }
+      else if (v.type === "retour") j.renvoye = 0;
       else if (v.type === "caisse") { if (!prises[d.id]) prises[d.id] = v.de; }
       else if (v.type === "declenche") { if (pieges[d.id]) pieges[d.id].fini = v.de; }
       else if (v.type === "pouvoir") {
         const p = POUVOIRS[d.p];
-        if (!p || (p.camp && p.camp !== j.camp)) continue;
-        const f = { id: v.id, p: d.p, de: v.de, camp: j.camp, t: v.t, jusqu: v.t + (p.duree ? e.reglages.effets * MIN : 0), lat: d.lat, lng: d.lng };
+        if (!p || !pouvoirsDe(e, j.camp).includes(d.p)) continue;
+        const f = { id: v.id, p: d.p, de: v.de, camp: j.camp, t: v.t, jusqu: v.t + (p.duree ? g.effets * MIN : 0), lat: d.lat, lng: d.lng };
         effets.push(f);
         if (d.p === "piege") pieges[v.id] = f;
       }
-      if (!fini && v.t >= e.debut) {
-        if (!enFuite()) fini = { t: v.t, camp: "c" };
-        else if (!enChasse()) fini = { t: v.t, camp: "f" };
-      }
+      if (s.bombe && !joueurs[s.bombe.porteur].actif) armer(v.t);
+      verifier(v.t);
     }
-    function sortir(j, quand, par, cause = "capture") {
-      j.sorti = { t: quand, par, cause };
-      if (e.reglages.mode === "contagion") j.camp = "c"; else j.actif = false;
+    avancer(t);
+    if (!s.fini && t >= fin) {
+      if (mode === "drapeau") { const { c, f } = s.score, k = c > f ? "c" : "f"; gagner(fin, c === f ? "egal" : k, c === f ? [] : tous(k)); }
+      else gagner(fin, "f", M.solo || mode === "contagion" || mode === "sardines" ? actifs("f") : tous("f"));
     }
-    if (!fini && t >= fin) fini = { t: fin, camp: "f" };
-    return {
-      joueurs, effets, prises, bilans, fini, enFuite: enFuite(),
+    if (s.fini) s.fini.gagnants = s.fini.gagnants.filter(id => joueurs[id].sorti?.cause !== "abandon");
+    return Object.assign(s, {
+      enFuite: actifs("f").filter(j => !j.gele).length, chercheurs: actifs("c").length,
       pieges: Object.values(pieges).filter(p => !p.fini),
-      phase: fini ? "fin" : t < e.debut ? "attente" : t < chasse ? "cache" : "chasse",
+      phase: s.fini ? "fin" : t < e.debut ? "attente" : t < chasse ? "cache" : "chasse",
       actif: (p, qui) => effets.some(f => f.p === p && t < f.jusqu && qui(f)),
-    };
+    });
   }
-  function gagne(e, s, uid) {
-    const j = s.joueurs[uid];
-    if (!s.fini?.camp || !j || j.sorti?.cause === "abandon") return false;
-    if (e.reglages.mode === "contagion") return s.fini.camp === "f" ? j.camp === "f" : j.depart === "c";
-    return j.depart === s.fini.camp;
+  // Qui ce joueur peut-il toucher en ce moment ? La bombe ne revient pas tout de suite à celui qui vient de la passer.
+  const REPIT = 15000;
+  function cibles(e, s, uid, t) {
+    const j = s.joueurs[uid], mode = e.reglages.mode, l = f => Object.values(s.joueurs).filter(k => k.id !== uid && k.actif && f(k)).map(k => k.id);
+    if (!j?.actif) return [];
+    if (mode === "bombe") return s.bombe?.porteur === uid ? l(k => k.id !== s.bombe.avant || t - s.bombe.depuis > REPIT) : [];
+    if (mode === "assassin") return [s.cible(uid)].filter(Boolean);
+    if (mode === "meteores") return [];
+    if (mode === "drapeau") return j.renvoye ? [] : l(k => k.camp !== j.camp && !k.renvoye);
+    if (mode === "gel" && j.camp === "f") return j.gele ? [] : l(k => k.camp === "f" && k.gele);
+    return j.camp === "c" ? l(k => k.camp === "f" && !k.gele) : [];
   }
+  // Ce qu'un joueur encore en jeu voit d'un autre : "direct", "ping" (figé jusqu'à la prochaine révélation) ou rien.
+  function voit(e, s, uid, autre) {
+    const j = s.joueurs[uid], k = s.joueurs[autre], mode = e.reglages.mode;
+    if (mode === "meteores") return "";
+    if (mode === "assassin") return s.cible(uid) === autre ? "direct" : "";
+    if (mode === "bombe") return "direct";
+    if (mode === "drapeau") return j.camp === k.camp || s.porte[j.camp] === autre ? "direct" : "ping";
+    if (k.camp === "f") return "direct";
+    if (j.camp === "f") return e.reglages.voir ? "ping" : "";
+    return mode === "sardines" ? "" : "direct";
+  }
+  // Les joueurs qui envoient leur position en continu ; les autres seulement aux révélations.
+  const enContinu = (e, s, uid) => e.reglages.mode === "drapeau" || (e.reglages.mode === "bombe" ? s.bombe?.porteur === uid : e.reglages.mode !== "sardines" && s.joueurs[uid].camp === "c");
+  const gagne = (e, s, uid) => !!s.fini?.gagnants.includes(uid);
   // Brouilleur ou leurre utilisé juste avant l'envoi n.
   const camouflage = (e, s, uid, n) => s.effets.filter(f => f.de === uid && (f.p === "brouilleur" || f.p === "leurre") && envoi(e, f.t) === n - 1).pop();
 
-  function equipes(ids, nbChasseurs, h) {
-    const l = melanger(ids, h), n = Math.max(1, Math.min(l.length - 1, nbChasseurs));
+  function equipes(ids, mode, nbChasseurs, h) {
+    const m = MODES[mode], l = melanger(ids, h);
+    const n = m.solo ? 0 : m.un === "f" ? l.length - 1 : m.moitie ? Math.floor(l.length / 2) : Math.max(1, Math.min(l.length - 1, nbChasseurs));
     return Object.fromEntries(l.map((id, i) => [id, i < n ? "c" : "f"]));
   }
-  return { MIN, MODES, POUVOIRS, GAINS, REGLAGES, caler, finZone, distance, decaler, hasard, dansCercle, melanger, chasseA, finA, cercles, zone, caisses, contenu, envoi, envoiA, codeDe, situation, gagne, camouflage, equipes };
+  return { MIN, MODES, POUVOIRS, GAINS, REGLAGES, caler, finZone, distance, decaler, hasard, dansCercle, melanger, chasseA, finA, cercles, zone, caisses, contenu, envoi, envoiA, codeDe, pouvoirsDe, bases, meteores, cibles, voit, enContinu, situation, gagne, camouflage, equipes };
 })();
 if (typeof module !== "undefined") module.exports = Moteur;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Le Fugitif</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07090c">
+<meta name="theme-color" content="#1b1b30">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,25 +17,31 @@
 </head>
 <body>
 <main class="ecran page" id="accueil">
-  <header class="haut"><a class="retour" href="../" aria-label="Retour au menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><button id="optionsaccueil" type="button">Options</button></header>
-  <div class="affiche"><div class="halo"><img src="logo.svg" alt="" width="96" height="96"></div><h1>Le Fugitif</h1><p>Cache-cache grandeur nature</p></div>
-  <form id="entree">
-    <label class="cadre"><span>Ton pseudo</span><input id="pseudo" maxlength="16" autocomplete="nickname" enterkeyhint="done"></label>
-    <label class="cadre"><span>Code de la partie</span><input id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PRZM" enterkeyhint="go"></label>
-    <button class="gros rejoindre action">Rejoindre<small>Joueur</small></button>
-    <button class="gros creer action" id="creer" type="button">Créer une partie<small>Hôte</small></button>
-    <button class="gros action" id="reprendre" type="button" hidden>Reprendre<small>Ta partie en cours</small></button>
-    <p id="mot" role="status"></p>
-  </form>
-  <div class="pied"><button class="lien" id="essai" type="button">Essayer contre des robots</button><button class="lien" id="aide" type="button">Comment jouer</button></div>
+  <header class="haut"><a class="retour" href="../" aria-label="Retour au menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a></header>
+  <div class="affiche"><img src="logo.svg" alt="" width="190" height="190"><h1>Le Fugitif</h1><p>Un cache-cache grandeur nature, dehors, sur une vraie carte.</p></div>
+  <button class="gros fort" id="amis" type="button">Jouer avec mes amis</button>
+  <button class="gros" id="essai" type="button">S'entraîner contre des robots</button>
+  <div class="pied"><button class="lien" id="optionsaccueil" type="button">Options de la partie</button><button class="lien" id="aide" type="button">Comment jouer</button></div>
+</main>
+
+<main class="page" id="connexion" hidden>
+  <header class="haut"><button id="retouraccueil" type="button" aria-label="Retour"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Le Fugitif</h1></header>
+  <div class="salon-bloc" id="blocpseudo"><label for="pseudo">Ton pseudo</label><input class="champ" id="pseudo" maxlength="16" autocomplete="nickname" enterkeyhint="done"></div>
+  <div class="salon-bloc">
+    <button class="btn fort" id="reprendre" type="button" hidden></button>
+    <button class="btn fort" id="creer" type="button">Créer une partie</button>
+    <p class="salon-ou">ou entre le code de l'hôte</p>
+    <form class="salon-rejoindre" id="rejoindre"><input class="champ salon-code" id="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PRZM" aria-label="Code de la partie" enterkeyhint="go"><button class="btn">Rejoindre</button></form>
+  </div>
+  <p class="salon-mot" id="mot" role="status"></p>
 </main>
 
 <main class="ecran page" id="prepa" hidden>
   <header class="haut"><button class="retour" id="quitterprepa" type="button" aria-label="Quitter le salon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Salon</h1><span></span></header>
-  <div id="salon"><span><small>Code de la partie</small><b id="lecode"></b></span><button id="partager" type="button">Envoyer</button></div>
-  <button class="gros rejoindre" id="gps" type="button">Activer ma position</button>
+  <div class="salon-carton" id="salon"><span>Code de la partie</span><b id="lecode"></b><button class="btn" id="partager" type="button">Envoyer le code</button></div>
+  <button class="gros fort" id="gps" type="button">Activer ma position</button>
   <p class="note" id="gpsnote" role="status"></p>
-  <section id="blocoptions"><h2>Options de la partie</h2><div class="puces" id="resume"></div><button class="gros creer" id="modifier" type="button">Modifier les options</button></section>
+  <section id="blocoptions"><h2>Options de la partie</h2><div class="puces" id="resume"></div><button class="gros" id="modifier" type="button">Modifier les options</button></section>
   <div id="hote" hidden>
     <h2>Le mode</h2>
     <div id="modes" role="radiogroup" aria-label="Mode de jeu"></div>
@@ -45,10 +51,10 @@
     <label class="glisse">Rayon <b id="rayontxt"></b><input id="rayon" type="range" min="0" max="100" value="45"></label>
   </div>
   <h2>Les joueurs</h2>
-  <div class="segments" id="segequipes" hidden><button type="button" data-v="hasard">Équipes au hasard</button><button type="button" data-v="choix">Au choix</button></div>
+  <div class="segments" id="segequipes" hidden></div>
   <p class="note" id="equipesnote"></p>
   <ul id="inscrits"></ul>
-  <div id="depart"><p class="erreur" id="blocage" role="alert"></p><button class="gros rejoindre" id="lancer" type="button" hidden>Lancer la partie</button></div>
+  <div id="depart"><p class="erreur" id="blocage" role="alert"></p><button class="gros fort" id="lancer" type="button" hidden>Lancer la partie</button></div>
 </main>
 
 <div class="ecran" id="role" hidden></div>
@@ -63,7 +69,7 @@
   </div>
   <div id="messages" role="status"></div>
   <button class="rondbtn" id="menujeu" type="button" aria-label="Options et quitter"></button>
-  <button class="rondbtn" id="enpoche" type="button" aria-label="Mode poche"></button>
+  <div id="gauche"><button class="rondbtn" id="enpoche" type="button" aria-label="Mode poche"></button><button class="rondbtn" id="moncode" type="button" hidden></button></div>
   <button id="restants" type="button" aria-label="Voir les joueurs"></button>
   <div id="cote"><button class="rondbtn" id="centrer" type="button" aria-label="Me recentrer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
   <div id="viser" hidden><p></p><div><button type="button" id="viserannule">Annuler</button><button type="button" class="fort" id="viserok" disabled>Valider</button></div></div>
