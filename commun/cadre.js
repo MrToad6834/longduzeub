@@ -17,9 +17,16 @@ const Cadre = (() => {
     history.replaceState({ cadre: true }, "", f.location.href); document.title = d.title; encoches(d); corps.classList.add("cadre-pret");
     d.addEventListener("focusout", () => setTimeout(() => scrollTo(0, 0), 60)); // le clavier de l'iPhone peut laisser la page décalée
   }
+  // Le jeu apparaît dès que son accueil est affiché, sans éclair entre les deux.
+  async function attendre() {
+    const moi = cadre, limite = Date.now() + 2500;
+    while (cadre === moi && Date.now() < limite) { try { const d = moi.contentDocument, i = d.querySelector(".ac-photo img"); if (d.querySelector(".ac:not(.ac-vide)") && (!i || i.complete)) break; } catch { break; } await pause(30); }
+    if (cadre === moi) montrer();
+  }
   // Le dessin de la case vole jusqu'au logo du jeu.
   async function voler(objet) {
-    if (!objet || matchMedia("(prefers-reduced-motion:reduce)").matches) return montrer();
+    if (!objet) return attendre();
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) return montrer();
     const a = objet.getBoundingClientRect(), c = vol = objet.cloneNode(true), limite = Date.now() + 2500; let but = null, logo = null;
     c.style.cssText = `position:fixed;z-index:61;margin:0;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;pointer-events:none;filter:none`; corps.append(c);
     while (cadre && !but && Date.now() < limite) { await pause(30); try { const l = cadre.contentDocument.querySelector(".ac-objet"), r = l?.getBoundingClientRect(); if (r?.width) { but = r; logo = l; } } catch { break; } }

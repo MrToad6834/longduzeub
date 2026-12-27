@@ -2,6 +2,7 @@
 //   Accueil.creer({ teinte: "#3f8ff2", phrase: "…", detail: "De 3 à 16 joueurs",
 //     boutons: [{ icone: "chacun" | "seul" | "robot" | "reprendre", texte, detail, action, fort: true }],
 //     liens: [{ texte: "Comment jouer", action }] })   -> élément à placer sous l'en-tête
+//   Avec `photo` et `nom` (style studio, voir studio.css) : la photo remplit l'écran et les boutons sont dans un panneau.
 //   Accueil.regles(["Étape 1", "Étape 2"])             -> liste numérotée pour la fenêtre « Comment jouer »
 // Le logo vient de logo.svg ; ses groupes class="g-…" s'animent (voir accueil.css).
 const Accueil = (() => {
@@ -29,8 +30,34 @@ const Accueil = (() => {
   const lireDessin = () => dessin ??= fetch("logo.svg").then(r => { if (!r.ok) throw 0; return r.text(); }).then(t =>
     t.slice(t.indexOf("<svg")).replace(/\bid="([^"]+)"/g, 'id="ac-$1"').replace(/url\(#([^)]+)\)/g, "url(#ac-$1)").replace(/href="#([^"]+)"/g, 'href="#ac-$1"')).catch(() => { dessin = null; return ""; });
 
-  function creer({ teinte, phrase, detail, boutons = [], liens = [] }) {
+  function boutonsDe(boutons, suivant, icones) {
+    return boutons.filter(Boolean).map(b => {
+      const e = faire("button", "ac-btn" + (b.fort ? " fort" : ""), faire("span", "", faire("b", "", b.texte), faire("small", "", b.detail ?? "")));
+      if (icones) { const i = faire("i"); i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[b.icone] ?? ICONES.chacun}</svg>`; e.prepend(i); }
+      e.insertAdjacentHTML("beforeend", SUITE); e.onclick = () => b.action(); return suivant(e);
+    });
+  }
+  const liensDe = liens => liens.filter(Boolean).map(l => { const e = faire("button", "", l.texte); e.onclick = () => l.action(); return e; });
+
+  function studio({ teinte, photo, nom, phrase, detail, boutons = [], liens = [] }) {
+    const image = faire("img"); image.src = photo; image.alt = ""; image.draggable = false;
+    const prise = faire("div", "ac-prise", faire("h2", "", nom), faire("p", "ac-phrase", phrase)); if (detail) prise.append(faire("p", "ac-detail", detail));
+    const panneau = faire("div", "ac-panneau", prise, faire("div", "ac-boutons", ...boutonsDe(boutons, e => e)), faire("div", "ac-liens", ...liensDe(liens)));
+    const racine = faire("div", "ac ac-studio", faire("div", "ac-photo entre", image), panneau); racine.style.setProperty("--ac", teinte); racine.style.setProperty("--photo", `url("${new URL(photo, location.href).href}")`);
+    // Tirer le panneau vers le bas ramène au menu.
+    let y0 = null, t0 = 0, dy = 0;
+    prise.addEventListener("pointerdown", e => { if (!e.isPrimary) return; y0 = e.clientY; t0 = e.timeStamp; dy = 0; prise.setPointerCapture(e.pointerId); });
+    prise.addEventListener("pointermove", e => { if (y0 === null) return; const y = e.clientY - y0; if (!dy && Math.abs(y) < 8) return; dy = y > 0 ? y : y * .15; panneau.style.animation = "none"; panneau.classList.add("tire"); panneau.style.setProperty("--tire", dy + "px"); });
+    const lacher = e => { if (y0 === null) return; y0 = null; panneau.classList.remove("tire"); const parti = e.type === "pointerup" && (dy > 110 || dy > 30 && dy / Math.max(1, e.timeStamp - t0) > .5);
+      panneau.style.setProperty("--tire", parti ? "105%" : "0px"); if (parti) setTimeout(() => document.getElementById("retour")?.click(), calme.matches ? 0 : 160); };
+    prise.addEventListener("pointerup", lacher); prise.addEventListener("pointercancel", lacher);
+    return racine;
+  }
+
+  function creer(o) {
     Sons.salon(null); Sons.baisser(false); // retour à l'accueil : la partie est finie
+    if (o.photo) return studio(o);
+    const { teinte, phrase, detail, boutons = [], liens = [] } = o;
     const image = faire("img"); image.src = "logo.svg"; image.alt = ""; image.draggable = false;
     const objet = faire("button", "ac-objet", image); objet.setAttribute("aria-label", "Animer le dessin");
     if (document.documentElement.classList.contains("arrive")) objet.classList.add("deja");
@@ -40,12 +67,9 @@ const Accueil = (() => {
     racine.append(suivant(faire("p", "ac-phrase", phrase)));
     if (detail) racine.append(suivant(faire("p", "ac-detail", detail)));
     const pile = faire("div", "ac-boutons"); racine.append(pile);
-    for (const b of boutons.filter(Boolean)) {
-      const i = faire("i"), e = faire("button", "ac-btn" + (b.fort ? " fort" : ""), i, faire("span", "", faire("b", "", b.texte), faire("small", "", b.detail ?? "")));
-      i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[b.icone] ?? ICONES.chacun}</svg>`; e.insertAdjacentHTML("beforeend", SUITE); e.onclick = () => b.action(); pile.append(suivant(e));
-    }
+    pile.append(...boutonsDe(boutons, suivant, true));
     const pied = faire("div", "ac-liens"); racine.append(suivant(pied));
-    for (const l of liens.filter(Boolean)) { const e = faire("button", "", l.texte); e.onclick = () => l.action(); pied.append(e); }
+    pied.append(...liensDe(liens));
 
     let fin; const geste = () => { if (calme.matches) return; clearTimeout(fin); objet.classList.remove("ac-geste"); void objet.offsetWidth; objet.classList.add("ac-geste"); fin = setTimeout(() => objet.classList.remove("ac-geste"), 1600); };
     objet.onclick = () => { geste(); eclats(logo); Sons.jouer("ressort"); };

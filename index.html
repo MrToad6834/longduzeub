@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Longduzeub</title>
-<meta name="claude:search" content="App de jeux entre amis, à ajouter à l'écran d'accueil du téléphone. Des onglets : un menu de six cartes sombres avec des objets 3D brillants, un classement, un passe de saison et un profil avec photo, pseudo, statistiques et groupe. Launcher, hub de mini-jeux.">
+<meta name="claude:search" content="App de jeux entre amis, à ajouter à l'écran d'accueil du téléphone. Un menu où chaque jeu remplit l'écran avec son objet en 3D, une grille de tous les jeux, un classement, un passe de saison et un profil avec photo, pseudo, statistiques et groupe. Launcher, hub de mini-jeux.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1b1b30">
+<meta name="theme-color" content="#7d1c3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Longduzeub">
@@ -13,38 +13,62 @@
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="preload" href="commun/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="commun/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="commun/base.css">
 <link rel="stylesheet" href="classement/cosmetiques.css">
+<link rel="stylesheet" href="commun/studio.css">
 <style>
 html{min-height:calc(100% + env(safe-area-inset-top,0px));scroll-padding-bottom:var(--barre)} /* la barre touche bien le bas de l'écran une fois l'app installée */
 :root{--barre:calc(60px + max(var(--bas),6px))}
 main{width:100%;margin:0 auto;padding:calc(16px + var(--haut)) max(16px,env(safe-area-inset-right,0px)) calc(16px + var(--barre)) max(16px,env(safe-area-inset-left,0px))}
 .cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-/* Menu : la grille remplit l'écran, toutes les cases ont la même taille */
-#menu{max-width:720px;min-height:100vh;min-height:100dvh;display:grid}
-#liste{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
-#liste:not(:has(li:nth-child(7))){max-height:790px} /* jusqu'à six jeux, tout tient sur l'écran ; au-delà, le menu défile */
-#liste li{display:grid}
-.case{display:grid;grid-template-rows:1fr auto auto;justify-items:center;align-items:center;width:100%;height:100%;padding:14px 8px 14px;border:0;border-radius:24px;background:linear-gradient(#2f2f4d,#26263f);box-shadow:inset 0 1px 0 #ffffff12;color:inherit;text-align:center;text-decoration:none;cursor:pointer;transition:transform .12s}
-.case:active{transform:scale(.97)}
-.case.choisi,a.case:active{background:var(--degrade)}
-/* la case touchée prête son dessin au jeu, qui le fait voler jusqu'à son accueil */
-.case img.objet{width:auto!important;aspect-ratio:1}
-.case .objet{display:block;width:100%;height:clamp(72px,13vh,122px);object-fit:contain;filter:drop-shadow(0 7px 7px #0006);transition:transform .25s}
-.choisi .objet{transform:translateY(-6px) rotate(8deg)}
-.case b{margin-top:10px;font-size:18px;font-weight:600;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
-.case span{margin-top:2px;font-size:15px;line-height:1.3;color:var(--doux)}
-.choisi span,a.case:active span{color:#fff}
-a.case span{color:#ff9d7a;font-weight:600}
-@media(min-width:700px){#liste{grid-template-columns:repeat(3,minmax(0,1fr))}#liste:not(:has(li:nth-child(7))){max-height:440px}#liste:has(li:nth-child(7)){max-height:660px}}
-@media(orientation:landscape) and (max-height:500px){#liste{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Menu : un jeu par écran, on glisse de l'un à l'autre */
+#menu{position:fixed;inset:0;max-width:none;padding:0;overflow:hidden;background:#0b0b0d}
+#pages{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;outline:0;touch-action:pan-x}
+#pages::-webkit-scrollbar,#puces::-webkit-scrollbar{display:none}
+.jeu{position:relative;flex:0 0 100%;height:100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:var(--c);touch-action:pan-x}
+.jeu img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;will-change:transform;pointer-events:none}
+.jeu img.logo{inset:14% 18% auto;width:64%;height:34%;object-fit:contain}
+.jeu::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgb(0 0 0/.62));pointer-events:none}
+.texte{position:absolute;z-index:1;left:24px;right:24px;bottom:calc(196px + max(var(--bas),16px))}
+.texte h2{margin:0;font-weight:600;font-size:clamp(38px,11.4vw,50px);line-height:1;letter-spacing:-.035em;text-wrap:balance}
+.texte p{margin:12px 0 0;max-width:19em;font-size:18px;line-height:1.35;text-wrap:pretty}
+.texte small{display:block;margin-top:10px;font-size:15px;color:#fffc}
+#entete{position:absolute;z-index:3;inset:0 0 auto;display:flex;align-items:center;padding:calc(10px + var(--haut)) 12px 0 24px}
+#entete h1{flex:1;margin:0;font-weight:600;font-size:20px;letter-spacing:-.03em}
+.icone{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer}
+.icone:active{background:#fff2}
+#socle{position:absolute;z-index:2;inset:auto 0 0;padding-bottom:max(var(--bas),16px)}
+#jouer{width:calc(100% - 48px);min-height:58px;margin:0 24px 22px;border-radius:29px;font-size:18px}
+#jouer:not([href]){opacity:.5}
+#puces{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px calc(50% - 26px)}
+.puce{flex:none;position:relative;width:52px;height:52px;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--c);opacity:.62;transform:scale(.86);transition:transform .35s var(--ease),opacity .25s;cursor:pointer;touch-action:pan-x}
+.puce img,.tuile img{position:absolute;left:0;top:0;width:100%;height:auto;transform-origin:50% 0;pointer-events:none}
+.puce img{transform:scale(1.06) translateY(-9%)}
+.puce[aria-current=true]{opacity:1;transform:none}
+.puce[aria-current=true]::after{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 0 2px #fff}
+/* Tous les jeux */
+#tous{position:absolute;z-index:6;inset:0;overflow-y:auto;padding:calc(10px + var(--haut)) max(16px,env(safe-area-inset-right,0px)) calc(24px + var(--bas)) max(16px,env(safe-area-inset-left,0px));background:#0b0b0d;opacity:0;visibility:hidden;transform:scale(.97);transition:opacity .3s,transform .45s var(--ease),visibility 0s .45s}
+#tous.vu{opacity:1;visibility:visible;transform:none;transition:opacity .3s,transform .45s var(--ease)}
+#tous header{display:flex;align-items:center;margin:0 -4px 12px 8px}
+#tous h2{flex:1;margin:0;font-weight:600;font-size:30px;letter-spacing:-.03em}
+#liste{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tuile{position:relative;display:block;width:100%;aspect-ratio:1/1.26;padding:0;border:0;border-radius:26px;overflow:hidden;background:var(--c);color:#fff;text-align:left;text-decoration:none;cursor:pointer;transition:transform .2s var(--ease)}
+.tuile:active{transform:scale(.97)}
+.tuile img{transform:translateY(-6%)}
+.tuile img.logo,.puce img.logo{left:18%;top:14%;width:64%;transform:none}
+.tuile::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgb(0 0 0/.55))}
+.tuile b{position:absolute;z-index:1;left:16px;right:12px;bottom:14px;font-weight:600;font-size:18px;line-height:1.1;letter-spacing:-.02em}
+@media(max-height:720px){.jeu::after{inset:30% 0 0}.texte{bottom:calc(180px + max(var(--bas),16px))}.texte h2{font-size:36px}.texte small{display:none}#jouer{margin-bottom:14px}}
+/* Tablette, ordinateur, téléphone couché : tous les jeux d'un coup */
+@media(min-width:700px),(orientation:landscape){#pages,#socle{display:none}#tous{opacity:1;visibility:visible;transform:none;padding-top:calc(72px + var(--haut));transition:none}#tous header,#b-tous{display:none}#entete{background:linear-gradient(#0b0b0d 70%,transparent);z-index:7}#liste{max-width:1100px;margin:0 auto;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 /* Onglets */
-nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;justify-content:center;height:var(--barre);padding:0 max(6px,env(safe-area-inset-right,0px)) max(var(--bas),6px) max(6px,env(safe-area-inset-left,0px));background:#232339;box-shadow:0 -1px 0 #ffffff14}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;justify-content:center;height:var(--barre);padding:0 max(6px,env(safe-area-inset-right,0px)) max(var(--bas),6px) max(6px,env(safe-area-inset-left,0px));background:#17171b;box-shadow:0 -1px 0 #ffffff14}
+body[data-onglet=menu] nav{display:none}
 nav a{flex:1 1 0;max-width:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--doux);font-size:13px;line-height:1.2;text-decoration:none}
 nav a[aria-current]{color:#fff;font-weight:600}
 nav i{display:grid;place-items:center;width:50px;height:28px;border-radius:14px}nav svg{display:block;width:22px;height:22px}
-nav a[aria-current] i{background:var(--degrade)}
+nav a[aria-current] i{background:#fff;color:#111}
 nav a:focus-visible{outline-offset:-3px}
 /* Un jeu ouvert par-dessus le menu (commun/cadre.js) */
 .cadre{position:fixed;z-index:60;left:0;top:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .16s;background:var(--nuit)}
@@ -54,10 +78,10 @@ nav a:focus-visible{outline-offset:-3px}
 #profil section{margin-top:28px}
 #profil h2{margin:0 0 12px;font-size:20px;line-height:1.2;font-weight:600}
 #profil p{margin:0;color:var(--doux);font-size:15px}
-.identite{display:grid;gap:14px;padding:22px 16px 16px;border-radius:24px;background:linear-gradient(#2f2f4d,#26263f);box-shadow:inset 0 1px 0 #ffffff12}
+.identite{display:grid;gap:14px;padding:22px 16px 16px;border-radius:24px;background:var(--carte)}
 #photo{justify-self:center;margin:14px 0 24px}#photo .rond{width:120px;height:120px;font-size:52px}
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.identite .btn,.identite .champ{min-height:48px;height:auto;font-size:16px;background-color:#3a3a5a;padding:8px 12px}.identite .btn.fort{background:var(--degrade)}
+.identite .btn,.identite .champ{min-height:48px;height:auto;font-size:16px;background-color:var(--actif);padding:8px 12px}.identite .btn.fort{background:#fff}
 .identite .champ{padding:0 16px}
 .identite .btn.lien{background:none;min-height:36px;margin:-6px 0}
 .btn input[type=file]{position:absolute;width:1px;height:1px;opacity:0}.btn:focus-within{outline:3px solid #fff;outline-offset:2px}
@@ -70,25 +94,21 @@ nav a:focus-visible{outline-offset:-3px}
 #profil .liste div{flex:1;overflow-wrap:anywhere}#profil .liste small{display:block;color:var(--doux);font-size:15px}#profil .liste li>b{white-space:nowrap;font-weight:600}
 #dehors{display:grid;gap:14px}
 .code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:10px 10px 10px 16px;border-radius:18px;background:var(--carte)}
-.code small{color:var(--doux);font-size:15px}.code b{display:block;font-size:20px;letter-spacing:.06em;-webkit-user-select:all;user-select:all}.code .btn{width:auto;min-height:44px;font-size:16px;background:#3a3a5a}
+.code small{color:var(--doux);font-size:15px}.code b{display:block;font-size:20px;letter-spacing:.06em;-webkit-user-select:all;user-select:all}.code .btn{width:auto;min-height:44px;font-size:16px;background:var(--actif)}
 #plus:empty{display:none}#installer{margin-top:20px!important;text-align:center}
 @media(max-width:350px){.identite .btn,#profil form .btn{font-size:15px;padding:8px}}
-@media(prefers-reduced-motion:reduce){.case,.case .objet{transition:none}}
+@media(prefers-reduced-motion:reduce){.puce,.tuile,#tous,#tous.vu{transition:none}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<linearGradient id="g1" x2="1" y2="1"><stop stop-color="#d3f7a4"/><stop offset="1" stop-color="#8fdc6a"/></linearGradient>
-<linearGradient id="g2" x2="0" y2="1"><stop stop-color="#7ccf5c"/><stop offset="1" stop-color="#4fa843"/></linearGradient>
-<linearGradient id="g3" x2="0" y2="1"><stop stop-color="#4c9f41"/><stop offset="1" stop-color="#2c7436"/></linearGradient>
-<linearGradient id="o1"><stop stop-color="#ffb27a"/><stop offset=".35" stop-color="#ff8145"/><stop offset="1" stop-color="#cf4520"/></linearGradient>
-<linearGradient id="o2"><stop stop-color="#a5320f"/><stop offset="1" stop-color="#ef7440"/></linearGradient>
-<radialGradient id="b1" cx=".34" cy=".26" r=".8"><stop stop-color="#a6ecff"/><stop offset=".35" stop-color="#3fb0fb"/><stop offset="1" stop-color="#1448c4"/></radialGradient>
-<radialGradient id="j1" cx=".34" cy=".26" r=".8"><stop stop-color="#fff3b0"/><stop offset=".4" stop-color="#ffcb3b"/><stop offset="1" stop-color="#d58400"/></radialGradient>
-<linearGradient id="j2"><stop stop-color="#ffe383"/><stop offset=".4" stop-color="#ffc42e"/><stop offset="1" stop-color="#c87800"/></linearGradient>
-<linearGradient id="c1" x2="1" y2="1"><stop stop-color="#8ffbe6"/><stop offset=".5" stop-color="#1fc9c0"/><stop offset="1" stop-color="#0a7690"/></linearGradient>
-</defs></svg>
-<main id="menu"><h1 class="cache">Longduzeub</h1><ul id="liste"></ul></main>
+<main id="menu">
+<div id="entete"><h1>Longduzeub</h1>
+<button class="icone" id="b-tous" type="button" aria-label="Voir tous les jeux"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3.500" y="3.500" width="7.200" height="7.200" rx="2.200"/><rect x="13.300" y="3.500" width="7.200" height="7.200" rx="2.200"/><rect x="3.500" y="13.300" width="7.200" height="7.200" rx="2.200"/><rect x="13.300" y="13.300" width="7.200" height="7.200" rx="2.200"/></svg></button>
+<button class="icone" id="b-profil" type="button" aria-label="Profil, classement et passe"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.400"/><path d="M3.800 20.500c.6-4.600 4-6.700 8.200-6.700s7.600 2.100 8.200 6.700z"/></svg></button></div>
+<div id="pages" tabindex="0" aria-label="Les jeux, à faire glisser"></div>
+<div id="socle"><a class="btn fort" id="jouer">Jouer</a><div id="puces"></div></div>
+<section id="tous" aria-label="Tous les jeux"><header><h2>Tous les jeux</h2><button class="icone" id="f-tous" type="button" aria-label="Fermer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><ul id="liste"></ul></section>
+</main>
 <main id="profil" hidden><h1 class="cache">Profil</h1>
 <div class="identite">
 <div id="photo"></div>
@@ -136,6 +156,7 @@ const Onglets=(()=>{
   function ouvrir(){
     const o=tous.find(t=>'#'+t.id===location.hash)??tous[0],change=actuel!==o;actuel=o;
     for(const t of tous){const la=t===o;t.el.hidden=!la;la?t.lien.setAttribute('aria-current','page'):t.lien.removeAttribute('aria-current')}
+    document.body.dataset.onglet=o.id;
     if(change)scrollTo(0,0);
     try{o.afficher?.(o.el)}catch(e){console.error(e)}
   }
@@ -151,37 +172,47 @@ const Onglets=(()=>{
 })();
 // Menu
 {
-const DESSINS={
-cube:'<g stroke-width="7" stroke-linejoin="round"><path d="M50 14 84 31 50 48 16 31Z" fill="url(#g1)" stroke="url(#g1)"/><path d="M16 36 47 52V88L16 71Z" fill="url(#g2)" stroke="url(#g2)"/><path d="M84 36 53 52V88L84 71Z" fill="url(#g3)" stroke="url(#g3)"/></g><path d="M24 30 48 18" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/>',
-tube:'<g transform="rotate(14 50 50)"><path d="M22 24V76C22 94 78 94 78 76V24Z" fill="url(#o1)"/><ellipse cx="50" cy="24" rx="28" ry="14" fill="#ffc190"/><ellipse cx="50" cy="25" rx="17" ry="8" fill="url(#o2)"/><path d="M31 44V72" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/></g>',
-oeuf:'<g transform="rotate(-16 50 50)"><path d="M50 7C70 7 85 36 85 57A35 35 0 0 1 15 57C15 36 30 7 50 7Z" fill="url(#b1)"/><ellipse cx="37" cy="31" rx="6" ry="11" fill="#fff" opacity=".65" transform="rotate(24 37 31)"/></g>',
-gemme:'<g stroke-width="2" stroke-linejoin="round"><path d="M50 6 88 28 50 34Z" fill="#e65cf5" stroke="#e65cf5"/><path d="M50 6 12 28 50 34Z" fill="#fba6ff" stroke="#fba6ff"/><path d="M12 28 50 34 28 66Z" fill="#ee6bfa" stroke="#ee6bfa"/><path d="M88 28 50 34 72 66Z" fill="#b926d3" stroke="#b926d3"/><path d="M50 34 28 66H72Z" fill="#d63cec" stroke="#d63cec"/><path d="M12 28V72L28 66Z" fill="#cf3fe4" stroke="#cf3fe4"/><path d="M88 28V72L72 66Z" fill="#8a14a8" stroke="#8a14a8"/><path d="M12 72 28 66 50 94Z" fill="#a81fc4" stroke="#a81fc4"/><path d="M88 72 72 66 50 94Z" fill="#6d0c8a" stroke="#6d0c8a"/><path d="M28 66H72L50 94Z" fill="#9216b0" stroke="#9216b0"/></g>',
-pion:'<path d="M40 40C41 60 26 68 20 80 14 98 86 98 80 80 74 68 59 60 60 40Z" fill="url(#j2)"/><ellipse cx="50" cy="46" rx="18" ry="6" fill="#e09a0c"/><circle cx="50" cy="26" r="21" fill="url(#j1)"/><ellipse cx="42" cy="18" rx="6" ry="4" fill="#fff" opacity=".8" transform="rotate(-35 42 18)"/>',
-anneau:'<g transform="rotate(-20 50 50)" fill="none"><ellipse cx="50" cy="54" rx="33" ry="27" stroke="#07566e" stroke-width="21"/><ellipse cx="50" cy="49" rx="33" ry="27" stroke="url(#c1)" stroke-width="21"/><path d="M19 42Q26 23 48 20" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/></g>'};
-// Cadrage de chaque dessin : même taille à l'œil, bien centré.
-const CADRES={cube:'2.0 3.0 96.0 96.0',tube:'3.3 3.2 93.5 93.5',oeuf:'2.9 1.1 97.5 97.5',gemme:'-2.5 -2.5 105.0 105.0',pion:'0.5 -0.2 99.0 99.0',anneau:'-1.2 -0.3 103.6 103.6'};
-addEventListener('contextmenu', e => { if (matchMedia('(pointer:coarse)').matches && !e.target.closest?.('input,textarea,#lecode')) e.preventDefault(); });
-const liste=document.getElementById('liste');
-const voler=c=>{for(const i of liste.querySelectorAll('.objet'))i.style.viewTransitionName='';if(c)c.querySelector('.objet').style.viewTransitionName='logo-jeu'};
-addEventListener('pagereveal',e=>{
-  if(!e.viewTransition)return;
-  voler([...liste.querySelectorAll('[data-page]')].find(c=>document.referrer.startsWith(c.href)));
-  e.viewTransition.finished.finally(()=>voler()).catch(()=>{});
+const $=i=>document.getElementById(i),pages=$('pages'),puces=$('puces'),tous=$('tous'),jouer=$('jouer');
+const calme=matchMedia('(prefers-reduced-motion:reduce)'),large=matchMedia('(min-width:700px),(orientation:landscape)'),couleur=document.querySelector('meta[name=theme-color]');
+addEventListener('contextmenu',e=>{if(matchMedia('(pointer:coarse)').matches&&!e.target.closest?.('input,textarea,#lecode'))e.preventDefault()});
+const faire=(nom,classe,...dedans)=>{const e=document.createElement(nom);e.className=classe;if(nom==='button')e.type='button';e.append(...dedans);return e};
+const image=(j,tard)=>{const i=faire('img',j.photo?'':'logo');i.alt='';i.draggable=false;if(tard)i.loading='lazy';i.src=j.photo||j.image;return i};
+const teindre=(e,j)=>{e.style.setProperty('--c',j.teinte||'#3a3a42');return e};
+// La musique du jeu part avec ce toucher, puis le jeu s'ouvre dans un cadre par-dessus le menu.
+function lancer(e,j){
+  if(!j.page||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
+  Sons.entrer(j.page);if(self===top){e.preventDefault();Cadre.ouvrir(j.page)}
+}
+JEUX.forEach((j,i)=>{
+  pages.append(teindre(faire('article','jeu',image(j,i>1),faire('div','texte',faire('h2','',j.nom),faire('p','',j.phrase||''),faire('small','',j.page?j.joueurs||'':'À venir'))),j));
+  const p=teindre(faire('button','puce',image(j)),j);p.setAttribute('aria-label',j.nom);p.onclick=()=>aller(i);puces.append(p);
+  const t=teindre(faire(j.page?'a':'button','tuile',image(j),faire('b','',j.nom)),j);if(j.page)t.href=j.page;
+  t.onclick=e=>{if(large.matches)return lancer(e,j);if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();aller(i,false);voirTous(false)};
+  $('liste').append(faire('li','',t));
 });
-JEUX.forEach(j=>{
-  const c=document.createElement(j.page?'a':'button');
-  c.className='case';
-  c.innerHTML=(j.image?'<img class="objet" alt="" draggable="false">':`<svg class="objet" viewBox="${CADRES[j.dessin]||CADRES.cube}" aria-hidden="true">${DESSINS[j.dessin]||DESSINS.cube}</svg>`)+'<b></b><span></span>';
-  if(j.image)c.querySelector('img').src=j.image;
-  c.querySelector('b').textContent=j.nom;
-  c.querySelector('span').textContent=j.page?'Jouer':'À venir';
-  if(j.page){c.href=j.page;c.dataset.page=j.page;c.addEventListener('click',e=>{
-    if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
-    Sons.entrer(j.page); // la musique du jeu part avec ce toucher
-    if(self===top){e.preventDefault();Cadre.ouvrir(j.page,c.querySelector('.objet'))}else voler(c);
-  })}
-  else{c.type='button';c.onclick=()=>{document.querySelector('.choisi')?.classList.remove('choisi');c.classList.add('choisi')}}
-  const li=document.createElement('li');li.append(c);liste.append(li);
+let ici=-1,prevu=0,depart=0;try{depart=Math.min(JEUX.length-1,+sessionStorage.menu||0)}catch{} // en revenant d'un jeu, on retrouve son écran
+const vues=[...pages.children],points=[...puces.children];
+function suivre(){
+  prevu=0;const w=pages.clientWidth;if(!w)return;const x=pages.scrollLeft/w,n=Math.max(0,Math.min(JEUX.length-1,Math.round(x)));
+  vues.forEach((v,i)=>{const d=x-i;if(Math.abs(d)>1.2)return;
+    v.firstChild.style.transform=calme.matches||!d?'':`translate3d(${d*w*.42}px,0,0) scale(${1+Math.abs(d)*.08})`;
+    v.lastChild.style.transform=calme.matches||!d?'':`translate3d(${-d*w*.22}px,0,0)`});
+  if(n===ici)return;ici=n;const j=JEUX[n];try{sessionStorage.menu=n}catch{}
+  points.forEach((p,i)=>p.setAttribute('aria-current',i===n));
+  if(j.page)jouer.href=j.page;else jouer.removeAttribute('href');jouer.textContent=j.page?'Jouer':'À venir';if(j.teinte)couleur.content=j.teinte;
+  puces.scrollTo({left:points[n].offsetLeft-puces.clientWidth/2+26,behavior:calme.matches?'auto':'smooth'});
+}
+pages.addEventListener('scroll',()=>{prevu||=requestAnimationFrame(suivre)},{passive:true});
+new ResizeObserver(()=>{if(pages.clientWidth){pages.scrollLeft=(ici<0?depart:ici)*pages.clientWidth;suivre()}}).observe(pages);
+function aller(i,doux=true){pages.scrollTo({left:i*pages.clientWidth,behavior:doux&&!calme.matches&&Math.abs(i-ici)<3?'smooth':'instant'})}
+function voirTous(v){tous.classList.toggle('vu',v)}
+jouer.onclick=e=>lancer(e,JEUX[ici]);
+$('b-tous').onclick=()=>voirTous(true);$('f-tous').onclick=()=>voirTous(false);
+$('b-profil').onclick=()=>{location.hash='profil'};
+addEventListener('keydown',e=>{
+  if(document.body.dataset.onglet!=='menu'||document.body.classList.contains('en-cadre'))return;
+  if(e.key==='Escape')voirTous(false);
+  else if(!large.matches&&!tous.classList.contains('vu')&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();aller(Math.max(0,Math.min(JEUX.length-1,ici+(e.key==='ArrowRight'?1:-1))))}
 });
 }
 // Profil
@@ -250,7 +281,7 @@ if('serviceWorker' in navigator&&(self===top||Sons.hote())){
   let touche=false;addEventListener('pointerdown',()=>{touche=true},{once:true});
   // Une nouvelle version vient d'arriver : on l'affiche tout de suite si personne n'a encore rien touché.
   navigator.serviceWorker.onmessage=e=>{if(e.data==='nouveau'&&!touche&&!document.hidden)location.reload()};
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>r.active.postMessage({pages:['./',...JEUX.filter(j=>j.page).map(j=>j.page)]}),600)).catch(()=>{}));
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>r.active.postMessage({pages:['./',...JEUX.filter(j=>j.page).map(j=>j.page),...JEUX.filter(j=>j.photo).map(j=>j.photo)]}),600)).catch(()=>{}));
 }
 document.addEventListener('touchstart',()=>{},{passive:true}); // la case réagit dès que le doigt se pose (iPhone)
 </script>

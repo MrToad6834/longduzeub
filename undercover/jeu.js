@@ -119,7 +119,7 @@ const btn = (a, t, c = "", v = "", plus = "") => `<button type="button" class="b
 function accueil() {
   ecran = "accueil"; etat = null;
   montrer("", { retour: false });
-  scene.append(Accueil.creer({ teinte: "#e0338f", phrase: "Tout le monde a le même mot. Sauf un.", detail: "De 3 à 16 joueurs",
+  scene.append(Accueil.creer({ teinte: "#7d1c3a", photo: "../commun/photos/undercover.jpg", nom: JEU, phrase: "Tout le monde a le même mot. Sauf un.", detail: "De 3 à 16 joueurs",
     boutons: [memo.partie && { icone: "reprendre", texte: "Reprendre la partie", detail: "Là où vous en étiez", action: BOUTONS.reprendre, fort: true },
       { icone: "chacun", texte: "Un téléphone chacun", detail: "Ensemble ou à distance", action: enligne, fort: !memo.partie }, { icone: "seul", texte: "Un seul téléphone", detail: "On se le passe", action: BOUTONS.local }, Essai.bouton()],
     liens: [{ texte: "Comment jouer", action: regles }, { texte: "Les 9 rôles", action: () => roles() }] }));
@@ -321,7 +321,7 @@ function partir(prevenir = true) {
 function dos(id) {
   let im = null;
   try { im = Passe.skin("undercover", enLigne() || id === "moi" ? fiche(id) : undefined)?.image; } catch {}
-  return im ? `<img src="${e(im)}" alt="">` : `<div class="motif">${Dessins.role("undercover")}</div>`;
+  return im ? `<img src="${e(im)}" alt="">` : `<img class="objet-dos" src="../commun/photos/undercover.jpg" alt="">`;
 }
 const CONSIGNES = ["Touche la carte pour lire ton mot.", "Touche encore la carte pour la cacher."];
 const carte = id => `<button type="button" class="secret" data-secret="${e(id)}" aria-label="Carte secrète, toucher pour la retourner"><span class="tourne"><span class="face dos">${dos(id)}</span><span class="face devant"></span></span></button>
