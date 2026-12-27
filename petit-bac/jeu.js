@@ -222,7 +222,7 @@ function tic() {
   if (s.estHote) surveiller(e);
 }
 // Sur iPhone, le clavier fait glisser la page : la lettre et le temps suivent la partie visible.
-const vue = window.visualViewport, suivreVue = () => document.documentElement.style.setProperty("--vue", Math.max(0, vue.offsetTop) + "px");
+const vue = (Sons.hote() ?? window).visualViewport, suivreVue = () => document.documentElement.style.setProperty("--vue", Math.max(0, vue.offsetTop) + "px");
 vue?.addEventListener("scroll", suivreVue); vue?.addEventListener("resize", suivreVue);
 
 /* ---- Le vote */

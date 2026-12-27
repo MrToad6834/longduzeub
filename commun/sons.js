@@ -10,11 +10,12 @@
 //   Sons.baisser(true)                musique et bruitages en sourdine, pendant une voix
 //   Sons.salon(s), Sons.tv(oui)       qui porte la musique : l'hôte seul, ou la TV si elle est reliée
 //   Sons.bouton()                     le bouton haut-parleur, qui ouvre les réglages
+//   Sons.entrer("tueur/")             lance la musique d'un jeu dès le toucher de sa case ; le jeu, ouvert dans un cadre (cadre.js), la reprend sans coupure
 // Rien ne part avant que la page soit prête, et la musique attend le premier toucher : l'entrée dans un jeu n'est pas ralentie.
 // ES5 : ce fichier sert aussi aux vieilles TV.
 var Sons = (function () {
   "use strict";
-  var CLE = "longduzeub.sons", RESERVE = "sons-longduzeub-1", VOLUME = { musique: .34, bruits: .8 }, BORD = .12;
+  var CLE = "longduzeub.sons", RESERVE = "sons-longduzeub-2", VOLUME = { musique: .34, bruits: .8 }, BORD = .12;
   // Durée de chaque boucle, en secondes. Le fichier déborde un peu des deux côtés : le raccord ne s'entend pas, même si le téléphone ajoute un silence au début du mp3.
   var BOUCLES = { "menu": 47.7218, "undercover": 72.8564, "fugitif": 78.5261, "loup-nuit": 66.3997, "loup-jour": 49.9514, "mission-secrete": 48, "qui-de-nous": 66.2727, "braquage": 48, "chasse-photo": 54, "tueur": 51, "petit-bac": 46.3637, "bon-ordre": 48.6588, "rafale": 50, "plus-proche": 59.6114, "tanks": 54, "course": 54.8562, "dessin": 72 };
   // Les bruitages de chaque page, chargés d'avance. Un autre se charge la première fois qu'on le demande.
@@ -32,16 +33,23 @@ var Sons = (function () {
   var voulue = page === "tv" ? "menu" : page === "loup-garou" ? "loup-nuit" : page, enCours = null, partie = null, telePresente = false, ici = false, bas = false, muet = false, chacun = false, prete = false, geste = 0, attente = 0, dernierSon = 0, plus = [];
   try { var lu = JSON.parse(localStorage.getItem(CLE)); if (lu) choix = { musique: lu.musique !== false, bruits: lu.bruits !== false }; } catch (e) { /* mémoire fermée : tout est allumé */ }
 
+  // Jeu ouvert depuis le menu : la page du dessous prête son moteur, déjà réveillé. L'iPhone le refuserait à une page neuve.
+  var haute = null; try { if (window.top !== window && window.top.Sons && window.top.Sons.preter) haute = window.top; } catch (e) { haute = null; }
+  function hote() { return haute; }
+  function contexte() { var C = window.AudioContext || window.webkitAudioContext; return ouvert || (C ? ouvert = new C() : null); }
+
   /* ---------- Le moteur ---------- */
+  var ouvert = null;
   function ouvrir() {
-    if (ctx) return ctx; var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    if (ctx) return ctx;
     try {
-      ctx = new C(); graves = ctx.createDynamicsCompressor(); graves.threshold.value = -10; graves.connect(ctx.destination);
+      ctx = haute ? haute.Sons.preter() : contexte(); if (!ctx) return null; graves = ctx.createDynamicsCompressor(); graves.threshold.value = -10; graves.connect(ctx.destination);
       sortieM = ctx.createGain(); sortieB = ctx.createGain(); sortieM.connect(graves); sortieB.connect(graves); regler(0);
-      ctx.onstatechange = function () { if (marche()) { indice(false); suivre(); } };
+      ctx.addEventListener ? ctx.addEventListener("statechange", change) : ctx.onstatechange = change;
     } catch (e) { ctx = null; }
     return ctx;
   }
+  function change() { if (marche()) { indice(false); suivre(); } }
   function marche() { return !!ctx && ctx.state === "running"; }
   function glisser(g, v, t) { var h = ctx.currentTime; try { g.cancelScheduledValues(h); g.setValueAtTime(g.value, h); g.linearRampToValueAtTime(v, h + Math.max(.02, t)); } catch (e) { g.value = v; } }
   function regler(t) { if (!ctx) return; glisser(sortieM.gain, VOLUME.musique * (bas ? .22 : 1), t); glisser(sortieB.gain, choix.bruits ? VOLUME.bruits * (bas ? .4 : 1) : 0, t); }
@@ -55,6 +63,7 @@ var Sons = (function () {
     }
     if (!window.caches || !window.Response || !window.Promise) return requete(null);
     try {
+      caches["delete"]("sons-longduzeub-1"); // les premiers bruitages, remplacés le 27/12
       caches.open(RESERVE).then(function (c) { return c.match(url).then(function (r) { if (!r) return requete(c); return r.arrayBuffer().then(fn); }); })["catch"](function () { requete(null); });
     } catch (e) { requete(null); }
   }
@@ -88,16 +97,39 @@ var Sons = (function () {
   function suivre() {
     var nom = choix.musique && porteur() ? voulue : null; if (!marche() || !prete) return;
     if (enCours && enCours.nom !== nom) {
-      var v = enCours; enCours = null; glisser(v.g.gain, 0, .6); if (v.s) try { v.s.stop(ctx.currentTime + .7); } catch (e) { rien(); }
+      var v = enCours; enCours = null; eteindre(v);
       setTimeout(function () { try { v.g.disconnect(); } catch (e) { rien(); } if (!enCours || enCours.nom !== v.nom) delete sons["musique/" + v.nom]; }, 1200); // une boucle ouverte pèse dix mégaoctets
     }
     if (!nom || enCours || !BOUCLES[nom]) return;
+    var r = haute && haute.Sons.ceder(nom); if (r === false) { setTimeout(suivre, 80); return; } if (r) { enCours = { nom: nom, g: r.g, s: r.s }; r.g.disconnect(); r.g.connect(sortieM); return; }
     var m = enCours = { nom: nom, g: ctx.createGain(), s: null }; m.g.gain.value = 0; m.g.connect(sortieM);
     charger("musique/" + nom, function (b) {
       if (enCours !== m) return; if (!b) { enCours = null; return; }
       var s = m.s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = BORD; s.loopEnd = Math.min(b.duration, BORD + BOUCLES[nom]); s.connect(m.g); s.start(0, BORD); glisser(m.g.gain, 1, 1.5);
     });
   }
+  function eteindre(v) { glisser(v.g.gain, 0, .6); if (v.s) try { v.s.stop(ctx.currentTime + .7); } catch (e) { rien(); } }
+  var DOSSIERS = { "loup-garou": "loup-nuit" };
+  function entrer(dossier) {
+    var d = dossier.replace(/\/.*$/, ""), n = DOSSIERS[d] || d; if (haute) return haute.Sons.entrer(dossier); if (!choix.musique) return reveiller();
+    voulue = BOUCLES[n] ? n : null; prete = true; reveiller(); suivre(); abandon(12000);
+  }
+  // Entre deux pages, la musique reste chez l'hôte. Si personne ne la reprend, elle s'éteint.
+  var garde = 0;
+  function abandon(ms) { clearTimeout(garde); garde = setTimeout(function () { voulue = null; suivre(); }, ms); }
+  function ceder(nom) {
+    var m = enCours; if (m && m.nom === nom && !m.s) return false; // encore en chargement
+    clearTimeout(garde); if (m && m.nom === nom) { enCours = null; voulue = null; return m; }
+    voulue = null; suivre(); return null;
+  }
+  function deposer(nom, g, s) {
+    if (!ouvrir()) return; g.disconnect(); g.connect(sortieM); var m = { nom: nom, g: g, s: s };
+    if (enCours || voulue && voulue !== nom) return eteindre(m); enCours = m; voulue = nom; abandon(2500);
+  }
+  if (haute) window.addEventListener("pagehide", function () {
+    if (!ctx) return; if (ctx.removeEventListener) ctx.removeEventListener("statechange", change);
+    try { if (enCours && enCours.s) haute.Sons.deposer(enCours.nom, enCours.g, enCours.s); } catch (e) { rien(); } enCours = null; prete = false;
+  });
   function musique(nom) { if (voulue === nom) return; voulue = nom; suivre(); }
 
   /* ---------- Réveil : iPhone et les TV n'ouvrent le son que pendant un geste ---------- */
@@ -108,17 +140,18 @@ var Sons = (function () {
   // Mode bots : la TV simulée et le téléphone sont deux cadres d'une même page, un geste dans l'un réveille l'autre.
   function reveillerTous() { var i, f; reveiller(); if (window.top === window) return; try { for (i = 0; i < parent.frames.length; i++) { f = parent.frames[i]; if (f !== window && f.Sons) f.Sons.reveiller(); } } catch (e) { rien(); } }
   function toucher(e) {
-    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null; if (a && !marche()) return; // on change de page : ne rien retarder
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null; if (a && !marche()) return; // on change de page : ne rien retarder (les cases du menu appellent entrer)
     geste = 1; reveillerTous(); if (!prete) preparer();
   }
   function appui(e) {
-    var b = e.target && e.target.closest ? e.target.closest("button,[role=button],.case,label.btn") : null, t = +new Date(); if (!b || !marche() || b.getAttribute("data-muet") !== null) return;
-    setTimeout(function () { if (dernierSon < t) jouer(/retour|quitter|fermer/i.test((b.id || "") + (b.getAttribute("aria-label") || "")) ? "retour" : "clic", { volume: .7 }); }, 0); // le jeu a déjà joué un bruit : pas de clic en plus
+    var b = e.target && e.target.closest ? e.target.closest("button,[role=button],.case,label.btn,#retour") : null, t = +new Date(); if (!b || !marche() || b.getAttribute("data-muet") !== null) return;
+    setTimeout(function () { if (dernierSon < t) jouer(/retour|quitter|fermer/i.test((b.id || "") + (b.getAttribute("aria-label") || "")) ? "retour" : "clic", { volume: .5 }); }, 0); // le jeu a déjà joué un bruit : pas de clic en plus
   }
   var gestes = ["touchend", "pointerup", "click", "keydown"], i, passif = { capture: true, passive: true };
   for (i = 0; i < gestes.length; i++) try { window.addEventListener(gestes[i], toucher, passif); } catch (e) { window.addEventListener(gestes[i], toucher, true); }
   window.addEventListener("click", appui, true);
-  document.addEventListener("visibilitychange", function () { if (!ctx) return; try { var p = document.hidden ? ctx.suspend() : ctx.resume(); if (p && p["catch"]) p["catch"](rien); } catch (e) { rien(); } });
+  if (!haute) document.addEventListener("visibilitychange", function () { if (!ctx) return; // un cadre qui change de page se croit caché : seul l'hôte met en pause
+    try { var p = document.hidden ? ctx.suspend() : ctx.resume(); if (p && p["catch"]) p["catch"](rien); } catch (e) { rien(); } });
   window.addEventListener("pageshow", function (e) { if (e.persisted && ctx && geste) reveiller(); });
 
   // Une fois la page affichée et calme : les petits bruitages d'abord, un par un, puis la musique.
@@ -126,9 +159,9 @@ var Sons = (function () {
     clearTimeout(attente); attente = setTimeout(function () {
       if (!choix.musique && !choix.bruits || prete) return; if (!ouvrir()) return; prete = true;
       var l = (DE_BASE + " " + (BRUITS[page] || "")).split(" "), n = 0; function suivant() { if (n === l.length) return; charger("bruits/" + l[n++], suivant); }
-      if (choix.bruits) { suivant(); suivant(); } suivre();
+      suivre(); if (choix.bruits) { suivant(); suivant(); }
       if (ecranTV) setTimeout(function () { if (!marche()) indice(true); }, 1500);
-    }, 1300);
+    }, haute ? 60 : 1300); // dans un cadre, le son est déjà autorisé : la musique part tout de suite
   }
   if (document.readyState === "complete") preparer(); else window.addEventListener("load", preparer);
 
@@ -185,6 +218,6 @@ var Sons = (function () {
   function baisser(oui) { oui = !!oui; if (bas === oui) return; bas = oui; regler(oui ? .15 : .8); }
 
   var entetes = document.querySelectorAll ? document.querySelectorAll("header.haut") : []; for (i = 0; i < entetes.length; i++) poser(entetes[i]);
-  return { jouer: jouer, commun: commun, scene: scene, decompte: decompte, fin: fin, silence: silence, partout: partout, musique: musique, baisser: baisser, salon: salon, tv: tv, bouton: bouton, poser: poser, reglage: reglage, reglages: reglages, reveiller: reveiller,
+  return { jouer: jouer, commun: commun, scene: scene, decompte: decompte, fin: fin, silence: silence, partout: partout, musique: musique, baisser: baisser, salon: salon, tv: tv, bouton: bouton, poser: poser, reglage: reglage, reglages: reglages, reveiller: reveiller, entrer: entrer, hote: hote, preter: contexte, ceder: ceder, deposer: deposer,
     etat: function () { return { marche: marche(), musique: enCours && enCours.s ? enCours.nom : null, voulue: voulue, porteur: porteur(), charges: Object.keys(sons).length }; } };
 })();

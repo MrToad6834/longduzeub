@@ -46,6 +46,9 @@ nav a[aria-current]{color:#fff;font-weight:600}
 nav i{display:grid;place-items:center;width:50px;height:28px;border-radius:14px}nav svg{display:block;width:22px;height:22px}
 nav a[aria-current] i{background:var(--degrade)}
 nav a:focus-visible{outline-offset:-3px}
+/* Un jeu ouvert par-dessus le menu (commun/cadre.js) */
+.cadre{position:fixed;z-index:60;left:0;top:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .16s;background:var(--nuit)}
+.en-cadre{overflow:hidden}.en-cadre>main,.en-cadre>nav{opacity:0;pointer-events:none;transition:opacity .16s}.cadre-pret>main,.cadre-pret>nav{visibility:hidden}
 /* Profil */
 #profil{max-width:520px}
 #profil section{margin-top:28px}
@@ -172,7 +175,11 @@ JEUX.forEach(j=>{
   if(j.image)c.querySelector('img').src=j.image;
   c.querySelector('b').textContent=j.nom;
   c.querySelector('span').textContent=j.page?'Jouer':'À venir';
-  if(j.page){c.href=j.page;c.dataset.page=j.page;c.addEventListener('click',()=>voler(c))}
+  if(j.page){c.href=j.page;c.dataset.page=j.page;c.addEventListener('click',e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
+    Sons.entrer(j.page); // la musique du jeu part avec ce toucher
+    if(self===top){e.preventDefault();Cadre.ouvrir(j.page,c.querySelector('.objet'))}else voler(c);
+  })}
   else{c.type='button';c.onclick=()=>{document.querySelector('.choisi')?.classList.remove('choisi');c.classList.add('choisi')}}
   const li=document.createElement('li');li.append(c);liste.append(li);
 });
@@ -235,10 +242,11 @@ Onglets.ajouter({id:'profil',nom:'Profil',el:$('profil'),icone:'<svg viewBox="0 
 </script>
 <script src="classement/passe.js"></script>
 <script src="classement/classement.js"></script>
+<script src="commun/cadre.js"></script>
 <script>Onglets.ouvrir()</script>
 <script>
 // Garde l'app et tous ses jeux sur le téléphone (voir sw.js) : ils s'ouvrent sans attendre le réseau.
-if('serviceWorker' in navigator&&self===top){
+if('serviceWorker' in navigator&&(self===top||Sons.hote())){
   let touche=false;addEventListener('pointerdown',()=>{touche=true},{once:true});
   // Une nouvelle version vient d'arriver : on l'affiche tout de suite si personne n'a encore rien touché.
   navigator.serviceWorker.onmessage=e=>{if(e.data==='nouveau'&&!touche&&!document.hidden)location.reload()};
