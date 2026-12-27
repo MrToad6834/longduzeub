@@ -1,0 +1,61 @@
+/* Bataille de tanks, sur les téléphones. Les bases (marges, en-tête, .btn, .liste) viennent de ../commun/base.css. */
+main.page:has(>#scene){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0}
+#scene{flex:1;display:flex;flex-direction:column;gap:16px;padding-bottom:calc(12px + var(--bas))}
+#scene>*,#scene p,#scene h2,#fenetre>*{margin:0}
+h2{margin:0;font-size:24px;font-weight:700;line-height:1.2;text-wrap:balance}
+button{touch-action:manipulation}
+.doux{color:var(--doux)}
+.attente{margin:auto!important;color:var(--doux);font-size:18px;text-align:center;text-wrap:balance}
+#fenetre{width:min(480px,calc(100% - 32px));max-height:86dvh;padding:20px;border:0;border-radius:26px;background:#26263f;color:#fff;overflow:auto}
+#fenetre[open]{display:grid;gap:16px}#fenetre::backdrop{background:#0d0d1cbf}
+.etapes{display:grid;gap:12px;margin:0;padding:0 0 0 1.4em;color:var(--doux)}
+.etapes li{padding-left:4px}.etapes li::marker{color:#5fe08f;font-weight:700}.etapes b{color:#fff}
+.adresse{display:block;margin-top:4px;font-size:18px;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.sans-tv{display:grid;gap:16px;margin:auto 0!important}
+.bonus{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0;list-style:none}
+.bonus li{display:flex;align-items:center;gap:10px;line-height:1.2}.bonus canvas{width:40px;height:40px;flex:none}
+/* Options */
+.options{display:grid;gap:12px}.options h2{font-size:18px}.options p{margin:0}
+.puces{display:flex;gap:8px}
+.puce{flex:1 1 auto;min-height:44px;padding:8px 10px;border:2px solid transparent;border-radius:22px;background:var(--carte);color:var(--doux);cursor:pointer}
+.puce[aria-pressed=true]{border-color:#3ecb72;background:#1f4a42;color:#fff}
+.etat-tv{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 16px;border:0;border-radius:16px;background:var(--carte);text-align:left;cursor:pointer}
+.etat-tv span{flex:1}.etat-tv i{width:12px;height:12px;border-radius:50%;background:#ffb52b}.etat-tv.oui i{background:#3ecb72}
+.camps{display:flex;flex-wrap:wrap;gap:8px}.camp{min-height:44px;max-width:100%;padding:8px 16px;border:0;border-radius:22px;font-weight:600;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.c0{background:#b04f10}.c1{background:#1f66bd}
+/* Manette */
+.en-jeu,.en-jeu body{overflow:hidden;overscroll-behavior:none}
+.ecran{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;padding:calc(8px + var(--haut)) env(safe-area-inset-right,0px) var(--bas) env(safe-area-inset-left,0px);background:radial-gradient(120% 70% at 50% 0,color-mix(in srgb,var(--moi) 34%,var(--nuit)),var(--nuit));-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.barre{display:flex;align-items:center;gap:10px;padding:0 14px 0 6px}
+.sortie{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:14px;background:none;color:#fff;opacity:.75}
+.mon-tank{display:block}.qui{flex:1}.qui>b{display:block;font-size:19px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coeurs{display:flex;gap:3px;height:24px;fill:#ff5b70}.coeurs .vide{fill:#ffffff2e}
+.points{display:grid;justify-items:center;min-width:56px;font-size:14px;line-height:1}.points b{font-size:34px}
+.ma-lent{margin:10px 16px 0;padding:12px 14px;border-radius:16px;background:#7a4a08;font-weight:600;line-height:1.3}
+.milieu{flex:1;display:grid;align-content:center;justify-items:center;gap:12px;min-height:90px;padding:8px 16px;text-align:center}
+.ma-message{display:grid;gap:4px}.ma-message b{font-size:32px;line-height:1.1}.ma-message span{font-size:18px;color:#d9d9ea}
+.ma-bonus{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.ma-bonus span{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:24px;background:#0003;font-weight:600}.ma-bonus canvas{width:40px;height:40px}
+.manette{flex:none;display:grid;grid-template-columns:1fr 1fr;height:min(56%,420px);touch-action:none}
+.ma-zone{position:relative;display:grid;place-items:center;touch-action:none}
+.ma-base,.ma-tir{position:relative;display:grid;place-items:center;width:150px;height:150px;border-radius:50%}
+.ma-base{background:#ffffff14;box-shadow:inset 0 0 0 3px #ffffff30}
+.ma-pouce{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,color-mix(in srgb,var(--moi) 85%,#fff) 40%,color-mix(in srgb,var(--moi) 60%,#14103a));box-shadow:0 6px 14px #0006}
+.ma-tir{background:#ffffff14;box-shadow:inset 0 0 0 3px #ffffff30}
+.ma-tir::before{content:"";position:absolute;inset:0;border-radius:50%;border:6px solid #ffc93c;opacity:0}
+.ma-tir.charge::before{animation:charge var(--recharge) linear}
+@keyframes charge{from{transform:scale(.55);opacity:.9}to{transform:scale(1);opacity:.9}}
+.ma-canon{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#ffb3a6,#f0453f 42%,#8d1040);box-shadow:0 7px 16px #0007}
+.ma-canon svg{width:62px;height:62px;pointer-events:none}
+.ma-tire.tenu .ma-canon{filter:brightness(1.2)}
+.ma-mot{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:600;font-size:16px;color:#d9d9ea;pointer-events:none}
+.ma-lent:not([hidden])~.milieu{display:none}.ma-lent:not([hidden])~.manette{flex:1;height:auto}
+.manette[data-mode=pause]{opacity:.35}
+.manette[data-mode=avion] .ma-canon{background:radial-gradient(circle at 34% 26%,#c9c9f0,#5b5c9a 42%,#1e1d4a)}
+.ecran::after{content:"";position:absolute;inset:0;background:#ff2f45;opacity:0;pointer-events:none}.ecran.touche::after{animation:touche .45s}
+@keyframes touche{0%{opacity:.75}to{opacity:0}}
+@media(orientation:landscape) and (max-height:520px){.milieu{position:absolute;z-index:1;left:30%;right:30%;top:calc(64px + var(--haut));bottom:20px;pointer-events:none}.manette{flex:1;height:auto}.ma-zone{place-items:center}.ma-message b{font-size:26px}.ma-mot{bottom:2px}}
+@media(max-width:340px){.ma-base,.ma-tir{width:132px;height:132px}.ma-canon{width:100px;height:100px}}
+/* Fin */
+.fin{display:grid;justify-items:center;gap:8px;text-align:center}.fin h2{font-size:40px;font-weight:800}
+.liste>li>div{flex:1}.liste small{display:block;color:var(--doux);font-size:15px;overflow-wrap:anywhere}.liste .score{font-size:26px}.liste .moi{box-shadow:inset 0 0 0 2px #3ecb72}
+.bas{position:sticky;z-index:3;bottom:0;display:grid;gap:4px;margin-top:auto!important;padding:16px 0 max(12px,var(--bas));background:linear-gradient(#1b1b3000,var(--nuit) 16px);text-align:center}

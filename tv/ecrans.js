@@ -8,5 +8,6 @@ var ECRANS = [
   { jeu: "bon-ordre", ecran: "../bon-ordre/tv.html", page: "../bon-ordre/", nom: "Le bon ordre", logo: "../bon-ordre/logo.svg" },
   { jeu: "dessin", ecran: "../dessin/tv.html" },
   { jeu: "rafale", ecran: "../rafale/tv.html", page: "../rafale/", nom: "Mini-jeux en rafale", logo: "../rafale/logo.svg" },
-  { jeu: "plus-proche", ecran: "../plus-proche/tv.html", page: "../plus-proche/", nom: "Le plus proche gagne", logo: "../plus-proche/logo.svg" }
+  { jeu: "plus-proche", ecran: "../plus-proche/tv.html", page: "../plus-proche/", nom: "Le plus proche gagne", logo: "../plus-proche/logo.svg" },
+  { jeu: "tanks", ecran: "../tanks/tv.html" }
 ];
