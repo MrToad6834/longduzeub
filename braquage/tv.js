@@ -4,7 +4,6 @@
 (function () {
   "use strict";
   var LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", CLE = "longduzeub.braquage.tv", L = 1600, H = 900;
-  var BUTS = { ronde: "À quelle heure personne ne surveille l'entrée ?", digicode: "4 chiffres différents parmi les 5 touches usées", badge: "Qui a le badge du sous-sol ?", terminal: "Traduisez ces signes secrets", fils: "Coupez les fils dans le bon ordre", courant: "Allumez toutes les lampes", lasers: "Menez le pion jusqu'à la porte verte", cles: "Tournez toutes les clés en même temps", coffre: "La combinaison se lit de gauche à droite" };
   function $(id) { return document.getElementById(id); }
   function lire(k) { try { return localStorage.getItem(CLE + k); } catch (e) { return null; } }
   function garder(k, v) { try { if (v === null) localStorage.removeItem(CLE + k); else localStorage.setItem(CLE + k, v); } catch (e) {} }
@@ -87,32 +86,30 @@
   }
 
   /* ---------- Affichage : une seule grande image de 1600 x 900 ---------- */
-  function lignes(t, max) { var m = String(t).split(" "), l = [], c = "", i; for (i = 0; i < m.length; i++) { if (c && (c + " " + m[i]).length > max) { l.push(c); c = m[i]; } else c += (c ? " " : "") + m[i]; } if (c) l.push(c); return l; }
-  function bloc(x, y, t, taille, max, plus) { var l = lignes(t, max), s = "", i; for (i = 0; i < l.length; i++) s += Decor.texte(x, y + i * taille * 1.15, l[i], taille, plus); return s; }
+  function bloc(x, y, t, taille, max, plus) { var l = Decor.lignes(t, max), s = "", i; for (i = 0; i < l.length; i++) s += Decor.texte(x, y + i * taille * 1.15, l[i], taille, plus); return s; }
   var MIL = 'text-anchor="middle" fill="#fff" ';
-  function fond(rouge) { return '<defs><radialGradient id="mur" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="' + (rouge ? "#5a1838" : "#30325c") + '"/><stop offset="1" stop-color="#101020"/></radialGradient></defs>' + Decor.rect(-1600, -900, 4800, 2700, 0, 'fill="url(#mur)"'); }
   function dansCadre(s, x, y, l, h, coupe) { var e = Math.min(l / s.l, h / s.h); if (coupe) return '<svg x="' + (x + (l - s.l * e) / 2) + '" y="' + (y + (h - s.h * e) / 2) + '" width="' + s.l * e + '" height="' + s.h * e + '" viewBox="0 0 ' + s.l + " " + s.h + '">' + s.svg + "</svg>"; return Decor.place(x + (l - s.l * e) / 2, y + (h - s.h * e) / 2, e, s.svg); }
   function joueurs(y) { var g = etat.gens || [], n = g.length, pas = Math.min(270, 1480 / Math.max(1, n)), s = "", i, x; for (i = 0; i < n; i++) { x = 800 + (i - (n - 1) / 2) * pas; s += Decor.rond(x, y, 44, 'fill="url(#d-bleu)"') + Decor.texte(x, y + 16, Decor.initiale(g[i].pseudo), 46, MIL + 'font-weight="700"') + Decor.texte(x, y + 88, g[i].pseudo, pas < 180 ? 24 : 32, MIL + 'font-weight="600"'); if (pas > 220) s += Decor.texte(x, y + 122, g[i].role, 26, 'text-anchor="middle" fill="#c9c9e2"'); } return s; }
   function pseudo(id) { var g = etat.gens || [], i; for (i = 0; i < g.length; i++) if (g[i].id === id) return g[i].pseudo; return ""; }
   function reste() { return (etat.fin - (+new Date() + decalage)) / 1000; }
   function dessiner() {
-    if (!etat) return; var s = "", r = 0, i, x, n, t, cle, p = etat.phase;
+    if (!etat) return; var u = Decor.univers(etat), info = u.etapes[etat.type] || [], s = "", r = 0, i, x, n, t, cle, p = etat.phase;
     if (phase !== "jeu" || !p) {
-      cle = "attente"; s = fond() + dansCadre(Decor.porte(false), 450, 190, 700, 400) + Decor.texte(800, 130, "Braquage", 110, MIL + 'font-weight="800"') + Decor.texte(800, 690, "L'écran est prêt", 60, MIL + 'font-weight="600"') + Decor.texte(800, 760, "La partie démarre quand l'hôte la lance", 42, 'text-anchor="middle" fill="#c9c9e2"') + Decor.texte(800, 846, actif, 60, 'text-anchor="middle" fill="#ffc23d" font-weight="700" letter-spacing="10"');
+      cle = "attente"; s = Decor.fond(etat) + dansCadre(Decor.porte(false, false, etat), 450, 190, 700, 400) + Decor.texte(800, 130, "Braquage", 110, MIL + 'font-weight="800"') + Decor.texte(800, 690, "L'écran est prêt", 60, MIL + 'font-weight="600"') + Decor.texte(800, 760, "La partie démarre quand l'hôte la lance", 42, 'text-anchor="middle" fill="#c9c9e2"') + Decor.texte(800, 846, actif, 60, 'text-anchor="middle" fill="' + u.accent + '" font-weight="700" letter-spacing="10"');
     } else if (p === "plan") {
-      cle = "plan" + etat.id; s = fond() + Decor.texte(800, 120, etat.lieu, 92, MIL + 'font-weight="800"') + Decor.texte(800, 190, "Votre cible : " + etat.butin, 46, 'text-anchor="middle" fill="#ffd97a"') + dansCadre(Decor.porte(false), 450, 220, 700, 390) + joueurs(670) + Decor.texte(800, 850, Decor.minutes(etat.duree) + " avant l'arrivée de la police", 40, 'text-anchor="middle" fill="#c9c9e2"');
+      cle = "plan" + etat.id; s = Decor.fond(etat) + Decor.texte(800, 120, etat.lieu, 92, MIL + 'font-weight="800"') + Decor.texte(800, 190, "Votre cible : " + etat.butin, 46, 'text-anchor="middle" fill="#ffd97a"') + dansCadre(Decor.porte(false, false, etat), 450, 220, 700, 390) + joueurs(670) + Decor.texte(800, 850, Decor.minutes(etat.duree) + " avant " + u.menace, 40, 'text-anchor="middle" fill="#c9c9e2"');
     } else if (p === "fin") {
-      cle = "fin" + etat.id; s = fond(!etat.gagne) + Decor.texte(800, 125, etat.gagne ? "Coffre vidé !" : "La police est là !", 104, MIL + 'font-weight="800"') + dansCadre(Decor.porte(etat.gagne, !etat.gagne), 350, 160, 900, 430);
-      s += etat.gagne ? Decor.texte(800, 680, Decor.argent(etat.somme), 84, 'text-anchor="middle" fill="#ffd97a" font-weight="800"') + Decor.texte(800, 750, "Vous repartez avec " + etat.butin + ", " + Decor.minutes(etat.reste) + " avant la police", 40, MIL) : Decor.texte(800, 680, !etat.temps.length ? "Vous étiez encore devant l'entrée" : "Vous avez passé " + etat.temps.length + " étape" + (etat.temps.length > 1 ? "s" : "") + " sur " + etat.etapes.length, 54, MIL + 'font-weight="600"');
+      cle = "fin" + etat.id; s = Decor.fond(etat, !etat.gagne) + Decor.texte(800, 125, etat.gagne ? u.gagne : u.perdu, 96, MIL + 'font-weight="800"') + dansCadre(Decor.porte(etat.gagne, !etat.gagne, etat), 350, 160, 900, 430);
+      s += etat.gagne ? Decor.texte(800, 680, Decor.argent(etat.somme, u.monnaie), 84, 'text-anchor="middle" fill="#ffd97a" font-weight="800"') + Decor.texte(800, 750, "Vous repartez avec " + etat.butin + ", " + Decor.minutes(etat.reste) + " avant la fin", 40, MIL) : Decor.texte(800, 680, !etat.temps.length ? "Vous n'avez passé aucune étape" : "Vous avez passé " + etat.temps.length + " étape" + (etat.temps.length > 1 ? "s" : "") + " sur " + etat.etapes.length, 54, MIL + 'font-weight="600"');
       s += Decor.texte(800, 840, "L'hôte peut relancer une partie", 36, 'text-anchor="middle" fill="#c9c9e2"');
     } else {
       r = reste(); t = r < 60; cle = dernierTexte + t;
-      n = etat.etapes.length; s = fond(t) + Decor.texte(60, 96, Decor.NOMS[etat.type], 70, 'fill="#fff" font-weight="800"') + Decor.texte(62, 152, BUTS[etat.type], 38, 'fill="#c9c9e2"');
-      s += Decor.rect(1240, 32, 310, 124, 24, 'fill="#0a0a16" stroke="' + (t ? "#ff4a55" : "#ffc23d") + '" stroke-width="5"') + '<text id="chrono" x="1395" y="126" font-size="94" text-anchor="middle" font-weight="800" fill="' + (t ? "#ff6a73" : "#ffc23d") + '"></text>';
+      n = etat.etapes.length; s = Decor.fond(etat, t) + Decor.texte(60, 96, info[0], 70, 'fill="#fff" font-weight="800"') + Decor.texte(62, 152, info[1], 38, 'fill="#c9c9e2"');
+      s += Decor.rect(1240, 32, 310, 124, 24, 'fill="#0a0a16" stroke="' + (t ? "#ff4a55" : u.accent) + '" stroke-width="5"') + '<text id="chrono" x="1395" y="126" font-size="94" text-anchor="middle" font-weight="800" fill="' + (t ? "#ff6a73" : u.accent) + '"></text>';
       s += dansCadre(Decor.scene(etat, {}), 200, 180, 1200, 555, etat.type === "coffre");
       if (etat.aide && etat.aide.length) s += Decor.rect(150, 742, 1300, 74, 20, 'fill="#4a3207"') + bloc(800, etat.aide[etat.aide.length - 1].length > 78 ? 773 : 789, etat.aide[etat.aide.length - 1], etat.aide[etat.aide.length - 1].length > 78 ? 27 : 32, 96, MIL);
-      else if (etat.main) s += Decor.texte(800, 790, pseudo(etat.main) + " " + Decor.MAINS[etat.type], 44, 'text-anchor="middle" fill="#ffd97a" font-weight="600"');
-      for (i = 0; i < n; i++) { x = 800 + (i - (n - 1) / 2) * 92; if (i) s += Decor.rect(x - 70, 851, 48, 8, 4, 'fill="' + (i <= etat.etape ? "#ffc23d" : "#3a3b60") + '"'); s += Decor.rond(x, 855, i === etat.etape ? 26 : 19, 'fill="' + (i < etat.etape ? "url(#d-vert)" : i === etat.etape ? "url(#d-or)" : "#3a3b60") + '"') + Decor.texte(x, i === etat.etape ? 866 : 864, i + 1, i === etat.etape ? 32 : 25, 'text-anchor="middle" font-weight="700" fill="' + (i === etat.etape ? "#3b1d00" : "#fff") + '"'); }
+      else if (etat.main) s += Decor.texte(800, 790, pseudo(etat.main) + " " + info[2], 44, 'text-anchor="middle" fill="#ffd97a" font-weight="600"');
+      for (i = 0; i < n; i++) { x = 800 + (i - (n - 1) / 2) * 92; if (i) s += Decor.rect(x - 70, 851, 48, 8, 4, 'fill="' + (i <= etat.etape ? u.accent : "#3a3b60") + '"'); s += Decor.rond(x, 855, i === etat.etape ? 26 : 19, 'fill="' + (i < etat.etape ? "url(#d-vert)" : i === etat.etape ? "url(#d-or)" : "#3a3b60") + '"') + Decor.texte(x, i === etat.etape ? 866 : 864, i + 1, i === etat.etape ? 32 : 25, 'text-anchor="middle" font-weight="700" fill="' + (i === etat.etape ? "#3b1d00" : "#fff") + '"'); }
     }
     if (cle !== cache) { cache = cle; $("ecran").innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + L + " " + H + '">' + Decor.defs() + s + "</svg>"; }
     if ($("chrono")) $("chrono").textContent = Decor.minutes(r);

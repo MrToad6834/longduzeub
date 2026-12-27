@@ -3,9 +3,6 @@
 // Decor.scene(etat, options) -> { l, h, svg } ; options.mobile = version pour petit écran, options.lasers = lasers à montrer.
 var Decor = (function () {
   "use strict";
-  // Textes communs aux téléphones et à la TV
-  var NOMS = { ronde: "La ronde des gardes", digicode: "Le digicode", badge: "Le bon badge", terminal: "L'ordinateur du directeur", fils: "La boîte d'alarme", courant: "Le générateur", lasers: "Le couloir des lasers", cles: "Les clés jumelles", coffre: "Le coffre-fort" };
-  var MAINS = { ronde: "a la montre", digicode: "est devant le clavier", badge: "a les doigts sur les badges", terminal: "est au clavier", fils: "tient la pince", coffre: "a la main sur la molette" };
   var TEINTES = { rouge: ["#ffa29a", "#f0353f", "#8c0f35"], bleu: ["#a5dcff", "#2f8cf5", "#123f9e"], vert: ["#c9ff8a", "#3fcb57", "#0b7a52"], jaune: ["#fff3a0", "#ffc526", "#b96a08"], violet: ["#e3baff", "#9a4df0", "#4b1a9c"], blanc: ["#ffffff", "#dcdcf0", "#8582ae"], or: ["#fff2ab", "#f7b52c", "#96540b"], argent: ["#ffffff", "#b9bfdc", "#5e6390"], acier: ["#7f88b8", "#454b76", "#222442"], eteint: ["#50527c", "#36375a", "#212138"] };
   function defs() {
     var s = "<defs>", k;
@@ -51,6 +48,30 @@ var Decor = (function () {
   ];
   function glyphe(n, couleur) { return trait(GLYPHES[n] || "", 'stroke="' + couleur + '" stroke-width="9"'); }
 
+  // Runes anciennes, codons d'ADN, couples d'ampoules et cases du tableau périodique : d'autres façons de cacher une lettre.
+  var RUNES = ["M-16 36V-36M-16-12L22-32M-16 10L22-10", "M-22 36V-36L22-8V36", "M-14 36V-36M-14-18L18 0-14 18", "M-16 36V-36L20-16M-16-8L20 12", "M-20 36V-36L18-18-20 2 20 36", "M16-32L-18 0 16 32", "M-26-34L26 34M26-34L-26 34", "M-14 36V-36L18-18-14 0", "M-22 36V-36M22 36V-36M-22-10L22 12", "M0 36V-36M-20-12L20 12", "M0 36V-36", "M-4-34L-24-12-4 10M4-10L24 12 4 34", "M20-18L0-36V36L-20 18", "M-20 36V-36L2-16 22-36M-20 36L2 16 22 36", "M0 36V-36M0 0L-24-30M0 0L24-30", "M18-36L-16-12 16 10-18 36", "M0 36V-36M-22-14L0-36 22-14", "M-18 36V-36L16-18-18 0 16 18-18 36", "M-24 36V-32L0-8 24-32V36", "M-26 32V-32L26 32V-32Z"];
+  var CODONS = ["GAT", "CAT", "TAG", "ACT", "GCA", "TTC", "AAG", "CGT", "ATA", "GGC", "TCA", "CCT", "AGA", "TGT", "GTC", "CAA", "ACG", "TAT", "GGA", "CTC"], BASES = { A: "#2fae4a", T: "#e0353f", G: "#d99a10", C: "#2f7fe8" }, LAMPES = ["rouge", "bleu", "vert", "jaune", "violet"];
+  function secret(style, n) {
+    var s = "", i, c;
+    if (style === "runes") return trait(RUNES[n] || "", 'stroke="#ffe3a3" stroke-width="9"');
+    if (style === "adn") { for (i = 0; i < 3; i++) { c = CODONS[n].charAt(i); s += rect(-48 + i * 33, -28, 30, 56, 7, 'fill="' + BASES[c] + '"') + texte(-33 + i * 33, 12, c, 34, MIL + 'font-weight="800" fill="#fff"'); } return s; }
+    if (style === "ampoules") { for (i = 0; i < 2; i++) { c = LAMPES[i ? n % 5 : Math.floor(n / 5)]; s += trait("M" + (i ? 24 : -24) + "-44V-20", 'stroke="#0c0d1f" stroke-width="7"') + '<path d="M' + (i ? 24 : -24) + '-26C' + (i ? 46 : -2) + "-14 " + (i ? 44 : -4) + " 14 " + (i ? 24 : -24) + " 34 " + (i ? 4 : -44) + " 14 " + (i ? 2 : -46) + "-14 " + (i ? 24 : -24) + '-26Z" fill="url(#d-' + c + ')"/>'; } return s; }
+    if (style === "elements") return rect(-42, -42, 84, 84, 12, 'fill="#e8f0b0"') + texte(0, 16, n, 46, MIL + 'font-weight="800" fill="#26330c"');
+    return glyphe(n, "#a4ffd2");
+  }
+  function image(nom, x, y, t, plus) { return '<image href="images/' + nom + '.png" xlink:href="images/' + nom + '.png" x="' + (x - t / 2) + '" y="' + (y - t / 2) + '" width="' + t + '" height="' + t + '" ' + (plus || "") + "/>"; }
+  function univers(e) { return UNIVERS[e && e.univers] || UNIVERS.classique; }
+  function lignes(t, max) { var m = String(t).split(" "), l = [], c = "", i; for (i = 0; i < m.length; i++) { if (c && (c + " " + m[i]).length > max) { l.push(c); c = m[i]; } else c += (c ? " " : "") + m[i]; } if (c) l.push(c); return l; }
+  // Fiole, œuf ou cristal, dans une case de 100 de large ; pied en y = 0.
+  function objet(o, forme) {
+    var h = o.g ? 1.25 : .85, f = 'fill="url(#d-' + o.c + ')"', s;
+    if (forme === "oeuf") s = '<path d="M0-130C30-130 46-78 46-46A46 46 0 0 1-46-46C-46-78-30-130 0-130Z" ' + f + '/><path d="M-20-100C-28-88-32-74-33-62" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round"/>' + rond(18, -84, 6, 'fill="#000" fill-opacity=".25"') + rond(-6, -58, 8, 'fill="#000" fill-opacity=".25"');
+    else if (forme === "cristal") s = '<path d="M0-140L32-104 26-10 0 0-26-10-32-104Z" ' + f + '/><path d="M0-140L8-98 0 0-26-10-32-104Z" fill="#fff" fill-opacity=".22"/><path d="M0-140L32-104 8-98Z" fill="#fff" fill-opacity=".45"/>';
+    else s = rect(-13, -140, 26, 22, 6, 'fill="#9b6a3c"') + '<path d="M-12-122H12V-84L42-26C48-10 40 0 26 0H-26C-40 0-48-10-42-26L-12-84Z" fill="#dfe6ff" fill-opacity=".45"/><path d="M-20-62H20L38-27C43-13 36-5 24-5H-24C-36-5-43-13-38-27Z" ' + f + '/><path d="M-6-112V-82L-24-48" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="6" stroke-linecap="round"/>';
+    if (o.r) s += rect(-22, -46, 44, 24, 5, 'fill="#fff"') + rect(-14, -36, 28, 4, 2, 'fill="#7b7ea5"');
+    return '<g transform="scale(' + h + ')">' + s + "</g>";
+  }
+
   function initiale(p) { var c = String(p || "?"); return (c.length > 1 && c.charCodeAt(0) >= 0xd800 && c.charCodeAt(0) <= 0xdbff ? c.slice(0, 2) : c.charAt(0)).toUpperCase(); }
   function heure(i) { var m = i * 5; return "2\u00a0h\u00a0" + (m < 10 ? "0" : "") + m; }
 
@@ -70,14 +91,25 @@ var Decor = (function () {
   }
 
   /* ---------- Les scènes ---------- */
+  function fils(c) {
+      var n = c.couleurs.length, pas = 940 / n, s = rect(5, 5, 990, 550, 40, 'fill="url(#d-acier)"') + rect(24, 24, 952, 512, 28, 'fill="#12132a"'), i, x, coupe, t;
+      for (i = 0; i < n; i++) {
+        x = 30 + pas * (i + .5); coupe = c.coupes.indexOf(i) >= 0; t = c.couleurs[i];
+        if (coupe) s += '<g stroke="url(#v-' + t + ')" stroke-width="1"><path d="M' + (x - 17) + " 150H" + (x + 17) + "V262L" + (x + 4) + " 246 " + (x - 6) + " 266 " + (x - 17) + ' 250Z" fill="url(#v-' + t + ')"/><path d="M' + (x - 17) + " 440H" + (x + 17) + "V346L" + (x + 5) + " 360 " + (x - 7) + " 340 " + (x - 17) + ' 356Z" fill="url(#v-' + t + ')"/></g>';
+        else s += rect(x - 17, 145, 34, 300, 0, 'fill="url(#v-' + t + ')"');
+        s += rond(x, 95, 62, 'fill="url(#d-acier)"') + rond(x, 95, 52, 'fill="#0c0d1f"') + place(x, 95, .72, signe(c.signes[i], 'fill="' + (coupe ? "#4a4c74" : "#ffe08a") + '"'));
+        s += rect(x - 30, 432, 60, 26, 8, 'fill="url(#d-argent)"') + texte(x, 508, t, 40, MIL + 'font-weight="600" fill="' + (coupe ? "#777aa8" : "#fff") + '"');
+      }
+      return { l: 1000, h: 560, svg: s };
+    }
   var SCENES = {
-    ronde: function (c) {
-      var s = "", i, x, y, a;
+    ronde: function (c, o, e) {
+      var s = "", i, x, y, a, im = univers(e).ronde.image;
       for (i = 0; i < 12; i++) {
         x = 10 + (i % 4) * 248; y = 10 + Math.floor(i / 4) * 184; a = c.cameras.indexOf(i) >= 0;
         s += rect(x, y, 236, 172, 22, 'fill="url(#d-mur)"') + rect(x + 10, y + 10, 216, 152, 14, a ? 'fill="#4d1024" stroke="#ff4a55" stroke-width="5"' : 'fill="#10112a"');
         s += texte(x + 118, y + 138, heure(i), 56, C + 'font-weight="700"' + (a ? ' fill-opacity=".6"' : ""));
-        s += place(x + 118, y + 50, .8, '<g fill="' + (a ? "#ff6a73" : "#55588a") + '">' + rect(-44, -24, 62, 44, 9) + '<path d="M22-6L46-22V18L22 2Z"/></g>' + (a ? rond(-26, -6, 8, 'fill="#fff" class="clignote"') : trait("M-50 30L50-34", 'stroke="#8d90bf" stroke-width="8"')));
+        if (im && a) s += image(im, x + 118, y + 52, 84); else if (!im) s += place(x + 118, y + 50, .8, '<g fill="' + (a ? "#ff6a73" : "#55588a") + '">' + rect(-44, -24, 62, 44, 9) + '<path d="M22-6L46-22V18L22 2Z"/></g>' + (a ? rond(-26, -6, 8, 'fill="#fff" class="clignote"') : trait("M-50 30L50-34", 'stroke="#8d90bf" stroke-width="8"'))); else s += trait("M" + (x + 98) + " " + (y + 54) + "L" + (x + 112) + " " + (y + 68) + " " + (x + 140) + " " + (y + 36), 'stroke="#55588a" stroke-width="9"');
       }
       return { l: 1000, h: 560, svg: s };
     },
@@ -103,28 +135,55 @@ var Decor = (function () {
       return { l: 1000, h: h * Math.ceil(c.gens.length / col), svg: s };
     },
     terminal: function (c, o) {
-      var n = c.signes.length, lig = o.mobile && n > 4 ? 2 : 1, par = Math.ceil(n / lig), pas = Math.min(o.mobile ? 200 : 112, 880 / par), e = pas / 100, h = lig * 100 * e + 190, i, s;
+      var st = c.style || "glyphes", n = c.signes.length, lig = o.mobile && n > 4 ? 2 : 1, par = Math.ceil(n / lig), pas = Math.min(o.mobile ? 200 : 112, 880 / par), e = pas / 100, h = lig * 100 * e + 190, i, s;
       s = rect(10, 10, 980, h, 40, 'fill="url(#d-acier)"') + rect(34, 34, 932, h - 48, 26, 'fill="url(#d-ecran)" stroke="#0a0b18" stroke-width="6"');
-      s += texte(70, 92, "MOT DE PASSE", 40, 'fill="#4fffa8" font-weight="600" letter-spacing="4"') + rect(416, 62, 22, 34, 2, 'fill="#4fffa8" class="clignote"');
-      for (i = 0; i < n; i++) s += place(500 + ((i % par) - (Math.min(par, n - Math.floor(i / par) * par) - 1) / 2) * pas, 118 + 50 * e + Math.floor(i / par) * 100 * e, e * .92, glyphe(c.signes[i], "#a4ffd2"));
+      s += texte(70, 92, { runes: "RUNES", adn: "SEQUENCE", ampoules: "SUR LE MUR", elements: "FORMULE" }[st] || "MOT DE PASSE", 40, 'fill="#4fffa8" font-weight="600" letter-spacing="4"') + rect(500, 62, 22, 34, 2, 'fill="#4fffa8" class="clignote"');
+      for (i = 0; i < n; i++) s += place(500 + ((i % par) - (Math.min(par, n - Math.floor(i / par) * par) - 1) / 2) * pas, 118 + 50 * e + Math.floor(i / par) * 100 * e, e * .92, secret(st, c.signes[i]));
       return { l: 1000, h: h + 20, svg: s };
     },
-    fils: function (c) {
-      var n = c.couleurs.length, pas = 940 / n, s = rect(5, 5, 990, 550, 40, 'fill="url(#d-acier)"') + rect(24, 24, 952, 512, 28, 'fill="#12132a"'), i, x, coupe, t;
+    ordre: function (c, o, e) {
+      var u = univers(e); if (!u.ordre) return fils(c);
+      var n = c.couleurs.length, pas = 980 / n, s = "", i, x, ob, fait, r = Math.min(pas * .46, 88);
       for (i = 0; i < n; i++) {
-        x = 30 + pas * (i + .5); coupe = c.coupes.indexOf(i) >= 0; t = c.couleurs[i];
-        if (coupe) s += '<g stroke="url(#v-' + t + ')" stroke-width="1"><path d="M' + (x - 17) + " 150H" + (x + 17) + "V262L" + (x + 4) + " 246 " + (x - 6) + " 266 " + (x - 17) + ' 250Z" fill="url(#v-' + t + ')"/><path d="M' + (x - 17) + " 440H" + (x + 17) + "V346L" + (x + 5) + " 360 " + (x - 7) + " 340 " + (x - 17) + ' 356Z" fill="url(#v-' + t + ')"/></g>';
-        else s += rect(x - 17, 145, 34, 300, 0, 'fill="url(#v-' + t + ')"');
-        s += rond(x, 95, 62, 'fill="url(#d-acier)"') + rond(x, 95, 52, 'fill="#0c0d1f"') + place(x, 95, .72, signe(c.signes[i], 'fill="' + (coupe ? "#4a4c74" : "#ffe08a") + '"'));
-        s += rect(x - 30, 432, 60, 26, 8, 'fill="url(#d-argent)"') + texte(x, 508, t, 40, MIL + 'font-weight="600" fill="' + (coupe ? "#777aa8" : "#fff") + '"');
+        x = 10 + pas * (i + .5); ob = u.ordre.objets[c.couleurs[i]]; fait = c.coupes.indexOf(i);
+        s += '<ellipse cx="' + x + '" cy="262" rx="' + r * .95 + '" ry="24" fill="#000" fill-opacity=".4"/>' + rond(x, 160, r, 'fill="' + (fait < 0 ? "url(#d-acier)" : "#1d1e38") + '"') + image(ob[1], x, 160, r * 1.5, fait < 0 ? "" : 'opacity=".2"');
+        if (fait >= 0) s += rond(x, 160, 40, 'fill="url(#d-vert)"') + texte(x, 178, fait + 1, 50, C + 'font-weight="800"');
+        var l = lignes(ob[0].replace(/^(la |le |les |l')/, ""), 11); for (var k = 0; k < l.length; k++) s += texte(x, 336 + k * 42, l[k], 36, MIL + 'font-weight="600" fill="' + (fait < 0 ? "#fff" : "#8d90bf") + '"');
       }
-      return { l: 1000, h: 560, svg: s };
+      return { l: 1000, h: 440, svg: s };
     },
-    courant: function (c) {
+    quiz: function (c, o, e) {
+      var u = univers(e), l = lignes(c.question, 26), s = rect(5, 5, 990, 510, 44, 'fill="url(#d-acier)"') + rect(20, 20, 960, 480, 32, 'fill="#12132a"') + image(u.image, 500, 110, 150), i, y = 262 + (3 - l.length) * 34;
+      for (i = 0; i < l.length; i++) s += texte(500, y + i * 72, l[i], 62, C + 'font-weight="700"');
+      for (i = 0; i < 3; i++) s += rond(440 + i * 60, 470, 16, 'fill="' + (i < c.i ? "url(#d-vert)" : i === c.i ? "url(#d-or)" : "#3a3b60") + '"');
+      return { l: 1000, h: 520, svg: s };
+    },
+    rangee: function (c) {
+      var s = rect(0, 250, 1000, 34, 12, 'fill="url(#d-acier)"') + rect(0, 276, 1000, 14, 7, 'fill="#0d0e20"'), i, x;
+      for (i = 0; i < c.l.length; i++) { x = 62.5 + i * 125; s += place(x, 252, 1.22, objet(c.l[i], c.forme)) + rond(x, 342, 38, 'fill="url(#d-acier)"') + texte(x, 360, i + 1, 50, C + 'font-weight="800"'); }
+      return { l: 1000, h: 390, svg: s };
+    },
+    places: function (c, o, e) {
+      var u = univers(e), n = c.lieux.length, pas = 1000 / n, s = "", i, k, x, l, li;
+      for (i = 0; i < n; i++) {
+        x = pas * i; li = u.places.lieux[c.lieux[i]]; s += rect(x + 6, 6, pas - 12, 390, 26, 'fill="url(#d-acier)"') + rect(x + 16, 16, pas - 32, 370, 18, 'fill="#14152f"') + image(li[1], x + pas / 2, 110, Math.min(pas - 50, 150)) + rond(x + pas / 2, 226, 34, 'fill="url(#d-or)"') + texte(x + pas / 2, 243, i + 1, 48, MIL + 'font-weight="800" fill="#3b1d00"');
+        l = lignes(li[0].replace(/^(la |le |les |l')/, ""), 11); for (k = 0; k < l.length; k++) s += texte(x + pas / 2, 300 + k * 38, l[k], 33, C);
+      }
+      return { l: 1000, h: 402, svg: s };
+    },
+    pas: function (c, o, e) {
+      var n = c.but, pas = 960 / n, t = Math.min(pas * 1.05, 120), s = '<path d="M0 260C200 200 340 300 520 250S840 190 1000 250V400H0Z" fill="#c9782f" fill-opacity=".55"/><path d="M0 310C240 260 420 350 640 300S900 270 1000 310V400H0Z" fill="#8a4a1e"/>', i;
+      for (i = 0; i < n; i++) s += rond(20 + pas * (i + .5), 200 + (i % 2) * 70, t * .5, 'fill="' + (i < c.faits ? "url(#d-or)" : "#000") + '"' + (i < c.faits ? "" : ' fill-opacity=".3"')) + image("footprints", 20 + pas * (i + .5), 200 + (i % 2) * 70, t * .7, i < c.faits ? "" : 'opacity=".35"');
+      s += image("worm", 880, 80, 150) + texte(40, 70, c.faits + " pas sur " + n, 56, 'fill="#fff" font-weight="800"') + (c.ecarts.length ? texte(40, 126, "Dernière attente : " + String(c.ecarts[c.ecarts.length - 1]).replace(".", ",") + " s", 42, 'fill="#ffe0b8"') : "");
+      return { l: 1000, h: 400, svg: s };
+    },
+    courant: function (c, o, e) {
+      var im = (univers(e).courant || {}).image;
       var n = c.lampes.length, pas = 960 / n, s = rect(5, 330, 990, 120, 30, 'fill="url(#d-acier)"') + rect(5, 420, 990, 30, 15, 'fill="#1a1b35"'), i, x, a;
       for (i = 0; i < n; i++) {
         x = 20 + pas * (i + .5); a = c.lampes[i];
         if (a) s += rond(x, 160, 150, 'fill="url(#d-halo)"');
+        if (im) { s += image(im, x, 190, Math.min(pas, 190), a ? "" : 'opacity=".22"') + texte(x, 400, a ? "allumé" : "éteint", 34, MIL + 'fill="' + (a ? "#ffe08a" : "#a9acd6") + '"'); continue; }
         s += rect(x - 34, 235, 68, 110, 10, 'fill="url(#v-argent)"') + '<path d="M' + (x - 34) + " 262H" + (x + 34) + "M" + (x - 34) + " 288H" + (x + 34) + "M" + (x - 34) + " 314H" + (x + 34) + '" stroke="#4d5280" stroke-width="7"/>';
         s += rond(x, 160, 74, 'fill="url(#d-' + (a ? "jaune" : "eteint") + ')"') + '<ellipse cx="' + (x - 26) + '" cy="126" rx="18" ry="12" fill="#fff" fill-opacity="' + (a ? .85 : .25) + '" transform="rotate(-35 ' + (x - 26) + ' 126)"/>' + trait("M" + (x - 16) + " 232L" + (x - 20) + " 180 " + x + " 196 " + (x + 20) + " 180 " + (x + 16) + " 232", 'stroke="' + (a ? "#fff" : "#6c6f9e") + '" stroke-width="6"');
         s += texte(x, 400, a ? "allumée" : "éteinte", 32, MIL + 'fill="' + (a ? "#ffe08a" : "#a9acd6") + '"');
@@ -132,32 +191,35 @@ var Decor = (function () {
       if (c.dernier) s += texte(500, 510, "Dernier interrupteur touché : " + c.dernier, 40, C);
       return { l: 1000, h: 530, svg: s };
     },
-    lasers: function (c, o) {
+    lasers: function (c, o, e) {
+      var th = univers(e).lasers;
       var p = 128, gx = 70, gy = 60, s = rect(0, 0, 1000, 715, 30, 'fill="url(#d-mur)"'), x, y, i, m = o.lasers || [], L = "ABCDEFG";
       for (y = 0; y < c.ligs; y++) { s += texte(36, gy + p * y + 82, y + 1, 46, C + 'font-weight="700"'); for (x = 0; x < c.cols; x++) s += rect(gx + p * x + 4, gy + p * y + 4, p - 8, p - 8, 14, 'fill="' + ((x + y) % 2 ? "#14152f" : "#1a1c3b") + '"'); }
       for (x = 0; x < c.cols; x++) s += texte(gx + p * x + p / 2, 46, L.charAt(x), 46, C + 'font-weight="700"');
       function coin(q) { return [gx + p * q[0], gy + p * q[1]]; }
       var a = coin(c.depart), b = coin(c.sortie);
       s += rect(a[0] + 8, a[1] + 8, p - 16, p - 16, 12, 'fill="none" stroke="#7fb8ff" stroke-width="7" stroke-dasharray="16 12"');
-      s += rect(b[0] + 4, b[1] + 4, p - 8, p - 8, 14, 'fill="url(#d-vert)"') + '<path d="M' + (b[0] + 36) + " " + (b[1] + 108) + "V" + (b[1] + 26) + "H" + (b[0] + 92) + "V" + (b[1] + 108) + 'Z" fill="#083a28"/>' + rond(b[0] + 80, b[1] + 70, 6, 'fill="#fff"');
-      function laser(q, vu) { var z = coin(q); return '<g' + (vu ? ' opacity=".75"' : "") + ">" + rect(z[0] + 4, z[1] + 4, p - 8, p - 8, 14, 'fill="#5a0f26"') + trait("M" + (z[0] + 20) + " " + (z[1] + 20) + "L" + (z[0] + p - 20) + " " + (z[1] + p - 20) + "M" + (z[0] + p - 20) + " " + (z[1] + 20) + "L" + (z[0] + 20) + " " + (z[1] + p - 20), 'stroke="#ff3b4b" stroke-width="16"') + trait("M" + (z[0] + 20) + " " + (z[1] + 20) + "L" + (z[0] + p - 20) + " " + (z[1] + p - 20) + "M" + (z[0] + p - 20) + " " + (z[1] + 20) + "L" + (z[0] + 20) + " " + (z[1] + p - 20), 'stroke="#ffd0d3" stroke-width="5"') + "</g>"; }
+      s += rect(b[0] + 4, b[1] + 4, p - 8, p - 8, 14, 'fill="url(#d-vert)"') + (th.sortie ? image(th.sortie, b[0] + p / 2, b[1] + p / 2, 96) : '<path d="M' + (b[0] + 36) + " " + (b[1] + 108) + "V" + (b[1] + 26) + "H" + (b[0] + 92) + "V" + (b[1] + 108) + 'Z" fill="#083a28"/>' + rond(b[0] + 80, b[1] + 70, 6, 'fill="#fff"'));
+      function laser(q, vu) { var z = coin(q); if (th.danger[2]) return rect(z[0] + 4, z[1] + 4, p - 8, p - 8, 14, 'fill="#7a1530"' + (vu ? ' opacity=".6"' : "")) + image(th.danger[2], z[0] + p / 2, z[1] + p / 2, 92, vu ? 'opacity=".7"' : ""); return '<g' + (vu ? ' opacity=".75"' : "") + ">" + rect(z[0] + 4, z[1] + 4, p - 8, p - 8, 14, 'fill="#5a0f26"') + trait("M" + (z[0] + 20) + " " + (z[1] + 20) + "L" + (z[0] + p - 20) + " " + (z[1] + p - 20) + "M" + (z[0] + p - 20) + " " + (z[1] + 20) + "L" + (z[0] + 20) + " " + (z[1] + p - 20), 'stroke="#ff3b4b" stroke-width="16"') + trait("M" + (z[0] + 20) + " " + (z[1] + 20) + "L" + (z[0] + p - 20) + " " + (z[1] + p - 20) + "M" + (z[0] + p - 20) + " " + (z[1] + 20) + "L" + (z[0] + 20) + " " + (z[1] + p - 20), 'stroke="#ffd0d3" stroke-width="5"') + "</g>"; }
       for (i = 0; i < c.vus.length; i++) s += laser(c.vus[i], true);
       for (i = 0; i < m.length; i++) s += laser(m[i]);
-      if (!o.sansPion) { var q = coin(c.pion); s += place(q[0] + p / 2, q[1] + p / 2, 1, '<ellipse cx="0" cy="44" rx="38" ry="11" fill="#000" fill-opacity=".45"/><path d="M-34 44C-30 14-16 6-12-6H12C16 6 30 14 34 44Z" fill="url(#d-jaune)"/>' + rond(0, -22, 25, 'fill="url(#d-jaune)"') + '<path d="M-25-28H25V-15H-25Z" fill="#1b1b30"/>' + rond(-9, -21, 4.5, 'fill="#fff"') + rond(9, -21, 4.5, 'fill="#fff"')); }
+      if (!o.sansPion) { var q = coin(c.pion); s += th.pion ? rond(q[0] + p / 2, q[1] + p / 2, 60, 'fill="url(#d-jaune)"') + image(th.pion, q[0] + p / 2, q[1] + p / 2, 90) : place(q[0] + p / 2, q[1] + p / 2, 1, '<ellipse cx="0" cy="44" rx="38" ry="11" fill="#000" fill-opacity=".45"/><path d="M-34 44C-30 14-16 6-12-6H12C16 6 30 14 34 44Z" fill="url(#d-jaune)"/>' + rond(0, -22, 25, 'fill="url(#d-jaune)"') + '<path d="M-25-28H25V-15H-25Z" fill="#1b1b30"/>' + rond(-9, -21, 4.5, 'fill="#fff"') + rond(9, -21, 4.5, 'fill="#fff"')); }
       return { l: 1000, h: 715, svg: s };
     },
     cles: function (c, o, e) {
-      var g = e.gens.filter(function (j) { return !j.parti; }), n = g.length, par = Math.min(n, 5), lig = Math.ceil(n / par), pas = 1000 / Math.max(par, 3), s = "", i, x, y, a, dans, t = ["bleu", "rouge", "vert", "jaune", "violet"];
+      var im = univers(e).cles.image, g = e.gens.filter(function (j) { return !j.parti; }), n = g.length, par = Math.min(n, 5), lig = Math.ceil(n / par), pas = 1000 / Math.max(par, 3), s = "", i, x, y, a, dans, t = ["bleu", "rouge", "vert", "jaune", "violet"];
       for (i = 0; i < n; i++) {
         dans = Math.min(par, n - Math.floor(i / par) * par); x = 500 + (i % par - (dans - 1) / 2) * pas; y = 130 + Math.floor(i / par) * 260; a = c.tours[g[i].id];
         if (a) s += rond(x, y, 130, 'fill="url(#d-halo)"');
+        if (im) { s += rond(x, y, 92, 'fill="url(#d-' + (a ? "jaune" : "acier") + ')"') + image(im, x, y, 130, a ? "" : 'opacity=".45"') + texte(x, y + 142, String(g[i].pseudo).slice(0, 10), 40, C + 'font-weight="600"'); continue; }
         s += rond(x, y, 92, 'fill="url(#d-acier)"') + rond(x, y, 78, 'fill="#10112a"') + '<g transform="translate(' + x + " " + y + ") rotate(" + (a ? 90 : 0) + ')">' + rond(0, -30, 30, 'fill="url(#d-' + t[i % 5] + ')"') + rond(0, -30, 11, 'fill="#10112a"') + '<path d="M-8-4H8V26H20V38H8V46H26V60H-8Z" fill="' + TEINTES[t[i % 5]][1] + '"/></g>';
         s += texte(x, y + 142, String(g[i].pseudo).slice(0, 10), 40, C + 'font-weight="600"');
       }
       if (c.ecart != null) s += texte(500, 130 + lig * 260, "Raté, " + String(c.ecart).replace(".", ",") + " s d'écart. Recommencez !", 42, MIL + 'fill="#ff9a9f" font-weight="600"');
       return { l: 1000, h: 60 + lig * 260 + (c.ecart != null ? 100 : 0), svg: s };
     },
-    coffre: function (c) {
+    coffre: function (c, o, e) {
+      var u = univers(e);
       var s = "", i, x, m, a, r;
       s += rond(500, 640, 372, 'fill="#0d0e20"') + rond(500, 640, 360, 'fill="url(#d-acier)"') + rond(500, 640, 312, 'fill="url(#d-mur)" stroke="#15162e" stroke-width="8"');
       for (i = 0; i < 9; i++) { a = Math.PI * (1.12 + i * .095); s += rond(Math.round(500 + 336 * Math.cos(a)), Math.round(640 + 336 * Math.sin(a)), 13, 'fill="url(#d-argent)"'); }
@@ -165,14 +227,19 @@ var Decor = (function () {
       s += rond(500, 640, 165, 'fill="url(#d-or)"') + rond(500, 640, 120, 'fill="url(#d-acier)"') + '<path d="M486 486H514L500 520Z" fill="#7a3d00"/>';
       for (i = 0; i < 4; i++) {
         m = c.meds[i]; x = 125 + i * 250; if (m.rouge) s += rond(x, 122, 118, 'fill="#ff3b4b"');
-        s += rond(x, 122, m.rouge ? 98 : 108, 'fill="#0d0e20"') + rond(x, 122, 96, 'fill="url(#d-' + (m.or ? "or" : "argent") + ')"') + rond(x, 122, 80, 'fill="none" stroke="' + (m.or ? "#96540b" : "#5e6390") + '" stroke-width="5"') + place(x, 122, 1.12, signe(m.s, 'fill="' + (m.or ? "#5c2e00" : "#272a50") + '"'));
+        s += rond(x, 122, m.rouge ? 98 : 108, 'fill="#0d0e20"') + rond(x, 122, 96, 'fill="url(#d-' + (m.or ? "or" : "argent") + ')"') + rond(x, 122, 80, 'fill="none" stroke="' + (m.or ? "#96540b" : "#5e6390") + '" stroke-width="5"') + (u.signes ? image(u.signes[m.s][1], x, 122, 122) : place(x, 122, 1.12, signe(m.s, 'fill="' + (m.or ? "#5c2e00" : "#272a50") + '"')));
       }
       return { l: 1000, h: 560, svg: s };
     }
   };
   // Début et fin : la porte du coffre, fermée ou ouverte.
-  function porte(ouverte, perdu) {
-    var s = "", i, a;
+  function porte(ouverte, perdu, e) {
+    var s = "", i, a, u = univers(e);
+    if (u.images) {
+      if (perdu) return { l: 1000, h: 560, svg: '<g class="gyro">' + rond(330, 280, 270, 'fill="url(#d-alerte)"') + '</g><g class="gyro autre">' + rond(670, 280, 270, 'fill="url(#d-alerte)"') + "</g>" + image(u.images.perdu, 500, 280, 420) };
+      if (ouverte) return { l: 1000, h: 560, svg: rond(500, 280, 330, 'fill="url(#d-halo)"') + image("sparkles", 240, 130, 130) + image("sparkles", 780, 400, 160) + image(u.images.gagne, 500, 280, 400) };
+      return { l: 1000, h: 560, svg: rond(500, 280, 320, 'fill="url(#d-halo)" opacity=".7"') + image(u.decor[0], 210, 390, 190) + image(u.decor[1], 790, 390, 190) + image(u.image, 500, 270, 420) };
+    }
     if (perdu) s += '<g class="gyro">' + rond(250, 250, 260, 'fill="url(#d-alerte)"') + "</g>" + '<g class="gyro autre">' + rond(750, 250, 260, 'fill="url(#d-police)"') + "</g>";
     if (ouverte) {
       s += rond(500, 280, 330, 'fill="url(#d-halo)"') + rond(500, 280, 235, 'fill="url(#d-acier)"') + rond(500, 280, 196, 'fill="#1a1024"') + rond(500, 280, 190, 'fill="url(#d-halo)"');
@@ -188,10 +255,27 @@ var Decor = (function () {
     s += "</g>" + rond(500, 280, 84, 'fill="url(#d-or)"') + rond(500, 280, 44, 'fill="url(#d-acier)"');
     return { l: 1000, h: 560, svg: s };
   }
-  function scene(e, o) { o = o || {}; if (!e || e.phase === "plan" || !e.phase) return porte(false); if (e.phase === "fin") return porte(e.gagne, !e.gagne); return SCENES[e.type](e.commun, o, e); }
-  function dessiner(s, classe) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + s.l + " " + s.h + '" class="' + (classe || "") + '" aria-hidden="true">' + defs() + s.svg + "</svg>"; }
+  // Le paysage derrière l'écran TV : dégradé, silhouette au sol et deux objets de l'univers.
+  var SOLS = {
+    ville: "M0 900V700H90V620H200V760H260V560H380V720H470V660H560V780H1010V690H1090V600H1200V740H1270V540H1380V680H1470V610H1600V900Z",
+    montagnes: "M0 900V700L170 480 300 640 420 540 620 780H980L1180 560 1290 660 1450 440 1600 650V900Z",
+    dunes: "M0 900V640C200 540 340 660 560 740S1000 760 1160 640 1440 540 1600 620V900Z",
+    desert: "M0 900V700H80V560H250V700H420L500 780H1060L1120 720H1300V520H1480V720H1600V900Z",
+    jungle: "M0 900V600Q60 520 120 620 160 500 250 610 300 560 350 680 430 640 480 780H1100Q1140 660 1230 690 1270 560 1360 640 1420 500 1490 610 1550 540 1600 620V900Z",
+    sapins: "M0 900V700L40 560 80 700 130 500 190 720 240 600 290 740 340 640 400 800H1180L1240 640 1290 740 1340 580 1400 720 1460 500 1520 700 1560 580 1600 700V900Z",
+    etoiles: ""
+  };
+  function fond(e, rouge) {
+    var u = univers(e), s = '<defs><radialGradient id="mur" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="' + (rouge ? "#6a1838" : u.fond[0]) + '"/><stop offset="1" stop-color="' + u.fond[1] + '"/></radialGradient></defs>' + rect(-1600, -900, 4800, 2700, 0, 'fill="url(#mur)"'), i;
+    if (u.sol === "etoiles") for (i = 0; i < 70; i++) s += rond(i * 379 % 1600, i * 211 % 900, 1.5 + i % 3, 'fill="#fff" fill-opacity="' + (.25 + i % 4 * .15) + '"');
+    else if (u !== UNIVERS.classique) s += '<path d="' + SOLS[u.sol] + '" fill="#000" fill-opacity=".28"/>';
+    if (u !== UNIVERS.classique) s += image(u.decor[0], 108, 770, 180) + image(u.decor[1], 1492, 770, 180);
+    return s;
+  }
+  function scene(e, o) { o = o || {}; if (!e || e.phase === "plan" || !e.phase) return porte(false, false, e); if (e.phase === "fin") return porte(e.gagne, !e.gagne, e); return SCENES[e.type](e.commun, o, e); }
+  function dessiner(s, classe) { return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + s.l + " " + s.h + '" class="' + (classe || "") + '" aria-hidden="true">' + defs() + s.svg + "</svg>"; }
   function minutes(s) { s = Math.max(0, Math.ceil(s)); var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
-  function argent(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, " ") + "\u00a0€"; }
+  function argent(n, unite) { return String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0") + "\u00a0" + (unite || "€"); }
 
-  return { NOMS: NOMS, MAINS: MAINS, scene: scene, porte: porte, dessiner: dessiner, defs: defs, signe: signe, glyphe: glyphe, propre: propre, texte: texte, rect: rect, rond: rond, place: place, initiale: initiale, minutes: minutes, argent: argent };
+  return { scene: scene, porte: porte, dessiner: dessiner, defs: defs, signe: signe, glyphe: glyphe, secret: secret, image: image, univers: univers, lignes: lignes, objet: objet, fond: fond, propre: propre, texte: texte, rect: rect, rond: rond, place: place, initiale: initiale, minutes: minutes, argent: argent };
 })();
