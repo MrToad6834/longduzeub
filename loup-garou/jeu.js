@@ -49,14 +49,7 @@
       el("h3", {}, "Un téléphone chacun"), el("p", {}, "Ton téléphone est ta carte. Dans la même pièce, seul le téléphone de l'hôte parle : posez-le au milieu. À distance, chaque téléphone raconte l'histoire et vous pouvez vous écrire ; un appel de groupe à côté, c'est encore mieux."),
       el("h3", {}, "Un seul téléphone"), el("p", {}, "Chacun regarde sa carte à tour de rôle, puis le téléphone reste au milieu. La nuit, le joueur appelé ouvre les yeux et touche l'écran sans bruit."),
       el("h3", {}, "Détails"), el("p", {}, "La voix du capitaine compte double. En cas d'égalité, personne n'est condamné. Si les loups ne sont pas d'accord, la victime est tirée au sort parmi les plus visées."),
-      el("p", { class: "credits" }, "Voix des narrateurs : voix de synthèse faites avec Supertonic 3 (Supertone). Dessins originaux.")));
-  }
-
-  // ---------- Choix du narrateur, avec un extrait de chaque voix
-  function choisirVoix() {
-    const zone = el("div", { class: "pile" }), dessiner = () => zone.replaceChildren(...Object.entries(Narrateur.VOIX).map(([k, v]) => el("button", { type: "button", class: "mode" + (Narrateur.voix() === k ? " fort" : ""), "aria-pressed": String(Narrateur.voix() === k), onclick: () => { Narrateur.choisir(k); Narrateur.couper(false); Narrateur.dire("intro2"); dessiner(); } }, el("b", {}, v.nom), el("span", {}, v.style))));
-    dessiner(); const f = feuille("Le narrateur", [el("p", { class: "note" }, "Touche une voix pour l'écouter et la garder."), zone]);
-    f.addEventListener("click", () => { if (!f.isConnected && !partie) Narrateur.taire(); });
+      el("p", { class: "credits" }, "Voix de la narratrice : voix de synthèse faite avec Qwen3-TTS. Dessins originaux.")));
   }
 
   // ---------- Réglages
@@ -120,7 +113,7 @@
     const grand = (t, s, f, c = "") => el("button", { type: "button", class: "mode " + c, onclick: () => { f(); } }, el("b", {}, t), el("span", {}, s));
     ecran(entete(JEU, "../"), el("div", { class: "affiche" }, el("img", { src: "logo.svg", alt: "" })),
       el("div", { class: "modes" }, grand("Un téléphone chacun", "Dans la même pièce ou à distance", enLigne, "fort"), grand("Un seul téléphone", "Posé au milieu de la table", unSeul), grand("S'entraîner", "Seul contre des robots", robots)),
-      el("div", { class: "deux" }, bouton("Les cartes", () => lesCartes()), bouton("Narrateur", choisirVoix)), bouton("Comment jouer", regles, "lien"));
+      el("div", { class: "deux" }, bouton("Les cartes", () => lesCartes()), bouton("Comment jouer", regles)));
   }
 
   async function enLigne() {
@@ -417,9 +410,8 @@
   function options(p) {
     const E = p.s.etat; if (!E?.etape) return;
     const f = feuille("La partie", []), z = f.querySelector(".panneau"), sur = (texte, sure, action) => { let ok = false; return bouton(texte, ev => { if (!ok) { ok = true; ev.currentTarget.textContent = sure; return; } f.sortir(); action(); }); };
-    const voix = bouton("", () => { Narrateur.couper(!Narrateur.coupe()); nommer(); }), nommer = () => { voix.textContent = Narrateur.coupe() ? "Remettre la voix du narrateur" : "Couper la voix du narrateur"; }; nommer();
+    const voix = bouton("", () => { Narrateur.couper(!Narrateur.coupe()); nommer(); }), nommer = () => { voix.textContent = Narrateur.coupe() ? "Remettre la voix de la narratrice" : "Couper la voix de la narratrice"; }; nommer();
     z.append(el("div", { class: "pile" }, voix, bouton("Les rôles de la partie", () => { f.sortir(); lesCartes(E.composition); }),
-      bouton("Changer de narrateur", () => { f.sortir(); choisirVoix(); }),
       p.arbitre && E.etape.nom !== "fin" && [bouton(E.pause ? "Reprendre" : "Mettre en pause", () => { f.sortir(); p.arbitre.commande("pause"); }), sur("Passer cette étape", "Confirmer : passer sans attendre", () => { Narrateur.taire(); p.arbitre.commande("passer"); }),
         !p.s.robots && bouton("Retirer un joueur", () => { f.sortir(); const g = feuille("Retirer un joueur", [el("p", { class: "note" }, "Il meurt tout de suite, sans utiliser son pouvoir."), el("div", { class: "pile" }, vivants(p.s.etat).map(id => sur(nomDe(p, id), `Confirmer : retirer ${nomDe(p, id)}`, () => { g.sortir(); p.arbitre.commande("partir", id); })))]); })],
       sur("Quitter la partie", "Confirmer : quitter", () => quitter(p))));
