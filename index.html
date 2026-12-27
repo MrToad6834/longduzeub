@@ -157,6 +157,7 @@ pion:'<path d="M40 40C41 60 26 68 20 80 14 98 86 98 80 80 74 68 59 60 60 40Z" fi
 anneau:'<g transform="rotate(-20 50 50)" fill="none"><ellipse cx="50" cy="54" rx="33" ry="27" stroke="#07566e" stroke-width="21"/><ellipse cx="50" cy="49" rx="33" ry="27" stroke="url(#c1)" stroke-width="21"/><path d="M19 42Q26 23 48 20" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/></g>'};
 // Cadrage de chaque dessin : même taille à l'œil, bien centré.
 const CADRES={cube:'2.0 3.0 96.0 96.0',tube:'3.3 3.2 93.5 93.5',oeuf:'2.9 1.1 97.5 97.5',gemme:'-2.5 -2.5 105.0 105.0',pion:'0.5 -0.2 99.0 99.0',anneau:'-1.2 -0.3 103.6 103.6'};
+addEventListener('contextmenu', e => { if (matchMedia('(pointer:coarse)').matches && !e.target.closest?.('input,textarea,#lecode')) e.preventDefault(); });
 const liste=document.getElementById('liste');
 const voler=c=>{for(const i of liste.querySelectorAll('.objet'))i.style.viewTransitionName='';if(c)c.querySelector('.objet').style.viewTransitionName='logo-jeu'};
 addEventListener('pagereveal',e=>{

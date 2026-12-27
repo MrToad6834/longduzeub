@@ -5,6 +5,8 @@
 //   Accueil.regles(["Étape 1", "Étape 2"])             -> liste numérotée pour la fenêtre « Comment jouer »
 // Le logo vient de logo.svg ; ses groupes class="g-…" s'animent (voir accueil.css).
 const Accueil = (() => {
+  // Android ouvre un menu quand on laisse le doigt sur un lien ou une image ; sur iPhone, base.css suffit.
+  addEventListener("contextmenu", e => { if (matchMedia("(pointer:coarse)").matches && !e.target.closest?.("input,textarea,#lecode")) e.preventDefault(); });
   // L'objet arrive en volant depuis la case du menu quand le téléphone sait le faire.
   addEventListener("pagereveal", e => {
     if (!e.viewTransition) return;

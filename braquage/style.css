@@ -31,7 +31,7 @@ body::before{content:"";position:fixed;z-index:-1;inset:0 0 auto;height:min(62vh
 .affiche .logo{width:auto;height:100%}
 .etapes{display:grid;gap:12px;margin:0;padding:0 0 0 1.4em;color:var(--doux)}
 .etapes li{padding-left:4px}.etapes li::marker{color:var(--accent);font-weight:700}.etapes b{color:#fff}
-.adresse{display:block;margin-top:4px;font-size:18px;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.adresse{display:block;margin-top:4px;font-size:18px;overflow-wrap:anywhere}
 .vide{display:grid;justify-items:center;gap:16px;margin:auto!important;text-align:center}
 /* Options */
 .options{display:grid;gap:12px}.options h2{font-size:18px}.options p{margin:0}

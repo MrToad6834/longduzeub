@@ -4,7 +4,12 @@
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.14s}
 :root{color-scheme:dark;--nuit:#1b1b30;--carte:#282842;--carte2:#34345280;--blanc:#fff;--doux:#b4b4cc;--degrade:linear-gradient(35deg,#a3246f,#c8414f 60%,#cf5a2a);--haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+/* Comme une vraie app : appuyer plusieurs fois ne zoome pas, laisser le doigt posé ne sélectionne rien et n'ouvre pas de menu (sauf champs de texte).
+   touch-action est sur chaque élément, car une zone qui défile ne le reçoit pas de la page. Les cartes et les dessins gardent leur propre réglage. */
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+a,img{-webkit-user-drag:none}
 [hidden]{display:none!important}
 html{background:var(--nuit);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100vh;min-height:100dvh;background:var(--nuit);color:#fff;font:400 16px/1.4 Outfit,system-ui,sans-serif;overflow-x:hidden;overflow-x:clip}

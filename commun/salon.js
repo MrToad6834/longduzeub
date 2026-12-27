@@ -274,7 +274,7 @@ const Salon = (() => {
 .salon-code{text-transform:uppercase;letter-spacing:.14em;font-weight:600}
 .salon-mot{min-height:1.4em;margin:8px 0 12px;text-align:center;color:#fff}
 .salon-carton{display:grid;justify-items:center;gap:2px;margin-bottom:16px;padding:16px;border-radius:22px;background:var(--degrade)}
-.salon-carton>b{font-size:42px;line-height:1.15;letter-spacing:.1em;margin-right:-.1em;-webkit-user-select:all;user-select:all}
+.salon-carton>b{font-size:42px;line-height:1.15;letter-spacing:.1em;margin-right:-.1em}
 .salon-essai{display:grid;gap:4px;margin-bottom:16px;padding:16px;border-radius:22px;background:var(--carte);text-align:center}.salon-essai>b{font-size:22px}.salon-essai>span{color:var(--doux)}.salon-essai .btn{margin-top:10px;background:#ffffff1a}
 .salon-carton .btn{width:auto;min-height:44px;margin-top:8px;background:#0003;font-size:16px}
 .salon-joueurs>li>div{flex:1;overflow-wrap:anywhere}.salon-joueurs b{font-weight:600}.salon-joueurs small{display:block;color:var(--doux);font-size:14px}

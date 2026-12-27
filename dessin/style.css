@@ -66,7 +66,7 @@ main.dessine .papier{grid-row:1/3;width:auto;height:calc(100vh - 20px - var(--ha
 .zone{gap:12px}.zone p{min-height:0}.buzzer{width:min(46vh,220px);font-size:32px}.mots{grid-auto-flow:column}}
 @media(max-height:620px) and (orientation:portrait){.couleurs button{width:42px;height:42px}.gestes button{height:44px}.papier{width:auto;height:44vh;margin:0 auto!important}}
 @media(prefers-reduced-motion:reduce){.buzzer,.mots button{transition:none}}
-.etat-tv{margin:0 0 14px!important;padding:14px 16px;border-radius:18px;background:#4a3411;line-height:1.35;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}.etat-tv.ok{background:#1b4d38}
+.etat-tv{margin:0 0 14px!important;padding:14px 16px;border-radius:18px;background:#4a3411;line-height:1.35;overflow-wrap:anywhere}.etat-tv.ok{background:#1b4d38}
 
 /* Partie d'essai avec des bots */
 .dit{font-size:28px;font-weight:700;line-height:1.2}

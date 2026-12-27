@@ -10,7 +10,7 @@ button{touch-action:manipulation}
 #fenetre[open]{display:grid;gap:16px}#fenetre::backdrop{background:#0d0d1cbf}
 .etapes{display:grid;gap:12px;margin:0;padding:0 0 0 1.4em;color:var(--doux)}
 .etapes li{padding-left:4px}.etapes li::marker{color:#5fe08f;font-weight:700}.etapes b{color:#fff}
-.adresse{display:block;margin-top:4px;font-size:18px;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.adresse{display:block;margin-top:4px;font-size:18px;overflow-wrap:anywhere}
 .sans-tv{display:grid;gap:16px;margin:auto 0!important}
 .bonus{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0;list-style:none}
 .bonus li{display:flex;align-items:center;gap:10px;line-height:1.2}.bonus canvas{width:40px;height:40px;flex:none}
