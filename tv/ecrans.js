@@ -4,5 +4,6 @@
 //                     Il est alors proposé à ceux qui scannent le carré de la TV.
 var ECRANS = [
   { jeu: "braquage", ecran: "../braquage/tv.html" },
-  { jeu: "bon-ordre", ecran: "../bon-ordre/tv.html" }
+  { jeu: "bon-ordre", ecran: "../bon-ordre/tv.html" },
+  { jeu: "dessin", ecran: "../dessin/tv.html" }
 ];
