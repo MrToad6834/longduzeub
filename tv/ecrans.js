@@ -6,7 +6,7 @@ var ECRANS = [
   { jeu: "quiz", ecran: "../quiz/tv.html", page: "../quiz/", nom: "Quiz TV", logo: "../quiz/logo.svg" },
   { jeu: "braquage", ecran: "../braquage/tv.html" },
   { jeu: "bon-ordre", ecran: "../bon-ordre/tv.html", page: "../bon-ordre/", nom: "Le bon ordre", logo: "../bon-ordre/logo.svg" },
-  { jeu: "dessin", ecran: "../dessin/tv.html" },
+  { jeu: "dessin", ecran: "../dessin/tv.html", page: "../dessin/", nom: "Dessin en direct", logo: "../dessin/logo.svg" },
   { jeu: "rafale", ecran: "../rafale/tv.html", page: "../rafale/", nom: "Mini-jeux en rafale", logo: "../rafale/logo.svg" },
   { jeu: "plus-proche", ecran: "../plus-proche/tv.html", page: "../plus-proche/", nom: "Le plus proche gagne", logo: "../plus-proche/logo.svg" },
   { jeu: "tanks", ecran: "../tanks/tv.html", page: "../tanks/", nom: "Bataille de tanks", logo: "../tanks/logo.svg" },
