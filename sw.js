@@ -40,14 +40,14 @@ async function actualiser(pages) {
   const vus = new Set();
   async function lire(u, exige) {
     const r = await fetch(u.href, { cache: "no-cache" });
-    if (r.status === 404 && !exige) return; // fichier disparu depuis
+    if (r.status === 404 && !exige) return; // fichier ou jeu retiré depuis : seul le menu est indispensable
     if (!r.ok || r.redirected) throw new Error(u.href);
     lus.set(u.href, r); const type = r.headers.get("content-type") ?? "";
     if (/html/.test(type)) file.push(...liens(await r.clone().text(), /(?:src|href)="([^"#?:]+)"/g, u));
     else if (/css/.test(type)) file.push(...liens(await r.clone().text(), /url\(["']?([^"')#:]+)["']?\)/g, u));
   }
   while (file.length) {
-    const lot = []; while (file.length && lot.length < 8) { const u = file.shift(); if (!vus.has(u.href)) { vus.add(u.href); lot.push(lire(u, vus.size <= pages.length)); } }
+    const lot = []; while (file.length && lot.length < 8) { const u = file.shift(); if (!vus.has(u.href)) { vus.add(u.href); lot.push(lire(u, vus.size === 1)); } }
     await Promise.all(lot);
   }
   let change = !ancien || (await ancien.keys()).length - 1 !== lus.size;
