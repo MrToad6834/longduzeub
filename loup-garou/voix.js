@@ -1,6 +1,8 @@
-// La voix du narrateur : un seul lecteur audio, les phrases de voix/ (mêmes noms que dans narration.js), rien d'autre.
+// La voix du narrateur : un seul lecteur audio, les phrases de voix/<narrateur>/ (mêmes noms que dans narration.js), rien d'autre.
 const Narrateur = (() => {
   const CLE = "longduzeub.loup-garou.voix", pretes = new Map(), boutons = new Set();
+  const VOIX = { armand: { nom: "Armand", style: "Le vieux conteur, voix grave" }, rose: { nom: "Rose", style: "La conteuse, voix chaleureuse" }, jules: { nom: "Jules", style: "Le copain qui raconte bien" } };
+  let voix = "armand"; try { voix = VOIX[localStorage.getItem(CLE + ".nom")] ? localStorage.getItem(CLE + ".nom") : voix; } catch {}
   let coupe = false, lecteur = null, jeton = 0, enRoute = false;
   try { coupe = localStorage.getItem(CLE) === "non"; } catch {}
   // iPhone n'autorise un lecteur que s'il a démarré pendant un geste : on joue un silence au premier toucher.
@@ -15,7 +17,8 @@ const Narrateur = (() => {
   }
   addEventListener("pointerup", reveiller); addEventListener("click", reveiller);
 
-  function charger(k) {
+  function charger(phrase) {
+    const k = voix + "/" + phrase;
     if (!pretes.has(k)) {
       const p = fetch(`voix/${k}.mp3`).then(r => { if (!r.ok) throw new Error(k); return r.blob(); }).then(b => URL.createObjectURL(b));
       pretes.set(k, p); p.catch(() => pretes.delete(k));
@@ -28,6 +31,7 @@ const Narrateur = (() => {
     for (const k of Object.keys(NARRATION.textes)) { if (coupe) break; await charger(k).catch(() => {}); }
     enRoute = false;
   }
+  function choisir(v) { voix = v; try { localStorage.setItem(CLE + ".nom", v); } catch {} for (const [k, p] of pretes) if (!k.startsWith(v)) { pretes.delete(k); p.then(URL.revokeObjectURL, () => {}); } }
   function taire() { jeton++; try { lecteur?.pause(); } catch {} }
   async function dire(k) {
     taire(); if (coupe) return;
@@ -42,5 +46,5 @@ const Narrateur = (() => {
   }
   function couper(v) { coupe = v; try { localStorage.setItem(CLE, v ? "non" : "oui"); } catch {} if (v) taire(); else preparer(); boutons.forEach(b => b.isConnected ? dessiner(b) : boutons.delete(b)); }
   function bouton() { const b = document.createElement("button"); b.type = "button"; b.className = "son"; b.onclick = () => couper(!coupe); boutons.add(b); dessiner(b); return b; }
-  return { dire, taire, preparer, couper, coupe: () => coupe, bouton };
+  return { dire, taire, preparer, couper, coupe: () => coupe, bouton, VOIX, voix: () => voix, choisir };
 })();

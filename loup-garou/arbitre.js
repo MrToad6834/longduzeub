@@ -25,7 +25,7 @@ class Arbitre {
     if (!j || etat.options.lieu !== "distance") return null;
     if (e === "fin") return "village";
     if (!j.vivant) return "morts";
-    if (e === "loups") return prive?.demande && ["cible", "fait"].includes(prive.demande.type) ? "loups" : null;
+    if (["loups", "colere"].includes(e)) return prive?.demande && ["cible", "fait"].includes(prive.demande.type) ? "loups" : null;
     return etat.jour ? "village" : null;
   }
   dire(de, data) {
@@ -90,14 +90,18 @@ class Local {
     const h = l => l[Math.floor(Math.random() * l.length)], n = d.n, meute = this.tous?.loups?.membres ?? [], loup = meute.includes(id);
     const vivant = x => this.etat.joueurs.find(j => j.id === x).vivant;
     if (d.type === "espion") return { n, espion: true };
+    if (d.type === "chien") return { n, oui: Math.random() < .5 };
+    if (d.type === "pyromane") return d.essence.length > 2 && Math.random() < .6 ? { n, feu: true } : { n, id: h(d.cibles) ?? null };
+    if (d.juge && Math.random() < .15) setTimeout(() => this.agir("jeu", { n, juge: true }, id), 0);
     if (d.type === "noir") return { n, oui: Math.random() < .5 };
     if (d.type === "sorciere") return { n, vie: !!d.victime && Math.random() < .6, mort: d.mort && Math.random() < .2 ? h(d.cibles) : null };
     if (d.type !== "cible") return { n };
     if (d.max === 2) return { n, ids: [...d.cibles].sort(() => Math.random() - .5).slice(0, 2) };
     let c = d.cibles.filter(x => x !== p.amoureux);
-    if (loup && ["vote", "chasseur"].includes(d.etape)) c = c.filter(x => !meute.includes(x));
-    if (d.etape === "loups") { const deja = Object.values(this.tous.loups.choix); if (deja.length) c = [h(deja)]; }
-    if (!loup && ["vote", "chasseur"].includes(d.etape)) { const vus = p.infos.filter(i => i.type === "vision" && ["loup", "noir", "blanc"].includes(i.role) && vivant(i.ids[0])).map(i => i.ids[0]); if (vus.length) c = [vus[0]]; }
+    if (loup && ["vote", "chasseur", "hurleur", "louvoyant"].includes(d.etape)) c = c.filter(x => !meute.includes(x));
+    if (["loups", "colere"].includes(d.etape)) { const deja = Object.values(this.tous.loups.choix); if (deja.length) c = [h(deja)]; }
+    if (!loup && ["vote", "chasseur"].includes(d.etape)) { const vus = p.infos.filter(i => i.type === "vision" && (ROLES[i.role].camp === "loups" || i.role === "blanc") && vivant(i.ids[0])).map(i => i.ids[0]); if (vus.length) c = [vus[0]]; }
+    if (["pretre", "dictateur"].includes(d.etape) && Math.random() < .75) return { n, id: null };
     if (d.min === 0 && (d.etape === "corbeau" || !c.length) && Math.random() < .3) return { n, id: null };
     return { n, id: h(c.length ? c : d.cibles) ?? null };
   }

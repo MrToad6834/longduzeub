@@ -12,6 +12,7 @@
     coeur: '<svg viewBox="0 0 24 24" aria-label="Amoureux"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 3-2 7-10 13Z" fill="#ff4d76"/></svg>',
     corbeau: '<svg viewBox="0 0 24 24" aria-label="Désigné par le corbeau"><path d="M2 11l6-3c1-4 6-5 9-2s3 6 5 13l-5-3c-5 2-9-1-9-5Z" fill="#0f1020" stroke="#fff" stroke-width="1.200"/><circle cx="11" cy="8.500" r="1.200" fill="#ff4a3d"/></svg>',
     note: '<svg viewBox="0 0 24 24" aria-label="Envoûté"><path d="M9 18V5l11-2v12" fill="none" stroke="#ffe27a" stroke-width="2.200"/><ellipse cx="6.500" cy="18" rx="3" ry="2.400" fill="#ffe27a"/><ellipse cx="17.500" cy="15" rx="3" ry="2.400" fill="#ffe27a"/></svg>',
+    muet: '<svg viewBox="0 0 24 24" aria-label="Ne vote pas"><circle cx="12" cy="12" r="10" fill="#e8404f"/><path d="M6 12h12" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
     crane: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9 9 0 0 0-5 16.500V21h10v-2.500A9 9 0 0 0 12 2Z" fill="#fff"/><circle cx="8.500" cy="11" r="2.400" fill="#1b1b30"/><circle cx="15.500" cy="11" r="2.400" fill="#1b1b30"/><path d="M12 14l-1.500 2.500h3Z" fill="#1b1b30"/></svg>',
     oeil: '<svg viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M8 18Q32 44 56 18M64 18Q88 44 112 18M14 30l-5 9M32 37v11M50 30l5 9M70 30l-5 9M88 37v11M106 30l5 9"/></svg>',
   };
@@ -32,11 +33,14 @@
     couche.append(f); f.sortir = sortir; return f;
   }
 
+  const FAMILLES = { village: "Le village", loups: "Les loups", seul: "Les solitaires" };
+  const parCamp = (roles, ligne) => Object.keys(FAMILLES).flatMap(c => { const l = roles.filter(k => ROLES[k].camp === c); return l.length ? [el("li", { class: "famille" }, FAMILLES[c]), ...l.map(ligne)] : []; });
+
   // ---------- Encyclopédie
   function lesCartes(roles = Object.keys(ROLES)) {
     const compte = {}; roles.forEach(r => compte[r] = (compte[r] ?? 0) + 1);
     const partie = roles.length !== Object.keys(ROLES).length || roles.some((r, i) => compte[r] > 1);
-    feuille(partie ? "Les rôles de la partie" : "Les cartes", el("ul", { class: "catalogue" }, Object.keys(ROLES).filter(r => compte[r]).map(r => el("li", {}, vignette(r), el("div", {}, el("b", {}, ROLES[r].nom + (compte[r] > 1 ? ` ×${compte[r]}` : "")), el("small", { class: "camp-" + ROLES[r].camp }, CAMPS[ROLES[r].camp]), el("p", {}, ROLES[r].texte))))));
+    feuille(partie ? "Les rôles de la partie" : "Les cartes", el("ul", { class: "catalogue" }, parCamp(Object.keys(ROLES).filter(r => compte[r]), r => el("li", {}, vignette(r), el("div", {}, el("b", {}, ROLES[r].nom + (compte[r] > 1 ? ` ×${compte[r]}` : "")), el("small", { class: "camp-" + ROLES[r].camp }, CAMPS[ROLES[r].camp]), el("p", {}, ROLES[r].texte))))));
   }
   function regles() {
     feuille("Comment jouer", el("div", { class: "texte" },
@@ -45,7 +49,14 @@
       el("h3", {}, "Un téléphone chacun"), el("p", {}, "Ton téléphone est ta carte. Dans la même pièce, seul le téléphone de l'hôte parle : posez-le au milieu. À distance, chaque téléphone raconte l'histoire et vous pouvez vous écrire ; un appel de groupe à côté, c'est encore mieux."),
       el("h3", {}, "Un seul téléphone"), el("p", {}, "Chacun regarde sa carte à tour de rôle, puis le téléphone reste au milieu. La nuit, le joueur appelé ouvre les yeux et touche l'écran sans bruit."),
       el("h3", {}, "Détails"), el("p", {}, "La voix du capitaine compte double. En cas d'égalité, personne n'est condamné. Si les loups ne sont pas d'accord, la victime est tirée au sort parmi les plus visées."),
-      el("p", { class: "credits" }, "Voix du narrateur : voix de synthèse Piper entraînée sur le corpus SIWIS (Université d'Édimbourg, licence CC BY 4.0), modifiée. Dessins originaux.")));
+      el("p", { class: "credits" }, "Voix des narrateurs : voix de synthèse faites avec Supertonic 3 (Supertone). Dessins originaux.")));
+  }
+
+  // ---------- Choix du narrateur, avec un extrait de chaque voix
+  function choisirVoix() {
+    const zone = el("div", { class: "pile" }), dessiner = () => zone.replaceChildren(...Object.entries(Narrateur.VOIX).map(([k, v]) => el("button", { type: "button", class: "mode" + (Narrateur.voix() === k ? " fort" : ""), "aria-pressed": String(Narrateur.voix() === k), onclick: () => { Narrateur.choisir(k); Narrateur.couper(false); Narrateur.dire("intro2"); dessiner(); } }, el("b", {}, v.nom), el("span", {}, v.style))));
+    dessiner(); const f = feuille("Le narrateur", [el("p", { class: "note" }, "Touche une voix pour l'écouter et la garder."), zone]);
+    f.addEventListener("click", () => { if (!f.isConnected && !partie) Narrateur.taire(); });
   }
 
   // ---------- Réglages
@@ -54,8 +65,8 @@
   function rolesPour(r, n, col) {
     if (r.auto) return composer(n, col);
     let l = r.roles.filter(x => ROLES[x] && !(col && SANS_TELEPHONE.includes(x)));
-    if (!l.some(x => x === "loup" || x === "noir")) l.unshift("loup");
-    while (l.length > n) { const i = l.lastIndexOf("villageois"); l.splice(i >= 0 ? i : l.length - 1, 1); }
+    if (!l.some(x => ROLES[x].camp === "loups")) l.unshift("loup");
+    while (l.length > n) { const i = l.lastIndexOf("villageois"), j = i >= 0 ? i : l.findLastIndex((x, k) => ROLES[x].camp !== "loups" || k), lot = ROLES[l[j]].lot; if (lot) { const x = l[j]; l = l.filter(y => y !== x); } else l.splice(j, 1); }
     while (l.length < n) l.push("villageois");
     return l;
   }
@@ -79,7 +90,7 @@
       segment("Rôle des morts", [[true, "Montré"], [false, "Caché"]], r.reveler, v => { r.reveler = v; garder(); }));
     const e = el("section", { class: "reglages" },
       enLigne && segment("Vous êtes", [["piece", "Dans la même pièce"], ["distance", "À distance"]], r.lieu, v => { r.lieu = v; garder(); }),
-      el("div", { class: "ligne-roles" }, el("h2", {}, "Les rôles"), el("button", { type: "button", class: "petit", onclick: () => choisirRoles(r, nombre, col, () => { garder(); dessiner(); }) }, "Modifier")),
+      el("div", { class: "ligne-roles" }, el("h2", {}, "Les rôles"), el("div", { class: "petits" }, el("button", { type: "button", class: "petit", onclick: () => { r.roles = surprise(Math.max(nombre(), MIN), col); r.auto = false; garder(); dessiner(); } }, "Surprise"), el("button", { type: "button", class: "petit", onclick: () => choisirRoles(r, nombre, col, () => { garder(); dessiner(); }) }, "Modifier"))),
       note, resume, plus);
     e.dessiner = dessiner; dessiner(); return e;
   }
@@ -88,10 +99,10 @@
     const total = el("p", { class: "note" }), liste = el("ul", { class: "catalogue compteurs" });
     const dessiner = () => {
       total.textContent = `${pl(r.roles.length, "rôle")} pour ${pl(nombre(), "joueur")}`;
-      liste.replaceChildren(...Object.keys(ROLES).filter(k => !(col && SANS_TELEPHONE.includes(k))).map(k => {
-        const n = r.roles.filter(x => x === k).length, change = d => { if (d > 0) r.roles.push(k); else r.roles.splice(r.roles.lastIndexOf(k), 1); r.auto = false; dessiner(); fini(); };
+      liste.replaceChildren(...parCamp(Object.keys(ROLES).filter(k => !(col && SANS_TELEPHONE.includes(k))), k => {
+        const n = r.roles.filter(x => x === k).length, lot = ROLES[k].lot, change = d => { if (lot) r.roles = d > 0 ? [...r.roles, ...Array(lot).fill(k)] : r.roles.filter(x => x !== k); else if (d > 0) r.roles.push(k); else r.roles.splice(r.roles.lastIndexOf(k), 1); r.auto = false; dessiner(); fini(); };
         return el("li", { class: n ? "" : "absent" }, vignette(k), el("div", {}, el("b", {}, ROLES[k].nom), el("p", {}, ROLES[k].court)),
-          el("div", { class: "compteur" }, el("button", { type: "button", "aria-label": "Enlever " + ROLES[k].nom, disabled: !n, onclick: () => change(-1) }, "−"), el("b", {}, String(n)), el("button", { type: "button", "aria-label": "Ajouter " + ROLES[k].nom, disabled: ROLES[k].unique && n > 0, onclick: () => change(1) }, "+")));
+          el("div", { class: "compteur" }, el("button", { type: "button", "aria-label": "Enlever " + ROLES[k].nom, disabled: !n, onclick: () => change(-1) }, "−"), el("b", {}, String(n)), el("button", { type: "button", "aria-label": "Ajouter " + ROLES[k].nom, disabled: (ROLES[k].unique || lot) && n > 0, onclick: () => change(1) }, "+")));
       }));
     };
     dessiner();
@@ -109,7 +120,7 @@
     const grand = (t, s, f, c = "") => el("button", { type: "button", class: "mode " + c, onclick: () => { f(); } }, el("b", {}, t), el("span", {}, s));
     ecran(entete(JEU, "../"), el("div", { class: "affiche" }, el("img", { src: "logo.svg", alt: "" })),
       el("div", { class: "modes" }, grand("Un téléphone chacun", "Dans la même pièce ou à distance", enLigne, "fort"), grand("Un seul téléphone", "Posé au milieu de la table", unSeul), grand("S'entraîner", "Seul contre des robots", robots)),
-      el("div", { class: "deux" }, bouton("Les cartes", () => lesCartes()), bouton("Comment jouer", regles)));
+      el("div", { class: "deux" }, bouton("Les cartes", () => lesCartes()), bouton("Narrateur", choisirVoix)), bouton("Comment jouer", regles, "lien"));
   }
 
   async function enLigne() {
@@ -180,9 +191,9 @@
     p.h = setInterval(() => battre(p), 150);
   }
 
-  const TITRES = { cartes: "Les cartes", nuit: "La nuit tombe", cupidon: "Cupidon vise deux cœurs", amoureux: "Les amoureux", garde: "Le garde fait sa ronde", voyante: "La voyante regarde", vision: "La voyante regarde", loups: "Les loups chassent", noir: "Le loup noir hésite", blanc: "Le loup blanc rôde", sorciere: "La sorcière", corbeau: "Le corbeau s'envole", flute: "Une flûte résonne", charmes: "Les envoûtés", aube: "Le jour se lève", capitaine: "Élection du capitaine", elu: "Le nouveau capitaine", corbeau_jour: "Le signe du corbeau", debat: "Débat", vote: "Vote", verdict: "Verdict", chasseur: "Le dernier tir", tir: "Coup de feu", succession: "Le successeur", fin: "Fin de la partie" };
-  const ACTIVE = { chasseur: "chasseur", garde: "garde", voyante: "voyante", vision: "voyante", loups: "loup", noir: "noir", blanc: "blanc", sorciere: "sorciere", corbeau: "corbeau", flute: "flute", cupidon: "cupidon" };
-  const CAUSES = { loups: "Victime des loups", poison: "Empoisonné par la sorcière", chagrin: "Mort de chagrin", vote: "Condamné par le village", chasseur: "Abattu par le chasseur", blanc: "Tué par le loup blanc", depart: "A quitté la partie" };
+  const TITRES = { cartes: "Les cartes", nuit: "La nuit tombe", cupidon: "Cupidon vise deux cœurs", amoureux: "Les amoureux", garde: "Le garde fait sa ronde", voyante: "La voyante regarde", vision: "Un secret se dévoile", sauvage: "L'enfant sauvage", chien: "Le chien-loup hésite", trappeur: "Le trappeur pose son piège", louvoyant: "Le loup devin flaire", renard: "Le renard renifle", detective: "Le détective enquête", colere: "La colère des loups", grand: "Le grand méchant loup", hurleur: "Un hurlement", pretre: "Le prêtre prie", assassin: "L'assassin rôde", pyromane: "Une odeur d'essence", dictateur: "Le dictateur", peur: "Trop peur pour voter", coup: "Coup d'État", loups: "Les loups chassent", noir: "Le loup noir hésite", blanc: "Le loup blanc rôde", sorciere: "La sorcière", corbeau: "Le corbeau s'envole", flute: "Une flûte résonne", charmes: "Les envoûtés", aube: "Le jour se lève", capitaine: "Élection du capitaine", elu: "Le nouveau capitaine", corbeau_jour: "Le signe du corbeau", debat: "Débat", vote: "Vote", verdict: "Verdict", chasseur: "Le dernier tir", tir: "Coup de feu", succession: "Le successeur", fin: "Fin de la partie" };
+  const ACTIVE = { chasseur: "chasseur", garde: "garde", voyante: "voyante", sauvage: "sauvage", chien: "chien", trappeur: "trappeur", louvoyant: "louvoyant", renard: "renard", detective: "detective", colere: "louveteau", grand: "grand", hurleur: "hurleur", pretre: "pretre", assassin: "assassin", pyromane: "pyromane", dictateur: "dictateur", loups: "loup", noir: "noir", blanc: "blanc", sorciere: "sorciere", corbeau: "corbeau", flute: "flute", cupidon: "cupidon" };
+  const CAUSES = { loups: "Victime des loups", poison: "Empoisonné par la sorcière", rouille: "Blessé par l'épée rouillée", piege: "Pris dans un piège", eau: "Brûlé par l'eau bénite", eau_rate: "S'est trompé de cible", assassin: "Tué par l'assassin", feu: "Mort dans l'incendie", coup: "Condamné par le dictateur", coup_rate: "Renversé par le village", bouc: "Payé pour les autres", chagrin: "Mort de chagrin", vote: "Condamné par le village", chasseur: "Abattu par le chasseur", blanc: "Tué par le loup blanc", depart: "A quitté la partie" };
 
   const nomDe = (p, id) => p.s.etat.noms?.[id] ?? p.s.joueurs.find(j => j.id === id)?.pseudo ?? "?";
   const joueur = (p, id) => p.s.joueurs.find(j => j.id === id) ?? { id, pseudo: nomDe(p, id), photo: "" };
@@ -211,7 +222,7 @@
   }
   function lumiere(p) {
     const E = p.s.etat, e = E.etape.nom;
-    moment(e === "fin" ? (["village", "amoureux", "ange"].includes(E.vainqueur) ? "jour" : "sang") : e === "loups" || e === "noir" || e === "blanc" ? "sang" : E.jour && e !== "cartes" ? "jour" : "nuit");
+    moment(e === "fin" ? (["village", "amoureux", "ange"].includes(E.vainqueur) ? "jour" : "sang") : ["loups", "noir", "blanc", "colere", "grand", "hurleur", "assassin"].includes(e) ? "sang" : E.jour && e !== "cartes" ? "jour" : "nuit");
   }
 
   // ---------- Affichage
@@ -223,7 +234,7 @@
     p.demande = prive?.demande?.n === e.n ? prive.demande : null;
     if (p.nEtape !== e.n) { p.nEtape = e.n; p.choix = []; p.potions = { vie: false }; p.passage = 0; if (!p.col) couche.replaceChildren(); lumiere(p); }
     // Tant que le narrateur n'a pas fini, on ne montre pas qui vient de mourir.
-    p.masque = !ouvert && ["aube", "tir", "verdict"].includes(e.nom) ? (e.data.morts ?? []).map(x => x.id) : [];
+    p.masque = !ouvert && ["aube", "tir", "verdict", "coup"].includes(e.nom) ? (e.data.morts ?? []).map(x => x.id) : [];
     const m = moiDans(p); dessinerHaut(p); dessinerBas(p, m, prive);
     const cle = JSON.stringify([e.n, ouvert, E.pause, p.demande, e.faits, e.data, s.canaux.loups?.choix, s.canaux.loups?.repere, E.joueurs, s.estHote, p.col && p.passage]);
     if (cle !== p.cle || force === "choix") { p.cle = cle; const y = scrollY; p.zone.replaceChildren(...[contenu(p, { E, e, m, prive, ouvert })].flat().filter(Boolean)); p.zone.className = "zone z-" + e.nom; scrollTo(0, y); }
@@ -237,23 +248,26 @@
   }
   function dessinerBas(p, m, prive) {
     if (p.col || !prive || !m) { p.bas.replaceChildren(); return; }
-    const cle = JSON.stringify([prive.role, prive.infecte, prive.amoureux, prive.charme, m.vivant, prive.infos.length, p.s.etat.etape.nom === "fin"]); if (p.cleBas === cle) return; p.cleBas = cle;
+    const cle = JSON.stringify([prive.role, prive.infecte, prive.contrat, prive.amoureux, prive.charme, m.vivant, prive.infos.length, p.s.etat.etape.nom === "fin"]); if (p.cleBas === cle) return; p.cleBas = cle;
     if (p.s.etat.etape.nom === "fin") { p.bas.replaceChildren(); return; }
     p.bas.replaceChildren(el("button", { type: "button", class: "ma-carte", onclick: () => maCarte(p) }, el("span", { class: "vignette", html: Dessins.dos() }), el("span", {}, el("b", {}, m.vivant ? "Ma carte" : "Tu es mort"), el("small", {}, m.vivant ? "Touche pour la revoir en secret" : "Regarde la suite, sans rien dire"))));
   }
   // Carte à garder appuyée pour la voir.
   function carteSecrete(p, id, prive, vue) {
     const c = carte(prive.infecte ? "loup" : prive.role, { visible: false, joueur: joueur(p, id) }), R = ROLES[prive.infecte ? "loup" : prive.role], aide = el("p", { class: "aide" }, "Garde le doigt sur la carte pour la voir");
-    const details = el("div", { class: "secret" }, el("p", {}, prive.infecte ? `Le loup noir t'a transformé : tu joues maintenant avec les loups. (Tu étais ${ROLES[prive.role].nom}.)` : R.texte),
+    const details = el("div", { class: "secret" }, el("p", {}, prive.infecte ? `${{ noir: "Le loup noir t'a transformé", chien: "Tu as rejoint la meute", modele: "Ton modèle est mort" }[prive.pourquoi]} : tu joues maintenant avec les loups. (Ta carte : ${ROLES[prive.role].nom}.)` : R.texte),
       prive.amoureux && el("p", { class: "info" }, el("i", { html: ICONES.coeur }), `Tu es amoureux de ${nomDe(p, prive.amoureux)}.`), prive.couple && !prive.amoureux && el("p", { class: "info" }, el("i", { html: ICONES.coeur }), `Le couple : ${prive.couple.map(x => nomDe(p, x)).join(" et ")}.`), prive.charme && el("p", { class: "info" }, el("i", { html: ICONES.note }), "Tu es envoûté par le joueur de flûte."),
+      prive.fratrie?.length > 0 && el("p", { class: "info" }, (prive.role === "soeur" ? "Ta sœur : " : "Tes frères : ") + prive.fratrie.map(x => nomDe(p, x)).join(" et ") + "."),
+      prive.role === "mercenaire" && el("p", { class: "info" }, prive.contrat ? `Ta cible : ${nomDe(p, prive.contrat)}.` : "Ton contrat est terminé : tu joues avec le village."),
       !p.col && meuteAutour(p, id, prive),
-      prive.infos.filter(i => i.type === "vision").map(i => el("p", { class: "info" }, `Nuit ${i.tour} : ${nomDe(p, i.ids[0])} est ${ROLES[i.role].nom}.`)), prive.infos.filter(i => i.type === "espion").map(i => el("p", { class: "info" }, `Nuit ${i.tour} : ${nomDe(p, i.ids[0])} ou ${nomDe(p, i.ids[1])} est un loup.`)));
+      prive.infos.filter(i => i.type === "vision").map(i => el("p", { class: "info" }, `Nuit ${i.tour} : ${nomDe(p, i.ids[0])} est ${ROLES[i.role].nom}.`)), prive.infos.filter(i => ["flair", "camps", "modele"].includes(i.type)).map(i => el("p", { class: "info" }, phrase(p, i))), prive.infos.filter(i => i.type === "espion").map(i => el("p", { class: "info" }, `Nuit ${i.tour} : ${nomDe(p, i.ids[0])} ou ${nomDe(p, i.ids[1])} est un loup.`)));
     const montrer = v => { c.classList.toggle("visible", v); details.classList.toggle("visible", v); if (v) { vue?.(); } };
     c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", "Voir la carte tant que le doigt reste dessus");
     c.onpointerdown = ev => { ev.preventDefault(); try { c.setPointerCapture(ev.pointerId); } catch {} montrer(true); }; c.onpointerup = c.onpointercancel = c.onblur = () => montrer(false); c.oncontextmenu = ev => ev.preventDefault();
     c.onkeydown = ev => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); montrer(true); } }; c.onkeyup = () => montrer(false);
     return el("div", { class: "carte-secrete" }, c, aide, details);
   }
+  const phrase = (p, i) => { const n = i.ids.map(x => nomDe(p, x)), debut = i.tour ? `Nuit ${i.tour} : ` : ""; return i.type === "modele" ? `Ton modèle : ${n[0]}.` : i.type === "flair" ? debut + (i.loup ? `il y a un loup parmi ${n.slice(0, -1).join(", ")} et ${n.at(-1)}.` : `aucun loup parmi ${n.slice(0, -1).join(", ")} et ${n.at(-1)}.`) : debut + `${n[0]} et ${n[1]} ${i.meme ? "sont dans le même camp" : "ne sont pas dans le même camp"}.`; };
   const meuteAutour = (p, id, prive) => { const l = p.s.canaux.loups?.membres; return l && l.includes(id) && l.length > 1 ? el("p", { class: "info" }, `Ta meute : ${l.filter(x => x !== id).map(x => nomDe(p, x)).join(", ")}.`) : null; };
   function maCarte(p) { feuille("Ma carte", carteSecrete(p, p.s.moi, p.s.prive)); }
 
@@ -266,31 +280,34 @@
       const x = p.s.etat.joueurs.find(j => j.id === id), j = { vivant: x.vivant || p.masque.includes(id) }, b = el(max ? "button" : "div", { class: "tete" + (j.vivant ? "" : " mort"), ...(max ? { type: "button", "aria-pressed": String(p.choix.includes(id)), onclick: () => {
         if (p.choix.includes(id)) p.choix = p.choix.filter(x => x !== id); else p.choix = max === 1 ? [id] : [...p.choix, id].slice(-max);
         sur?.(); afficher(p, "choix"); } } : {}) },
-        el("span", { class: "portrait" }, avatar(p, id), p.s.etat.capitaine === id && el("i", { class: "badge", html: ICONES.capitaine }), p.s.etat.corbeau === id && el("i", { class: "badge gauche", html: ICONES.corbeau }), !j.vivant && el("i", { class: "croix-mort", html: ICONES.crane })), el("span", { class: "pseudo" }, nomDe(p, id)), marque?.(id));
+        el("span", { class: "portrait" }, avatar(p, id), p.s.etat.capitaine === id && el("i", { class: "badge", html: ICONES.capitaine }), p.s.etat.corbeau === id && el("i", { class: "badge gauche", html: ICONES.corbeau }), p.s.etat.peur === id && el("i", { class: "badge peur", html: ICONES.muet }), !j.vivant && el("i", { class: "croix-mort", html: ICONES.crane })), el("span", { class: "pseudo" }, nomDe(p, id)), marque?.(id));
       return b;
     }));
   }
   const vivants = E => E.joueurs.filter(j => j.vivant).map(j => j.id), tous = E => E.joueurs.map(j => j.id);
 
-  const QUESTIONS = { cupidon: "Choisis deux amoureux", garde: "Qui veux-tu protéger ?", voyante: "Quelle carte veux-tu voir ?", loups: "Qui allez-vous dévorer ?", blanc: "Quel loup veux-tu trahir ?", corbeau: "Qui veux-tu maudire ?", flute: "Envoûte jusqu'à deux joueurs", chasseur: "Sur qui tires-tu ?", succession: "Qui sera le nouveau capitaine ?", capitaine: "Qui veux-tu comme capitaine ?", vote: "Qui veux-tu condamner ?" };
+  const QUESTIONS = { cupidon: "Choisis deux amoureux", garde: "Qui veux-tu protéger ?", voyante: "Quelle carte veux-tu voir ?", loups: "Qui allez-vous dévorer ?", colere: "Une deuxième victime ?", sauvage: "Qui sera ton modèle ?", trappeur: "Où poses-tu ton piège ?", louvoyant: "Quelle carte veux-tu voir ?", renard: "Qui veux-tu flairer ?", detective: "Choisis deux suspects", grand: "Qui dévores-tu en plus ?", hurleur: "Qui veux-tu effrayer ?", pretre: "Sur qui jeter l'eau bénite ?", assassin: "Qui veux-tu tuer ?", dictateur: "Qui condamner demain sans vote ?", blanc: "Quel loup veux-tu trahir ?", corbeau: "Qui veux-tu maudire ?", flute: "Envoûte jusqu'à deux joueurs", chasseur: "Sur qui tires-tu ?", succession: "Qui sera le nouveau capitaine ?", capitaine: "Qui veux-tu comme capitaine ?", vote: "Qui veux-tu condamner ?" };
   const QUESTIONS_COL = { capitaine: "Qui avez-vous élu ?", vote: "Montrez du doigt. Qui est condamné ?" };
-  const VALIDER = { cupidon: "Tirer la flèche", garde: "Protéger", voyante: "Voir sa carte", loups: "Dévorer", blanc: "Trahir", corbeau: "Maudire", flute: "Envoûter", chasseur: "Tirer", succession: "Désigner", capitaine: "Voter", vote: "Condamner" };
-  const SANS = { corbeau: "Personne", blanc: "Personne", chasseur: "Ne pas tirer", vote: "Voter blanc" };
+  const VALIDER = { cupidon: "Tirer la flèche", garde: "Protéger", voyante: "Voir sa carte", loups: "Dévorer", colere: "Dévorer", sauvage: "Prendre pour modèle", trappeur: "Poser le piège", louvoyant: "Voir sa carte", renard: "Flairer", detective: "Comparer", grand: "Dévorer", hurleur: "Hurler", pretre: "Jeter la fiole", assassin: "Tuer", dictateur: "Condamner", blanc: "Trahir", corbeau: "Maudire", flute: "Envoûter", chasseur: "Tirer", succession: "Désigner", capitaine: "Voter", vote: "Condamner" };
+  const SANS = { corbeau: "Personne", blanc: "Personne", hurleur: "Personne", pretre: "Pas cette nuit", assassin: "Personne", dictateur: "Pas demain", chasseur: "Ne pas tirer", vote: "Voter blanc" };
 
   function dormir(p, E, e) {
     const m = moiDans(p), piece = E.options.lieu === "piece";
     if (piece && !p.col && (!m || m.vivant)) return el("div", { class: "dodo" }, el("div", { class: "oeil", html: ICONES.oeil }), el("p", {}, "Ferme les yeux"));
-    const r = ACTIVE[e.nom];
-    return el("div", { class: "spectacle" }, r && existe(E, r) ? el("div", { class: "medaillon", html: Dessins.role(r) }) : el("div", { class: "oeil", html: ICONES.oeil }), el("p", {}, p.col ? (e.acteurs === null && r ? "" : "Tout le monde dort") : m?.vivant ? "Le village dort" : "Tu regardes depuis l'au-delà"));
+    const r = e.nom === "vision" ? e.data.de : ACTIVE[e.nom];
+    return el("div", { class: "spectacle" }, r && (existe(E, r) || r === "loup") ? el("div", { class: "medaillon", html: Dessins.role(r) }) : el("div", { class: "oeil", html: ICONES.oeil }), el("p", {}, p.col ? (e.acteurs === null && r ? "" : "Tout le monde dort") : m?.vivant ? "Le village dort" : "Tu regardes depuis l'au-delà"));
   }
   const existe = (E, r) => E.composition.includes(r);
 
+  const chasse = e => e.nom === "loups" || e.nom === "colere";
   function contenu(p, { E, e, m, prive, ouvert }) {
     const d = p.demande, s = p.s;
     if (E.pause) return el("div", { class: "spectacle" }, el("p", {}, "Partie en pause"), s.estHote && bouton("Reprendre", () => p.arbitre.commande("pause"), "fort"));
     // Ce que l'on montre à tout le monde
     switch (e.nom) {
-      case "aube": return ouvert ? deces(p, e.data.morts, "Personne n'est mort cette nuit.") : grille(p, vivantsAvant(E, e));
+      case "aube": return ouvert ? [deces(p, e.data.morts, "Personne n'est mort cette nuit."), e.data.ours !== null && el("p", { class: "info signe" + (e.data.ours ? " alerte-info" : "") }, e.data.ours ? "L'ours grogne : un loup est à côté de son maître." : "L'ours est calme ce matin.")] : grille(p, vivantsAvant(E, e));
+      case "coup": return ouvert ? deces(p, e.data.morts) : grille(p, vivantsAvant(E, e));
+      case "peur": return ouvert ? el("div", { class: "vedette" }, avatar(p, e.data.id), el("b", {}, nomDe(p, e.data.id)), el("p", {}, "Ne vote pas aujourd'hui")) : null;
       case "tir": return ouvert ? deces(p, e.data.morts) : null;
       case "elu": return ouvert ? el("div", { class: "vedette" }, avatar(p, e.data.id), el("i", { class: "couronne", html: ICONES.capitaine }), el("b", {}, nomDe(p, e.data.id))) : null;
       case "corbeau_jour": return ouvert ? el("div", { class: "vedette" }, avatar(p, e.data.id), el("b", {}, nomDe(p, e.data.id)), el("p", {}, "Deux voix contre")) : null;
@@ -299,14 +316,17 @@
     }
     if (p.col && ["cartes", "amoureux"].includes(e.nom)) return ouvert ? passage(p, E, e) : el("div", { class: "eventail" }, [0, 1, 2].map(() => el("span", { html: Dessins.dos() })));
     if (!ouvert) return E.jour ? grille(p, vivants(E)) : dormir(p, E, e);
-    if (!d) return E.jour ? [e.acteurs && el("p", { class: "attente" }, e.nom === "chasseur" ? `${nomDe(p, e.acteurs[0])} choisit sa cible…` : e.nom === "succession" ? `${nomDe(p, e.acteurs[0])} choisit son successeur…` : "Tu ne participes plus, mais tu peux regarder."), grille(p, vivants(E), { marque: marqueFait(e) })] : dormir(p, E, e);
+    if (!d) return E.jour ? [e.acteurs && el("p", { class: "attente" }, e.nom === "chasseur" ? `${nomDe(p, e.acteurs[0])} choisit sa cible…` : e.nom === "succession" ? `${nomDe(p, e.acteurs[0])} choisit son successeur…` : E.peur === s.moi ? "Tu trembles encore : tu ne votes pas aujourd'hui." : "Tu ne participes plus, mais tu peux regarder."), grille(p, vivants(E), { marque: marqueFait(e) })] : dormir(p, E, e);
     if (d.type === "fait") {
-      if (e.nom === "loups") return [el("p", { class: "attente" }, "La meute se met d'accord…"), meute(p)];
+      if (chasse(e)) return [el("p", { class: "attente" }, "La meute se met d'accord…"), meute(p)];
       return e.acteurs ? [el("p", { class: "attente" }, `${e.faits.length} sur ${e.acteurs.length} ont répondu`), grille(p, e.acteurs, { marque: marqueFait(e) })] : dormir(p, E, e);
     }
     if (d.type === "espion") return el("div", { class: "spectacle" }, el("div", { class: "medaillon", html: Dessins.role("fille") }), el("p", {}, "Les loups choisissent leur victime. Tu veux entrouvrir la porte ?"), bouton("Espionner", () => { agir(p, { espion: true }); }, "fort"), el("p", { class: "note" }, "Une chance sur quatre d'être repérée"));
     if (d.type === "espionne") { const i = prive.infos.findLast(x => x.type === "espion"); return [el("p", { class: "question" }, "L'un des deux est un loup"), i && grille(p, i.ids), el("p", { class: "note" }, "Referme vite les yeux.")]; }
-    if (d.type === "vision") return el("div", { class: "vision" }, el("p", { class: "question" }, nomDe(p, d.ids[0])), carteRetournee(d.role, joueur(p, d.ids[0])), bouton("J'ai vu", () => agir(p, {}), "fort"));
+    if (d.type === "vision" && d.info.type !== "vision") { const i = d.info, bon = i.type === "flair" ? !i.loup : i.meme; return el("div", { class: "vision" }, grille(p, i.ids), el("p", { class: "question" }, i.type === "flair" ? i.loup ? "Il y a un loup parmi eux" : "Aucun loup ici. Tu perds ton flair." : i.meme ? "Ils sont dans le même camp" : "Ils ne sont pas dans le même camp"), i.type === "flair" && i.loup ? el("div", { class: "medaillon", html: Dessins.role("loup") }) : el("div", { class: "grand-signe " + (bon ? "bon" : "mauvais"), html: bon ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 13 5 5L20 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>' }), bouton("J'ai vu", () => agir(p, {}), "fort")); }
+    if (d.type === "chien") return el("div", { class: "vision" }, el("div", { class: "medaillon", html: Dessins.role("chien") }), el("p", { class: "question" }, "Quel camp choisis-tu ?"), el("p", { class: "note" }, "C'est pour toute la partie."), el("div", { class: "deux" }, bouton("Le village", () => agir(p, { oui: false })), bouton("Les loups", () => agir(p, { oui: true }), "fort")));
+    if (d.type === "pyromane") return [el("p", { class: "question" }, "Qui veux-tu asperger ?"), d.essence.length > 0 && el("p", { class: "note centre" }, `Déjà aspergés : ${d.essence.map(x => nomDe(p, x)).join(", ")}`), grille(p, d.cibles, { max: 1 }), el("div", { class: "valider" }, bouton(d.essence.length ? "Mettre le feu" : "Ne rien faire", () => agir(p, d.essence.length ? { feu: true } : { id: null })), bouton("Asperger", () => agir(p, { id: p.choix[0] }), "fort", { disabled: !p.choix.length }))];
+    if (d.type === "vision") return el("div", { class: "vision" }, el("p", { class: "question" }, nomDe(p, d.info.ids[0])), carteRetournee(d.info.role, joueur(p, d.info.ids[0])), bouton("J'ai vu", () => agir(p, {}), "fort"));
     if (d.type === "noir") return el("div", { class: "vision" }, el("p", { class: "question" }, "Transformer la victime ?"), avatar(p, d.victime), el("b", {}, nomDe(p, d.victime)), el("p", { class: "note" }, "Une seule fois dans la partie. La victime rejoint les loups au lieu de mourir."), el("div", { class: "deux" }, bouton("Dévorer", () => agir(p, { oui: false })), bouton("Transformer", () => agir(p, { oui: true }), "fort")));
     if (d.type === "sorciere") return sorciere(p, d);
     if (d.type === "ok") {
@@ -319,7 +339,9 @@
     const col = p.col && QUESTIONS_COL[e.nom], assez = p.choix.length >= Math.max(1, d.min);
     return [el("p", { class: "question" }, col || QUESTIONS[e.nom]),
       e.nom === "loups" && s.canaux.loups?.repere && !p.col && el("p", { class: "info alerte-info" }, `Tu as vu ${nomDe(p, s.canaux.loups.repere)} vous espionner !`),
-      grille(p, d.cibles, { max: d.max, marque: e.nom === "loups" && !p.col ? id => pointeurs(p, id) : null, sur: e.nom === "loups" && !p.col ? () => { if (p.choix[0]) agir(p, { id: p.choix[0], essai: true }); } : null }),
+      grille(p, d.cibles, { max: d.max, marque: chasse(e) && !p.col ? id => pointeurs(p, id) : null, sur: chasse(e) && !p.col ? () => { if (p.choix[0]) agir(p, { id: p.choix[0], essai: true }); } : null }),
+      d.juge && bouton("Exiger un deuxième vote après celui-ci", () => agir(p, { juge: true }), "lien juge"),
+      e.nom === "vote" && !d.juge && prive.infos.some(i => i.type === "juge" && i.tour === E.tour) && !e.data.bis && el("p", { class: "note centre" }, "Le deuxième vote est demandé, en secret."),
       el("div", { class: "valider" }, SANS[e.nom] && bouton(p.col && e.nom === "vote" ? "Personne" : SANS[e.nom], () => { agir(p, { id: null }); }), bouton(p.col && e.nom === "capitaine" ? "Élire" : VALIDER[e.nom], () => { agir(p, d.max === 2 ? { ids: p.choix } : { id: p.choix[0] }); }, "fort", { disabled: !assez }))];
   }
   const vivantsAvant = (E, e) => E.joueurs.filter(j => j.vivant || e.data.morts.some(m => m.id === j.id)).map(j => j.id);
@@ -362,7 +384,7 @@
     return [e.data.morts.length ? deces(p, e.data.morts) : el("p", { class: "question" }, "Personne n'est condamné"), table];
   }
 
-  const VICTOIRES = { village: ["Le village gagne", "villageois"], loups: ["Les loups gagnent", "loup"], amoureux: ["Les amoureux gagnent", "cupidon"], blanc: ["Le loup blanc gagne", "blanc"], flute: ["Le joueur de flûte gagne", "flute"], ange: ["L'ange gagne", "ange"], personne: ["Personne ne gagne", null] };
+  const VICTOIRES = { village: ["Le village gagne", "villageois"], loups: ["Les loups gagnent", "loup"], amoureux: ["Les amoureux gagnent", "cupidon"], blanc: ["Le loup blanc gagne", "blanc"], assassin: ["L'assassin gagne", "assassin"], pyromane: ["Le pyromane gagne", "pyromane"], mercenaire: ["Le mercenaire gagne", "mercenaire"], flute: ["Le joueur de flûte gagne", "flute"], ange: ["L'ange gagne", "ange"], personne: ["Personne ne gagne", null] };
   function fin(p, E) {
     const [titre, r] = VICTOIRES[E.vainqueur], g = E.gagnants ?? [], moi = !p.col && E.joueurs.some(j => j.id === p.s.moi);
     return [el("div", { class: "victoire" }, r && el("div", { class: "medaillon", html: Dessins.role(r) }), el("h2", {}, titre), moi && el("p", { class: "resultat " + (g.includes(p.s.moi) ? "gagne" : "perdu") }, g.includes(p.s.moi) ? "Tu as gagné !" : "Tu as perdu cette fois")),
@@ -397,6 +419,7 @@
     const f = feuille("La partie", []), z = f.querySelector(".panneau"), sur = (texte, sure, action) => { let ok = false; return bouton(texte, ev => { if (!ok) { ok = true; ev.currentTarget.textContent = sure; return; } f.sortir(); action(); }); };
     const voix = bouton("", () => { Narrateur.couper(!Narrateur.coupe()); nommer(); }), nommer = () => { voix.textContent = Narrateur.coupe() ? "Remettre la voix du narrateur" : "Couper la voix du narrateur"; }; nommer();
     z.append(el("div", { class: "pile" }, voix, bouton("Les rôles de la partie", () => { f.sortir(); lesCartes(E.composition); }),
+      bouton("Changer de narrateur", () => { f.sortir(); choisirVoix(); }),
       p.arbitre && E.etape.nom !== "fin" && [bouton(E.pause ? "Reprendre" : "Mettre en pause", () => { f.sortir(); p.arbitre.commande("pause"); }), sur("Passer cette étape", "Confirmer : passer sans attendre", () => { Narrateur.taire(); p.arbitre.commande("passer"); }),
         !p.s.robots && bouton("Retirer un joueur", () => { f.sortir(); const g = feuille("Retirer un joueur", [el("p", { class: "note" }, "Il meurt tout de suite, sans utiliser son pouvoir."), el("div", { class: "pile" }, vivants(p.s.etat).map(id => sur(nomDe(p, id), `Confirmer : retirer ${nomDe(p, id)}`, () => { g.sortir(); p.arbitre.commande("partir", id); })))]); })],
       sur("Quitter la partie", "Confirmer : quitter", () => quitter(p))));
