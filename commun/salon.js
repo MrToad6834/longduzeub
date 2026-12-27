@@ -172,23 +172,28 @@ const Salon = (() => {
     async fermer() { if (!this.estHote) return; try { await this.f.updateDoc(this.ref, { expire: this.f.Timestamp.fromMillis(1000), battement: this.f.serverTimestamp() }); await this._nettoyer("prives", "canaux", "positions", "actions", "joueurs"); } catch {} this._terminer("ferme", true); await this.f.deleteDoc(this.ref).catch(() => {}); }
   }
 
-  async function creer(jeu, longue = false) {
+  const nettoyer = saisie => String(saisie).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // `choisi` : code affiché par la TV. Si quelqu'un vient d'ouvrir cette partie, on la rejoint au lieu de l'écraser.
+  async function creer(jeu, longue = false, choisi = "", max = 60) {
+    if (choisi) { choisi = nettoyer(choisi); if (!/^[A-HJ-NP-Z2-9]{6}$/.test(choisi)) throw new Error("Ce code n'est pas celui d'une TV. Vérifie-le à l'écran."); }
     const cle = longue ? jeu : "", souvenir = souvenirDe(cle);
     const b = await Compte.connecter(), { getDoc, setDoc, serverTimestamp, Timestamp } = b.f;
     const vieux = souvenir.lire(); // un seul salon à la fois : on efface le précédent si c'était le mien
     if (vieux.code && vieux.hote) { const p = new Partie(b, vieux.code, cle); p.hote = b.id; await p.fermer().catch(() => {}); }
     for (let k = 0; ; k++) {
-      const p = new Partie(b, code6(), cle), d = await getDoc(p.ref);
-      if (d.exists() && k < 5) continue;
-      await setDoc(p.ref, { jeu, hote: b.id, phase: "attente", partie: 0, etat: "{}", battement: serverTimestamp(), expire: Timestamp.fromMillis(Date.now() + (longue ? JOUR : VIE)) });
-      await p._entrer(); await p._brancher(); souvenir.ecrire({ code: p.code, jeu, hote: true, t: Date.now() }); return p;
+      const p = new Partie(b, choisi || code6(), cle), d = await getDoc(p.ref);
+      if (choisi && d.exists()) { if (d.data().expire.toMillis() > Date.now()) return rejoindre(choisi, jeu, max, longue); await b.f.deleteDoc(p.ref).catch(() => {}); }
+      else if (d.exists() && k < 5) continue;
+      const ecrit = setDoc(p.ref, { jeu, hote: b.id, phase: "attente", partie: 0, etat: "{}", battement: serverTimestamp(), expire: Timestamp.fromMillis(Date.now() + (longue ? JOUR : VIE)) });
+      if (choisi) try { await ecrit; } catch (e) { if (e.code === "permission-denied" && (await getDoc(p.ref)).exists()) return rejoindre(choisi, jeu, max, longue); throw e; }
+      await ecrit; await p._entrer(); await p._brancher(); souvenir.ecrire({ code: p.code, jeu, hote: true, t: Date.now() }); return p;
     }
   }
   async function rejoindre(saisie, jeu, max = 60, longue = false) {
-    const code = String(saisie).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const code = nettoyer(saisie);
     if (!/^[A-Z2-9]{6}$/.test(code)) throw new Error("Le code a 6 caractères, par exemple K7PRZM.");
     const b = await Compte.connecter(), p = new Partie(b, code, longue ? jeu : ""), d = await b.f.getDoc(p.ref);
-    if (!d.exists() || d.data().expire.toMillis() < Date.now()) throw new Error("Aucune partie avec ce code. Vérifie-le avec l'hôte.");
+    if (!d.exists() || d.data().expire.toMillis() < Date.now()) throw Object.assign(new Error("Aucune partie avec ce code. Vérifie-le avec l'hôte."), { absente: code });
     const v = d.data(); if (v.jeu !== jeu) throw new Error("Ce code est celui d'un autre jeu. Ouvre le bon jeu depuis le menu.");
     const deja = (await b.f.getDoc(p.sous("joueurs", b.id))).exists();
     if (v.phase === "jeu" && !deja) throw new Error("La partie a déjà commencé. Attends la prochaine, puis réessaie.");
@@ -206,16 +211,18 @@ const Salon = (() => {
   const FLECHE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>';
   function entete(titre, retour) { const r = el("button", { type: "button", "aria-label": "Retour", onclick: retour }); r.innerHTML = FLECHE; return el("header", { class: "haut" }, r, el("h1", {}, titre)); }
 
-  function ouvrir({ jeu, titre, min = 2, max = 20, reglages, longue = false }) {
+  function ouvrir({ jeu, titre, min = 2, max = 20, reglages, longue = false, tv = false }) {
     return new Promise(ok => {
       const e = voile(); let fini = false;
       const sortir = v => { if (!fini) { fini = true; e.fermer(); ok(v); } };
       const entrer = s => { if (fini) return s.quitter(); salle(e, s, { titre, min, max, reglages, sortir }); };
       async function accueil(message = "") {
-        const mot = el("p", { class: "salon-mot", role: "status" }, message), boutons = [];
+        const mot = el("p", { class: "salon-mot", role: "status" }, message), boutons = [], ouvrirTV = el("div", { class: "salon-bloc" });
         const essayer = f => async ev => { ev?.preventDefault(); if (!Compte.moi().pseudo) { const p = pseudo.value.trim(); if (!p) { mot.textContent = "Choisis d'abord ton pseudo."; pseudo.focus(); return; } Compte.modifier({ pseudo: p }).catch(() => {}); }
-          boutons.forEach(b => b.disabled = true); mot.textContent = "Connexion…";
-          try { entrer(await f()); } catch (x) { console.warn(x); if (fini) return; mot.textContent = phrase(x); boutons.forEach(b => b.disabled = false); } };
+          boutons.forEach(b => b.disabled = true); mot.textContent = "Connexion…"; ouvrirTV.replaceChildren();
+          try { entrer(await f()); } catch (x) { console.warn(x); if (fini) return; mot.textContent = phrase(x); boutons.forEach(b => b.disabled = false);
+            // Avec `tv`, la TV affiche un code avant que la partie existe : le premier qui le tape ouvre la partie.
+            if (tv && x.absente) { mot.textContent = "Personne n'a encore ouvert cette partie. Si ce code est affiché sur la TV, ouvre-la."; ouvrirTV.replaceChildren(el("button", { class: "btn fort", type: "button", onclick: essayer(() => creer(jeu, longue, x.absente, max)) }, "Ouvrir la partie de la TV")); } } };
         const pseudo = el("input", { class: "champ", id: "salon-pseudo", maxlength: 16, autocomplete: "nickname", enterkeyhint: "done" });
         const code = el("input", { class: "champ salon-code", id: "salon-code", maxlength: 7, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "K7PRZM", "aria-label": "Code de la partie", enterkeyhint: "go" });
         code.value = (new URLSearchParams(location.search).get("code") ?? "").slice(0, 6).toUpperCase();
@@ -224,7 +231,7 @@ const Salon = (() => {
         if (v.code && v.jeu === jeu && Date.now() - v.t < (longue ? 7 * JOUR : VIE)) { reprise = el("button", { class: "btn fort", type: "button", onclick: essayer(() => rejoindre(v.code, jeu, max, longue)) }, `Reprendre la partie ${v.code}`); boutons.push(reprise); bc.classList.remove("fort"); }
         e.page.replaceChildren(entete(titre, () => { sortir(null); }),
           Compte.moi().pseudo ? "" : el("div", { class: "salon-bloc" }, el("label", { for: "salon-pseudo" }, "Ton pseudo"), pseudo),
-          el("div", { class: "salon-bloc" }, reprise, bc, el("p", { class: "salon-ou" }, "ou entre le code de l'hôte"), el("form", { class: "salon-rejoindre", onsubmit: essayer(() => rejoindre(code.value, jeu, max, longue)) }, code, br)), mot);
+          el("div", { class: "salon-bloc" }, reprise, bc, el("p", { class: "salon-ou" }, tv ? "ou entre le code de la TV ou d'un ami" : "ou entre le code de l'hôte"), el("form", { class: "salon-rejoindre", onsubmit: essayer(() => rejoindre(code.value, jeu, max, longue)) }, code, br)), mot, ouvrirTV);
       }
       if (!Compte.partage) { e.page.replaceChildren(entete(titre, () => sortir(null)), el("p", { class: "salon-mot" }, "Le jeu en ligne n'est pas activé.")); return; }
       e.accueil = accueil; accueil();

@@ -1,0 +1,7 @@
+// Les jeux qui ont un écran TV. `jeu` est le nom donné à Salon.ouvrir ; adresses vues depuis le dossier tv/.
+//   ecran : la page de la TV, ouverte avec ?code=XXXXXX
+//   page, nom, logo : à remplir seulement si le jeu accepte le code de la TV (Salon.ouvrir({ …, tv: true })) et s'il est dans le menu.
+//                     Il est alors proposé à ceux qui scannent le carré de la TV.
+var ECRANS = [
+  { jeu: "braquage", ecran: "../braquage/tv.html" }
+];
