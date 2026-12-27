@@ -3,7 +3,7 @@
 class Arbitre {
   constructor(s, G) {
     this.s = s; this.G = G; this.vu = {};
-    s.surAction(a => this.recevoir(a));
+    if (!s.tele) s.surAction(a => this.recevoir(a)); // en ligne, la liaison TV tient la boîte des actions : voir relierTV dans jeu.js
     this.h = setInterval(() => { if (!s.estHote) return this.arreter(); if (Moteur.tic(this.G, s.maintenant())) this.publier(); }, 400);
     this.publier();
   }
@@ -50,6 +50,7 @@ class Arbitre {
     canal("morts", c.membres, { ...c, fil: G.fils.morts });
     if (G.fils.village.length) canal("village", G.ordre, { fil: G.fils.village });
     if (change("g", G)) envoi.canaux.arbitre = { membres: [], data: G };
+    if (envoi.etat) s.tele?.ecrire(envoi.etat, { leger: true }); // tout de suite sur la TV, avant le passage par Firestore
     return s.ecrireTout(envoi).catch(() => { this.vu = {}; });
   }
 }

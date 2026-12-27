@@ -1,6 +1,6 @@
 // Les phrases du narrateur. Chaque phrase a son fichier dans voix/comedienne/ (même nom) ; durees en secondes.
 // Pour changer une phrase, il faut refaire son fichier son, sinon le texte affiché ne correspondra plus à la voix.
-const NARRATION = {
+var NARRATION = {
   textes: {
     "intro1": "Bienvenue au village. Ici, on ferme les volets très tôt. Et personne n'ose demander pourquoi.",
     "intro2": "Approchez, approchez. Je vais vous raconter l'histoire d'un village tranquille, au bord d'une forêt qui ne l'était pas du tout.",

@@ -4,6 +4,7 @@
 //                     Il est alors proposé à ceux qui scannent le carré de la TV.
 var ECRANS = [
   { jeu: "braquage", ecran: "../braquage/tv.html" },
+  { jeu: "loup-garou", ecran: "../loup-garou/tv.html", page: "../loup-garou/", nom: "Loup-garou", logo: "../loup-garou/logo.svg" },
   { jeu: "bon-ordre", ecran: "../bon-ordre/tv.html", page: "../bon-ordre/", nom: "Le bon ordre", logo: "../bon-ordre/logo.svg" },
   { jeu: "dessin", ecran: "../dessin/tv.html", page: "../dessin/", nom: "Dessin en direct", logo: "../dessin/logo.svg" },
   { jeu: "rafale", ecran: "../rafale/tv.html", page: "../rafale/", nom: "Mini-jeux en rafale", logo: "../rafale/logo.svg" },

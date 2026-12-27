@@ -1,7 +1,7 @@
 // La voix de la narratrice : un seul lecteur audio, les phrases de voix/comedienne/ (mêmes noms que dans narration.js), rien d'autre.
 const Narrateur = (() => {
   const CLE = "longduzeub.loup-garou.voix", pretes = new Map(), boutons = new Set();
-  let coupe = false, lecteur = null, jeton = 0, enRoute = false;
+  let avertir = null, coupe = false, lecteur = null, jeton = 0, enRoute = false;
   try { coupe = localStorage.getItem(CLE) === "non"; } catch {}
   // iPhone n'autorise un lecteur que s'il a démarré pendant un geste : on joue un silence au premier toucher.
   const silence = () => { const o = new Uint8Array(844).fill(128), v = new DataView(o.buffer), t = (p, x) => [...x].forEach((c, i) => v.setUint8(p + i, c.charCodeAt(0)));
@@ -40,8 +40,8 @@ const Narrateur = (() => {
     b.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HAUT}${coupe ? CROIX : ONDES}</svg>`;
     b.setAttribute("aria-label", coupe ? "Remettre la voix de la narratrice" : "Couper la voix de la narratrice");
   }
-  function couper(v) { coupe = v; try { localStorage.setItem(CLE, v ? "non" : "oui"); } catch {} if (v) taire(); else preparer(); boutons.forEach(b => b.isConnected ? dessiner(b) : boutons.delete(b)); }
+  function couper(v) { coupe = v; try { localStorage.setItem(CLE, v ? "non" : "oui"); } catch {} if (v) taire(); else preparer(); if (avertir) avertir(); boutons.forEach(b => b.isConnected ? dessiner(b) : boutons.delete(b)); }
   Sons.reglage({ nom: "Voix de la narratrice", lire: () => !coupe, changer: oui => couper(!oui) });
   function bouton() { const b = document.createElement("button"); b.type = "button"; b.className = "son"; b.onclick = () => couper(!coupe); boutons.add(b); dessiner(b); return b; }
-  return { dire, taire, preparer, couper, coupe: () => coupe, bouton };
+  return { dire, taire, preparer, couper, coupe: () => coupe, bouton, surCoupure: fn => { avertir = fn; return () => { if (avertir === fn) avertir = null; }; } };
 })();
