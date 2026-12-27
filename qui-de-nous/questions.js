@@ -410,4 +410,126 @@ arriverait à se coincer la tête dans une barrière
 aurait besoin d'un mode d'emploi pour vivre
 porterait plainte contre la pluie
 ferait peur à un vampire`,
+"Trash": `
+vomirait dans le sac de quelqu'un d'autre
+ferait pipi dans la piscine sans aucune honte
+ne se lave pas les mains en sortant des toilettes
+porterait le même caleçon trois jours de suite
+lâche un pet et accuse le chien
+lâche un pet dans l'ascenseur juste avant d'en sortir
+boucherait les toilettes chez les parents de quelqu'un et partirait sans rien dire
+se cure le nez en pensant que personne ne le voit
+a déjà mangé ses crottes de nez passé dix ans
+pue le plus des pieds
+a la pire haleine au réveil
+passerait une semaine entière sans se doucher
+utiliserait la brosse à dents de quelqu'un d'autre sans le dire
+sentirait ses chaussettes pour savoir si elles sont encore mettables
+laisse des poils partout dans la douche
+rote le plus fort à table
+ferait pipi dans une bouteille pendant un trajet
+ferait caca dans la nature sans hésiter une seconde
+aurait un accident de ventre au pire moment
+raconte ses passages aux toilettes en détail
+garde des assiettes moisies dans sa chambre
+mangerait un truc tombé par terre dans le métro
+lécherait une barre du métro pour vingt euros
+boirait l'eau d'une chaussure pour cinquante euros
+se raserait la tête pour cent euros
+se ferait tatouer le visage après un pari
+se ferait tatouer le prénom de son ex
+finirait la soirée la tête dans les toilettes
+se réveillerait dans un jardin inconnu en slip
+rentrerait de soirée avec une seule chaussure et aucun souvenir
+appellerait son ex à quatre heures du matin
+embrasserait quelqu'un et oublierait son prénom
+embrasserait l'ex d'un ami
+embrasserait quelqu'un de cette pièce pour cent euros
+a embrassé la personne la plus louche
+courrait tout nu dans la rue pour mille euros
+irait sur une plage naturiste sans le moindre stress
+finirait au poste de police en pyjama
+finirait en garde à vue pour une raison ridicule
+insulterait un policier sans s'en rendre compte
+se battrait pour une place de parking
+se prendrait une claque totalement méritée
+insulte le plus au volant
+aurait l'historique internet le plus honteux
+enverrait une photo gênante au groupe de la famille
+se ferait surprendre tout nu par le voisin
+rirait à un enterrement
+tomberait dans la tombe pendant un enterrement
+renverserait les cendres de la grand-mère
+serait enterré avec son téléphone
+a le plus gros melon
+est le plus gros crevard
+a le plus de culot sans aucun talent
+sent la défaite rien qu'en entrant dans une pièce
+a le plus besoin d'une thérapie
+ferait fuir son propre psy
+craquerait en premier et claquerait la porte du groupe
+serait le plus insupportable après trois jours enfermés ensemble
+mériterait une amende pour ses goûts musicaux
+s'habille comme s'il avait perdu un pari`,
+"Coups bas": `
+trahirait le groupe pour cinquante euros
+planterait ses amis pour un rendez-vous
+parle le plus dans le dos des autres
+a déjà mal parlé de quelqu'un ici cette semaine
+sourit aux gens qu'il déteste
+a un groupe secret sans l'un de nous
+ferait une capture d'écran de tes confidences
+balancerait tout le monde à la police pour s'en sortir
+laisserait un ami payer l'amende à sa place
+volerait le crush d'un ami
+sortirait avec le frère ou la sœur d'un ami
+sortirait avec quelqu'un seulement pour son argent
+tromperait quelqu'un et se ferait griller en deux heures
+fouillerait le téléphone de l'autre
+espionne son ex avec un faux compte
+larguerait quelqu'un le jour de son anniversaire
+larguerait quelqu'un juste avant Noël pour économiser un cadeau
+ferait semblant d'être malade pour éviter un ami
+ferait semblant de ne pas te voir dans la rue
+oublierait un ami sur une aire d'autoroute
+ment le plus sur son âge, son salaire ou ses exploits
+a le plus gros secret que personne ici ne connaît
+cache un truc au groupe en ce moment même
+craquerait en premier au détecteur de mensonges
+a menti pendant cette partie
+voterait contre son meilleur ami sans réfléchir
+revendrait le cadeau que tu viens de lui faire
+dirait « il est super » devant un cadeau et le jetterait ensuite
+mangerait ton repas dans le frigo et accuserait un autre
+casserait ton téléphone et te laisserait le découvrir
+rayerait une voiture et partirait en courant
+volerait dans un hôtel tout ce qui n'est pas vissé
+volerait le pourboire sur la table
+ferait payer l'essence à ses amis au centime près
+doit de l'argent à tout le monde
+se servirait de sa grand-mère comme excuse
+inventerait la mort d'un proche pour éviter le travail
+sécherait un enterrement pour une soirée
+draguerait à un enterrement
+draguerait le témoin à son propre mariage
+s'enfuirait le jour de son mariage
+épouserait quelqu'un pour l'héritage
+divorcerait au bout d'une semaine
+coucherait son meilleur ami par terre et garderait tout le lit
+lirait ton journal intime à voix haute
+raconterait ton pire souvenir à tes beaux-parents
+ruinerait une amitié pour une partie de cartes
+pousserait quelqu'un pour monter dans le dernier canot de sauvetage
+mangerait les autres en premier après un crash d'avion
+serait mangé en premier après un crash d'avion
+ferait le meilleur tueur en série de film
+aurait un corps caché dans son jardin
+aiderait à cacher un corps sans poser de question
+demanderait d'abord combien ça paie
+deviendrait dictateur en moins d'un mois
+serait détesté dans une émission de téléréalité
+ferait pleurer un enfant par accident
+dirait à un enfant que le père Noël n'existe pas
+souffle sur les bougies des autres
+serait le premier exclu si on devait virer quelqu'un du groupe`,
 }).map(([theme, texte]) => [theme, texte.trim().split("\n")]));

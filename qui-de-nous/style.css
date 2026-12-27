@@ -72,3 +72,10 @@ button.tete{cursor:pointer}button.tete:active{transform:scale(.96)}
 #fenetre .champ,#fenetre .btn:not(.fort){background:#34345a}
 @media(prefers-reduced-motion:reduce){.affiche .main,.elus.anime .av.geant{animation:none}.tete,.bascule i::before{transition:none}}
 @media(max-width:359px){.grille{--c:3!important}}
+/* Un seul téléphone */
+.passe{margin:0;font-size:30px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}p.passe{font-size:22px}
+.vide p{margin:0}.vide .av.geant{width:min(148px,24vh);height:min(148px,24vh)}
+.ajout{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.nom{flex:1;font-weight:600;overflow-wrap:anywhere}
+.oter{width:44px;height:44px;margin-right:-8px;border:0;background:none;color:var(--doux);font-size:26px;line-height:1;cursor:pointer}
+.bas .btn:not(.lien)+.btn:not(.lien){margin-top:6px}
