@@ -1,0 +1,271 @@
+// Salons en ligne : salle d'attente, joueurs, état partagé, secrets, actions, positions.
+// Mode d'emploi : commentaires ci-dessous et BASE-COMMUNE.md. L'hôte est l'arbitre de la partie.
+const Salon = (() => {
+  const LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", CLE = "longduzeub.salon", VIE = 12 * 3600e3;
+  const code6 = () => [...crypto.getRandomValues(new Uint8Array(6))].map(n => LETTRES[n % 32]).join("");
+  const souvenir = { lire() { try { return JSON.parse(localStorage.getItem(CLE)) ?? {}; } catch { return {}; } }, ecrire(v) { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch {} } };
+  const lireJSON = (t, d) => { try { return t ? JSON.parse(t) : d; } catch { return d; } };
+  const pause = ms => new Promise(ok => setTimeout(ok, ms));
+
+  function phrase(e) {
+    if (e?.code === "permission-denied") return "Firebase refuse l'accès. Si le jeu en ligne n'a encore jamais marché, il faut publier les nouvelles règles Firebase.";
+    if (e?.code === "resource-exhausted") return "La limite gratuite de Firebase est atteinte pour aujourd'hui. Le jeu en ligne revient demain matin.";
+    if (e?.code || !e?.message || /import|fetch|module/i.test(e.message)) return "Pas de connexion. Vérifie ton réseau, puis réessaie.";
+    return e.message;
+  }
+
+  class Partie {
+    constructor(b, code) {
+      this.b = b; this.f = b.f; this.code = code; this.moi = b.id;
+      this.hote = ""; this.phase = "attente"; this.partie = 0; this.jeu = "";
+      this.joueurs = []; this.etat = {}; this.prive = null; this.canaux = {}; this.positions = {};
+      this.fini = false; this._f = {}; this._arrets = {}; this._decalage = 0; this._brut = {}; this._vues = new Set(); this._file = Promise.resolve(); this._battu = 0;
+      this.ref = this.f.doc(b.db, "salons", code);
+    }
+    get estHote() { return this.hote === this.moi; }
+    sous(...c) { return c.length % 2 ? this.f.collection(this.ref, ...c) : this.f.doc(this.ref, ...c); }
+    maintenant() { return Date.now() + this._decalage; }
+
+    // ---- événements
+    ecouter(evt, fn) {
+      (this._f[evt] ??= new Set()).add(fn);
+      const v = this._valeur(evt); if (v !== undefined) fn(v);
+      return () => this._f[evt].delete(fn);
+    }
+    _valeur(e) { return { etat: this.etat, joueurs: this.joueurs, prive: this.prive ?? undefined, canaux: this.canaux, positions: this.positions, hote: this.hote }[e]; }
+    _dire(evt, v = this._valeur(evt)) { for (const fn of [...(this._f[evt] ?? [])]) try { fn(v); } catch (e) { console.error(e); } }
+
+    async _brancher() {
+      const { onSnapshot, query, where, orderBy } = this.f;
+      const rate = nom => e => { console.warn("salon", nom, e.code); if (nom === "salon" || nom === "joueurs") this._pourquoi(); };
+      let pret; const debut = new Promise(ok => pret = ok);
+      this._arrets.salon = onSnapshot(this.ref, d => {
+        if (!d.exists()) { if (!d.metadata.fromCache) this._terminer("ferme"); return; }
+        const v = d.data();
+        if (d.metadata.hasPendingWrites && this.hote && v.hote !== this.hote) return; // changement d'hôte pas encore accepté
+        const avant = { hote: this.hote, phase: this.phase, partie: this.partie };
+        this.jeu = v.jeu; this.hote = v.hote; this.phase = v.phase; this.partie = v.partie;
+        this._battement = v.battement?.toMillis() ?? this._battement;
+        if (!this._attend && v.etat !== this._brut.etat) { this._brut.etat = v.etat; this.etat = lireJSON(v.etat, {}); this._dire("etat"); }
+        if (avant.hote !== this.hote) { this._role(); this._dire("hote"); }
+        if (avant.phase === "jeu" && this.phase === "attente") { this._maData = {}; this.f.updateDoc(this.sous("joueurs", this.moi), { data: "{}" }).catch(() => {}); }
+        if (avant.phase !== this.phase || avant.partie !== this.partie) this._dire("phase", this.phase);
+        pret();
+      }, rate("salon"));
+      this._arrets.joueurs = onSnapshot(this.sous("joueurs"), l => {
+        const vu = l.docs.map(d => { const v = d.data({ serverTimestamps: "estimate" }); return { id: d.id, pseudo: v.pseudo, photo: v.photo, style: lireJSON(v.style, {}), data: lireJSON(v.data, {}), arrive: v.arrive?.toMillis() ?? 0, moi: d.id === this.moi }; })
+          .sort((a, c) => a.arrive - c.arrive || (a.id < c.id ? -1 : 1));
+        if (!l.metadata.fromCache && this._dedans && !vu.some(j => j.moi)) return this._terminer("exclu");
+        if (vu.some(j => j.moi)) this._dedans = true;
+        const t = JSON.stringify(vu); if (t !== this._brut.joueurs) { this._brut.joueurs = t; this.joueurs = vu; this._dire("joueurs"); }
+      }, rate("joueurs"));
+      this._arrets.prive = onSnapshot(this.sous("prives", this.moi), d => { const t = d.data()?.data; if (t !== this._brut.prive) { this._brut.prive = t; this.prive = lireJSON(t, null); this._dire("prive", this.prive); } }, rate("prive"));
+      await Promise.race([debut, pause(12000).then(() => { throw Object.assign(new Error(), { code: "unavailable" }); })]);
+      this._horloge = setInterval(() => this._veiller(), 5000);
+    }
+    async _pourquoi() {
+      if (this.fini) return; let raison = "perdu";
+      try { const d = await this.f.getDoc(this.ref); if (!d.exists() || d.data().expire.toMillis() < this.maintenant()) raison = "ferme"; else if (!(await this.f.getDoc(this.sous("joueurs", this.moi))).exists()) raison = "exclu"; } catch {}
+      this._terminer(raison);
+    }
+    // L'hôte voit tous les secrets, les autres seulement les leurs.
+    _role() {
+      const { onSnapshot, query, where, orderBy } = this.f, h = this.estHote;
+      for (const k of ["canaux", "positions", "actions"]) { this._arrets[k]?.(); delete this._arrets[k]; }
+      const suivre = (nom, q, lire) => { this._arrets[nom] = onSnapshot(q, l => { const v = Object.fromEntries(l.docs.map(d => [d.id, lire(d)])), t = JSON.stringify(v); if (t !== this._brut[nom]) { this._brut[nom] = t; this[nom] = v; this._dire(nom); } }, e => console.warn("salon", nom, e.code)); };
+      suivre("canaux", h ? this.sous("canaux") : query(this.sous("canaux"), where("membres", "array-contains", this.moi)), d => lireJSON(d.data().data, null));
+      if (this._gps) this._suivrePositions(suivre, h);
+      this._suivre = suivre;
+      if (h) this._arrets.actions = onSnapshot(query(this.sous("actions"), orderBy("t")), l => {
+        for (const c of l.docChanges()) if (c.type !== "removed" && !c.doc.metadata.hasPendingWrites && !this._vues.has(c.doc.id)) { this._vues.add(c.doc.id); const v = c.doc.data(); this._traiter({ id: c.doc.id, de: v.de, type: v.type, data: lireJSON(v.data, null), t: v.t?.toMillis() }); }
+      }, e => console.warn("salon actions", e.code));
+    }
+    _suivrePositions(suivre, h) {
+      const { query, where } = this.f;
+      suivre("positions", h ? this.sous("positions") : query(this.sous("positions"), where("pour", "array-contains-any", [this.moi, "tous"])), d => lireJSON(d.data().data, {}));
+    }
+    // À appeler pour recevoir les positions (évite des lectures aux jeux qui n'en ont pas besoin).
+    suivrePositions() { if (!this._gps) { this._gps = true; if (this._suivre) this._suivrePositions(this._suivre, this.estHote); } }
+    _traiter(a) {
+      (this._attente ??= []).push(a);
+      this._file = this._file.then(async () => {
+        while (!this._surAction && !this.fini) await pause(150);
+        if (this.fini) return; this._attente.shift();
+        try { await this._surAction(a); await this._vider(); } catch (e) { console.error(e); }
+        this.f.deleteDoc(this.sous("actions", a.id)).catch(() => {});
+      });
+    }
+    // Battement de l'hôte ; si l'hôte a disparu, un autre téléphone allumé prend sa place.
+    _veiller() {
+      if (this.fini || document.hidden || !this._battement) return;
+      const age = this.maintenant() - this._battement;
+      if (this.estHote) { if (age > 22000) this.f.updateDoc(this.ref, { battement: this.f.serverTimestamp() }).catch(() => {}); }
+      else if (age > 65000 && !this._reprise) {
+        this._reprise = true;
+        pause(Math.random() * 4000).then(async () => { if (this.maintenant() - this._battement > 60000) await this.f.updateDoc(this.ref, { hote: this.moi, battement: this.f.serverTimestamp() }); }).catch(() => {}).finally(() => setTimeout(() => this._reprise = false, 10000));
+      }
+    }
+
+    // ---- tout le monde
+    async _entrer() {
+      const m = Compte.moi(), t0 = Date.now(), ref = this.sous("joueurs", this.moi), deja = await this.f.getDoc(ref).catch(() => null);
+      const base = { pseudo: m.pseudo, photo: m.photo, style: JSON.stringify(m.style ?? {}).slice(0, 2000) };
+      if (deja?.exists()) { this._maData = lireJSON(deja.data().data, {}); await this.f.updateDoc(ref, base); }
+      else { this._maData = {}; await this.f.setDoc(ref, { ...base, data: "{}", arrive: this.f.serverTimestamp() });
+        const milieu = (t0 + Date.now()) / 2, s = await this.f.getDoc(ref).catch(() => null); const a = s?.data()?.arrive?.toMillis(); if (a) this._decalage = a - milieu; }
+    }
+    agir(type, data = null) { return this.f.setDoc(this.f.doc(this.sous("actions")), { de: this.moi, type, data: JSON.stringify(data), t: this.f.serverTimestamp() }); }
+    maFiche(data) { this._maData = { ...this._maData, ...data }; return this.f.updateDoc(this.sous("joueurs", this.moi), { data: JSON.stringify(this._maData) }); }
+    // position(null) l'efface. Celle d'un salon sans hôte depuis 2 h devient illisible.
+    position(data, pour = "tous") { if (data == null) return this.effacerPosition(); return this.f.setDoc(this.sous("positions", this.moi), { pour: [...new Set([this.moi, ...[].concat(pour)])], data: JSON.stringify(data), t: this.f.serverTimestamp() }); }
+    effacerPosition() { return this.f.deleteDoc(this.sous("positions", this.moi)).catch(() => {}); }
+    async quitter() {
+      if (this.fini) return; const autres = this.joueurs.filter(j => !j.moi);
+      try {
+        await this.effacerPosition();
+        if (this.estHote) { if (!autres.length) return await this.fermer(); await this._vider(); await this.f.updateDoc(this.ref, { hote: autres[0].id, battement: this.f.serverTimestamp() }); }
+        this._terminer("quitte", true); await this.f.deleteDoc(this.sous("joueurs", this.moi));
+      } catch (e) { console.warn(e); } finally { this._terminer("quitte", true); }
+    }
+    _terminer(raison, muet) {
+      if (this.fini) return; this.fini = true; clearInterval(this._horloge); Object.values(this._arrets).forEach(f => f());
+      if (souvenir.lire().code === this.code && raison !== "perdu") souvenir.ecrire({});
+      if (!muet) this._dire("fin", raison);
+    }
+
+    // ---- hôte
+    surAction(fn) { this._surAction = fn; }
+    ecrire(etat) { this.etat = etat; return this.ecrireTout({ etat }); }
+    modifier(champs) { return this.ecrire({ ...this.etat, ...champs }); }
+    prive_(id, data) { return this.ecrireTout({ prives: { [id]: data } }); }
+    canal(nom, membres, data) { return this.ecrireTout({ canaux: { [nom]: { membres, data } } }); }
+    // Écriture groupée : { etat, prives: { id: data }, canaux: { nom: { membres, data } } }. Une donnée null efface.
+    ecrireTout({ etat, prives, canaux } = {}) {
+      if (!this.estHote) return Promise.resolve();
+      const p = this._attend ??= { prives: {}, canaux: {} };
+      if (etat !== undefined) { this.etat = etat; p.etat = true; }
+      Object.assign(p.prives, prives); Object.assign(p.canaux, canaux);
+      if (etat !== undefined) queueMicrotask(() => this._dire("etat"));
+      return p.fin ??= pause(40).then(() => this._vider());
+    }
+    async _vider() {
+      const p = this._attend; if (!p) return;
+      const l = this.f.writeBatch(this.b.db), t = JSON.stringify(this.etat ?? {});
+      if (p.etat) { this._brut.etat = t; l.update(this.ref, { etat: t, battement: this.f.serverTimestamp() }); }
+      for (const [id, d] of Object.entries(p.prives)) d === null ? l.delete(this.sous("prives", id)) : l.set(this.sous("prives", id), { data: JSON.stringify(d) });
+      for (const [n, c] of Object.entries(p.canaux)) c === null ? l.delete(this.sous("canaux", n)) : l.set(this.sous("canaux", n), { membres: c.membres, data: JSON.stringify(c.data) });
+      this._attend = null;
+      try { await l.commit(); } catch (e) { console.warn("salon écriture", e.code); if (e.code === "permission-denied") this._brut.etat = undefined; throw e; }
+    }
+    exclure(id) { return this.f.deleteDoc(this.sous("joueurs", id)); }
+    async _phase(phase, plus) { await this._vider(); await this.f.updateDoc(this.ref, { phase, ...plus, battement: this.f.serverTimestamp() }); }
+    lancer() { return this._phase("jeu", { partie: this.partie + 1 }); }
+    async _nettoyer(...noms) {
+      for (const n of noms) { const l = await this.f.getDocs(this.sous(n)); for (let i = 0; i < l.docs.length; i += 400) { const b = this.f.writeBatch(this.b.db); l.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); } }
+    }
+    async rejouer() { if (!this.estHote) return; await this._vider(); await this._nettoyer("prives", "canaux", "positions", "actions"); this.etat = {}; this._brut.etat = "{}"; await this._phase("attente", { etat: "{}" }); }
+    async fermer() { if (!this.estHote) return; try { await this.f.updateDoc(this.ref, { expire: this.f.Timestamp.fromMillis(1000), battement: this.f.serverTimestamp() }); await this._nettoyer("prives", "canaux", "positions", "actions", "joueurs"); } catch {} this._terminer("ferme", true); await this.f.deleteDoc(this.ref).catch(() => {}); }
+  }
+
+  async function creer(jeu) {
+    const b = await Compte.connecter(), { getDoc, setDoc, serverTimestamp, Timestamp } = b.f;
+    const vieux = souvenir.lire(); // un seul salon à la fois : on efface le précédent si c'était le mien
+    if (vieux.code && vieux.hote) { const p = new Partie(b, vieux.code); p.hote = b.id; await p.fermer().catch(() => {}); }
+    for (let k = 0; ; k++) {
+      const p = new Partie(b, code6()), d = await getDoc(p.ref);
+      if (d.exists() && k < 5) continue;
+      await setDoc(p.ref, { jeu, hote: b.id, phase: "attente", partie: 0, etat: "{}", battement: serverTimestamp(), expire: Timestamp.fromMillis(Date.now() + VIE) });
+      await p._entrer(); await p._brancher(); souvenir.ecrire({ code: p.code, jeu, hote: true, t: Date.now() }); return p;
+    }
+  }
+  async function rejoindre(saisie, jeu, max = 60) {
+    const code = String(saisie).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!/^[A-Z2-9]{6}$/.test(code)) throw new Error("Le code a 6 caractères, par exemple K7PRZM.");
+    const b = await Compte.connecter(), p = new Partie(b, code), d = await b.f.getDoc(p.ref);
+    if (!d.exists() || d.data().expire.toMillis() < Date.now()) throw new Error("Aucune partie avec ce code. Vérifie-le avec l'hôte.");
+    const v = d.data(); if (v.jeu !== jeu) throw new Error("Ce code est celui d'un autre jeu. Ouvre le bon jeu depuis le menu.");
+    const deja = (await b.f.getDoc(p.sous("joueurs", b.id))).exists();
+    if (v.phase === "jeu" && !deja) throw new Error("La partie a déjà commencé. Attends la prochaine, puis réessaie.");
+    await p._entrer();
+    if (!deja && (await b.f.getDocs(p.sous("joueurs"))).size > max) { await b.f.deleteDoc(p.sous("joueurs", b.id)); throw new Error(`Ce salon est complet (${max} joueurs).`); }
+    await p._brancher(); souvenir.ecrire({ code, jeu, hote: v.hote === b.id, t: Date.now() }); return p;
+  }
+
+  // ---- écrans (entrée et salle d'attente)
+  const el = (nom, attrs = {}, ...enfants) => { const e = document.createElement(nom); for (const [k, v] of Object.entries(attrs)) k.startsWith("on") ? e[k] = v : v === true ? e.setAttribute(k, "") : v !== false && v != null && e.setAttribute(k, v); e.append(...enfants.filter(x => x != null)); return e; };
+  function voile() {
+    const v = el("div", { class: "salon-voile", role: "dialog", "aria-modal": "true" }), page = el("main", { class: "page" }); v.append(page); document.body.append(v); document.documentElement.classList.add("salon-ouvert");
+    return { v, page, fermer() { v.remove(); document.documentElement.classList.remove("salon-ouvert"); } };
+  }
+  const FLECHE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>';
+  function entete(titre, retour) { const r = el("button", { type: "button", "aria-label": "Retour", onclick: retour }); r.innerHTML = FLECHE; return el("header", { class: "haut" }, r, el("h1", {}, titre), typeof Sons === "undefined" ? "" : Sons.bouton()); }
+  const son = n => typeof Sons !== "undefined" && Sons.jouer(n);
+
+  function ouvrir({ jeu, titre, min = 2, max = 20, reglages }) {
+    return new Promise(ok => {
+      const e = voile(); let fini = false;
+      const sortir = v => { if (!fini) { fini = true; e.fermer(); ok(v); } };
+      const entrer = s => { if (fini) return s.quitter(); salle(e, s, { titre, min, max, reglages, sortir }); };
+      async function accueil(message = "") {
+        const mot = el("p", { class: "salon-mot", role: "status" }, message), boutons = [];
+        const essayer = f => async ev => { ev?.preventDefault(); if (!Compte.moi().pseudo) { const p = pseudo.value.trim(); if (!p) { mot.textContent = "Choisis d'abord ton pseudo."; pseudo.focus(); return; } Compte.modifier({ pseudo: p }).catch(() => {}); }
+          boutons.forEach(b => b.disabled = true); mot.textContent = "Connexion…"; son("clic");
+          try { entrer(await f()); } catch (x) { console.warn(x); if (fini) return; mot.textContent = phrase(x); son("echec"); boutons.forEach(b => b.disabled = false); } };
+        const pseudo = el("input", { class: "champ", id: "salon-pseudo", maxlength: 16, autocomplete: "nickname", enterkeyhint: "done" });
+        const code = el("input", { class: "champ salon-code", id: "salon-code", maxlength: 7, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "K7PRZM", "aria-label": "Code de la partie", enterkeyhint: "go" });
+        code.value = (new URLSearchParams(location.search).get("code") ?? "").slice(0, 6).toUpperCase();
+        const bc = el("button", { class: "btn fort", type: "button", onclick: essayer(() => creer(jeu)) }, "Créer une partie"), br = el("button", { class: "btn" }, "Rejoindre"); boutons.push(bc, br);
+        const v = souvenir.lire(); let reprise = null;
+        if (v.code && v.jeu === jeu && Date.now() - v.t < VIE) { reprise = el("button", { class: "btn fort", type: "button", onclick: essayer(() => rejoindre(v.code, jeu, max)) }, `Reprendre la partie ${v.code}`); boutons.push(reprise); bc.classList.remove("fort"); }
+        e.page.replaceChildren(entete(titre, () => { son("retour"); sortir(null); }),
+          Compte.moi().pseudo ? "" : el("div", { class: "salon-bloc" }, el("label", { for: "salon-pseudo" }, "Ton pseudo"), pseudo),
+          el("div", { class: "salon-bloc" }, reprise, bc, el("p", { class: "salon-ou" }, "ou entre le code de l'hôte"), el("form", { class: "salon-rejoindre", onsubmit: essayer(() => rejoindre(code.value, jeu, max)) }, code, br)), mot);
+      }
+      if (!Compte.partage) { e.page.replaceChildren(entete(titre, () => sortir(null)), el("p", { class: "salon-mot" }, "Le jeu en ligne n'est pas activé.")); return; }
+      e.accueil = accueil; accueil();
+    });
+  }
+
+  function salle(e, s, { titre, min, max, reglages, sortir }) {
+    const arrets = [], liste = el("ul", { class: "liste salon-joueurs" }), etat = el("p", { class: "salon-mot", role: "status" }), options = el("div", { class: "salon-options" });
+    const lancer = el("button", { class: "btn fort", type: "button", onclick: async () => { lancer.disabled = true; son("succes"); try { await s.lancer(); } catch (x) { etat.textContent = phrase(x); lancer.disabled = false; } } }, "Lancer la partie");
+    const partager = el("button", { class: "btn", type: "button", onclick: async () => { const texte = `Rejoins-moi sur Longduzeub, jeu ${titre}, avec le code ${s.code}`; try { if (navigator.share) await navigator.share({ text: texte }); else { await navigator.clipboard.writeText(s.code); partager.textContent = "Code copié"; } } catch {} } }, "Envoyer le code");
+    const finir = () => { arrets.forEach(f => f()); };
+    e.page.replaceChildren(entete(titre, async () => { son("retour"); finir(); s.quitter(); e.accueil ? e.accueil() : sortir(null); }),
+      el("div", { class: "salon-carton" }, el("span", {}, "Code de la partie"), el("b", {}, s.code), partager), liste, options, el("div", { class: "salon-pied" }, etat, lancer));
+    let nb = 0;
+    const dessiner = () => {
+      const n = s.joueurs.length; if (n > nb && nb) son("carte"); nb = n;
+      liste.replaceChildren(...s.joueurs.map(j => { const li = el("li", {}, Compte.avatar(j), el("div", {}, el("b", {}, j.pseudo), j.id === s.hote ? el("small", {}, "Hôte") : j.moi ? el("small", {}, "Toi") : null));
+        if (s.estHote && !j.moi) { const x = el("button", { type: "button", class: "salon-exclure", "aria-label": "Retirer " + j.pseudo, onclick: () => s.exclure(j.id).catch(() => {}) }); x.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>'; li.append(x); } return li; }));
+      lancer.hidden = !s.estHote; lancer.disabled = n < min || n > max; options.hidden = !s.estHote;
+      etat.textContent = n < min ? `Il faut au moins ${min} joueurs, vous êtes ${n}.` : s.estHote ? `${n} joueurs prêts.` : "L'hôte va lancer la partie.";
+    };
+    if (reglages) reglages(options, s);
+    arrets.push(s.ecouter("joueurs", dessiner), s.ecouter("hote", dessiner));
+    const depart = () => { if (s.phase !== "jeu") return; finir(); sortir(s); };
+    arrets.push(s.ecouter("phase", depart), s.ecouter("fin", r => { finir(); e.accueil?.(r === "exclu" ? "L'hôte t'a retiré de la partie." : r === "perdu" ? "Connexion perdue. Tu peux reprendre la partie." : "L'hôte a fermé la partie."); }));
+    if (!s._retour) { s._retour = true; // après s.rejouer() : la salle d'attente revient, puis « lancement » relance le jeu
+      s.ecouter("phase", p => { if (p === "attente" && s._joue) { s._joue = false; const v = voile(); s._dire("attente", true); salle(v, s, { titre, min, max, reglages, sortir: x => { v.fermer(); if (!x) { location.href = "./"; return; } if (s._f.lancement?.size) s._dire("lancement", s); else location.reload(); } }); } else if (p === "jeu") s._joue = true; }); }
+    if (s.phase === "jeu") s._joue = true;
+    dessiner(); depart();
+  }
+
+  document.head.append(el("style", {}, `
+.salon-voile{position:fixed;inset:0;z-index:50;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--nuit);color:#fff}
+.salon-ouvert body{overflow:hidden}
+.salon-voile main.page{display:flex;flex-direction:column;min-height:100%}
+.salon-bloc{display:grid;gap:12px;margin-bottom:20px}.salon-bloc label{color:var(--doux)}
+.salon-ou{margin:10px 0 0;text-align:center;color:var(--doux)}
+.salon-rejoindre{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.salon-rejoindre .btn{width:auto}
+.salon-code{text-transform:uppercase;letter-spacing:.14em;font-weight:600}
+.salon-mot{min-height:1.4em;margin:8px 0 12px;text-align:center;color:#fff}
+.salon-carton{display:grid;justify-items:center;gap:2px;margin-bottom:16px;padding:16px;border-radius:22px;background:var(--degrade)}
+.salon-carton>b{font-size:42px;line-height:1.15;letter-spacing:.1em;margin-right:-.1em;-webkit-user-select:all;user-select:all}
+.salon-carton .btn{width:auto;min-height:44px;margin-top:8px;background:#0003;font-size:16px}
+.salon-joueurs>li>div{flex:1;overflow-wrap:anywhere}.salon-joueurs b{font-weight:600}.salon-joueurs small{display:block;color:var(--doux);font-size:14px}
+.salon-exclure{display:grid;place-items:center;width:44px;height:44px;margin-right:-8px;padding:0;border:0;border-radius:50%;background:none;color:var(--doux)}
+.salon-options:not(:empty){margin-top:16px}
+.salon-pied{position:sticky;bottom:0;margin-top:auto;padding:14px 0 calc(4px + var(--bas));background:linear-gradient(#1b1b3000,var(--nuit) 22px)}`));
+  return { ouvrir, creer, rejoindre, phrase };
+})();

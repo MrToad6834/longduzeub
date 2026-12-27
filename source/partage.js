@@ -1,7 +1,8 @@
-// Accès au stockage partagé (Firestore). Fichier source : il est assemblé avec Firebase dans partage.js.
+// Accès au stockage partagé (Firestore). Fichier source : assemblé avec Firebase dans partage.js :
+//   npx esbuild source/partage.js --bundle --minify --format=esm --outfile=partage.js   (firebase 13.5.1)
 import { initializeApp } from "firebase/app";
 import { getAuth, signInAnonymously, connectAuthEmulator } from "firebase/auth";
-import { getFirestore, collection, doc, getDocs, setDoc, deleteDoc, connectFirestoreEmulator } from "firebase/firestore/lite";
+import { getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, writeBatch, serverTimestamp, Timestamp } from "firebase/firestore";
 export async function ouvrir(reglages) {
   const { emulateur, ...config } = reglages;
   const app = initializeApp(config), auth = getAuth(app), db = getFirestore(app);
@@ -14,5 +15,7 @@ export async function ouvrir(reglages) {
     lire: async code => (await getDocs(joueurs(code))).docs.map(d => ({ ...d.data(), id: d.id })),
     ecrire: (code, j) => setDoc(doc(joueurs(code), id), j),
     effacer: code => deleteDoc(doc(joueurs(code), id)),
+    // Pour commun/salon.js
+    db, f: { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, writeBatch, serverTimestamp, Timestamp },
   };
 }
