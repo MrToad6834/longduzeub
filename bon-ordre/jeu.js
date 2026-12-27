@@ -111,7 +111,7 @@ function battre() {
   const e = E(); if (!s || s.phase !== "jeu" || !e?.phase) return;
   if (e.phase === "classer") {
     const reste = e.fin - L.maintenant(), barre = scene.querySelector(".temps i");
-    if (barre) { barre.style.transform = `scaleX(${Math.max(0, Math.min(1, reste / 1000 / e.duree))})`; page.classList.toggle("presse", reste < 10000 && !rendue(e)); }
+    if (barre) { barre.style.transform = `scaleX(${Math.max(0, Math.min(1, reste / 1000 / e.duree))})`; page.classList.toggle("presse", reste < 10000 && !rendue(e)); Sons.decompte(cle, Math.ceil(reste / 1000)); }
     if (reste <= 0 && !rendue(e)) rendre();
     else if (copie(e).rendue && !e.faits.includes(s.moi) && Date.now() - remise > 4000) remettre(copie(e)); // l'hôte ne l'a pas encore reçue
     if (s.estHote && !occupe && (reste < -RETARD || s.joueurs.some(j => j.moi) && Moteur.complet(e, presents()))) { occupe = true; changer((x, a) => x.phase === "classer" && x.numero === e.numero ? Moteur.reveler(x, a, L.maintenant()) : false).finally(() => occupe = false); }
@@ -127,7 +127,7 @@ function suivre() {
   if (!e?.phase) { if (s.estHote && s.joueurs.some(j => j.moi)) demarrer(); return; }
   const c = [e.id, e.numero, e.phase, e.phase === "resultat" && !devoile(e) ? "suspense" : ""].join();
   if (c === cle) return pied();
-  cle = c; if (fenetre.open) fenetre.close(); zoneBas = el("div", { class: "bas" });
+  cle = c; if (fenetre.open) fenetre.close(); Sons.commun(e.phase === "classer" ? "envoye" : e.phase === "fin" ? null : devoile(e) ? "revele" : "suspense"); zoneBas = el("div", { class: "bas" });
   if (e.phase === "classer") classer(e); else if (e.phase === "fin") fin(e); else if (devoile(e)) resultat(e);
   else montrer(entete(e), attendre(L.lienTV === "absente" ? "Le bon ordre arrive…" : "Regarde la TV !"));
   pied(); battre();
@@ -139,7 +139,7 @@ function copie(e) { if (memo.copie?.id !== e.id || memo.copie.numero !== e.numer
 const rendue = e => copie(e).rendue || e.faits.includes(s.moi);
 function rendre() {
   const e = E(), c = copie(e); if (e.phase !== "classer" || rendue(e) || !e.gens.some(j => j.id === s.moi)) return;
-  lacher?.(); c.rendue = true; garder(); pied();
+  lacher?.(); Sons.jouer("envoye"); c.rendue = true; garder(); pied();
   remettre(c);
 }
 let remise = 0;
@@ -149,7 +149,7 @@ function classer(e) {
   const c = copie(e); pile = el("ol", { class: "pile", "aria-label": e.q });
   const tuiles = e.noms.map((nom, i) => el("li", { class: "tuile e" + i, tabindex: 0 }, photo(nom), el("b", {}, LETTRES[i]), el("span", {}, nom), el("i")));
   const poser = () => c.ordre.forEach((x, i) => { const t = tuiles[x]; if (!t.classList.contains("prise")) t.style.setProperty("--y", `calc((100% + 8px) * ${i})`); t.setAttribute("aria-label", `${e.noms[x]}, ${rang(i)}`); });
-  const deplacer = (x, vers) => { const de = c.ordre.indexOf(x); if (vers === de || vers < 0 || vers > 4) return; c.ordre.splice(vers, 0, c.ordre.splice(de, 1)[0]); poser(); };
+  const deplacer = (x, vers) => { const de = c.ordre.indexOf(x); if (vers === de || vers < 0 || vers > 4) return; c.ordre.splice(vers, 0, c.ordre.splice(de, 1)[0]); Sons.jouer("carte", { volume: .6 }); poser(); };
   tuiles.forEach((t, x) => {
     t.onkeydown = ev => { const d = { ArrowUp: -1, ArrowDown: 1 }[ev.key]; if (d && !rendue(e)) { ev.preventDefault(); deplacer(x, c.ordre.indexOf(x) + d); garder(); } };
     t.onpointerdown = ev => {
@@ -174,11 +174,12 @@ function pied() {
 }
 function resultat(e) {
   for (const nom of e.ensuite ?? []) new Image().src = `images/${nom}.jpg`;
-  const c = e.copies[s.moi], n = Moteur.justes(c, e.ordre), g = e.gains[s.moi] ?? 0;
+  const c = e.copies[s.moi], n = Moteur.justes(c, e.ordre), g = e.gains[s.moi] ?? 0; if (c) Sons.jouer(n ? "piece" : "faux", { dans: .4, volume: .7 });
   montrer(entete(e), el("p", { class: "gain long" + (n === Moteur.N ? " parfait" : "") }, `+${g}`, el("small", {}, !c ? "Ta réponse n'est pas arrivée à temps." : n === Moteur.N ? "Sans faute !" : n ? `${n} sur ${Moteur.N} à la bonne place` : "Tout est à côté !")),
     el("ol", { class: "liste juste" }, e.ordre.map((x, i) => { const mis = c?.indexOf(x); return el("li", {}, el("span", { class: "vignette e" + x }, photo(e.noms[x]), el("b", {}, LETTRES[x])), el("div", {}, el("b", {}, e.noms[x]), el("small", {}, e.valeurs[x])), c && el("em", { class: mis === i ? "oui" : "" }, mis === i ? "Bien vu" : `Tu l'as mis ${rang(mis)}`)); })), zoneBas);
 }
 function fin(e) {
+  Sons.fin(e.id, e.gagnants.includes(s.moi));
   if (memo.comptee !== e.id) {
     memo.comptee = e.id; garder();
     if (e.gens.some(j => j.id === s.moi)) { Compte.terminer(JEU, e.gagnants.includes(s.moi), { points: e.points[s.moi], parfaits: e.parfaits[s.moi] ?? 0 }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } }

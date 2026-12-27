@@ -59,7 +59,7 @@ var Ecran = (function () {
       var id = e.gens[i].id, b = placer(el("joueur", null, f), 800 - pas * n / 2 + pas * i, 694, pas); avatar(id, tete, b); html("coche", '<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>', b).style.marginLeft = tete / 2 - 26 + "px"; el("nom", nom(id), b); files[id] = b;
     }
     return { el: f, files: files, suivre: function (x) { for (var k in files) if (x.faits.indexOf(k) >= 0) plus(files[k], "pret"); },
-      battre: function (m) { var s = Math.max(0, Math.ceil((e.fin - m) / 1000)); if (chrono.firstChild.nodeValue !== String(s)) { chrono.firstChild.nodeValue = s; if (s <= 10) plus(chrono, "vite"); } } };
+      battre: function (m) { var s = Math.max(0, Math.ceil((e.fin - m) / 1000)); if (chrono.firstChild.nodeValue !== String(s)) { chrono.firstChild.nodeValue = s; Sons.decompte(e.tour, s); if (s <= 10) plus(chrono, "vite"); } } };
   }
 
   /* ---------- La révélation ---------- */
@@ -96,12 +96,12 @@ var Ecran = (function () {
     function battre(maintenant) {
       var d = maintenant - r.t0, i, k;
       for (i = 0; i < n; i++) if (fait < 2 && d >= t.premiere + i * t.pas) for (k = 0; k < 3; k++) { if (k === 1) marques[ids[i]][1].setAttribute("class", "vu"); else plus(marques[ids[i]][k], "vu"); }
-      if (d >= t.aiguille && fait === 0) { fait = 1; plus(f, "cherche"); animer(); }
-      if (d >= t.resultat && fait < 2) { fait = 2; if (!(d < t.resultat + 60000)) plus(f, "calme"); var x = pointer(1); plus(f, "trouve");
+      if (d >= t.aiguille && fait === 0) { fait = 1; plus(f, "cherche"); Sons.jouer("elan"); animer(); }
+      if (d >= t.resultat && fait < 2) { fait = 2; if (d < t.resultat + 3000) Sons.jouer("revele"); if (!(d < t.resultat + 60000)) plus(f, "calme"); var x = pointer(1); plus(f, "trouve");
         // Le nombre passe devant les bouts de la règle : on efface celui qu'il cacherait.
         if (x < 560) plus(bouts[0], "cache"); if (x > 1040) plus(bouts[1], "cache");
         for (i = 0; i < n; i++) { var y = r.rep[ids[i]]; plus(marques[ids[i]][0], y.rang === 0 ? "premier" : y.gain ? "marque" : "rate"); marques[ids[i]][1].setAttribute("class", y.rang === 0 ? "vu premier" : y.gain ? "vu" : "vu rate"); } }
-      if (d >= t.points && fait === 2) { fait = 3; plus(f, "fini"); }
+      if (d >= t.points && fait === 2) { fait = 3; plus(f, "fini"); if (d < t.points + 3000) Sons.jouer("piece"); }
     }
     function animer() { if (vue === null || vue.el !== f || fait > 1) return; var p = (heure() - r.t0 - t.aiguille) / t.balayage; pointer(Math.max(0, Math.min(1, p))); if (p < 1) (window.requestAnimationFrame || function (g) { setTimeout(g, 33); })(animer); }
     return { el: f, battre: battre };
@@ -128,7 +128,7 @@ var Ecran = (function () {
     for (i = 0; i < e.gens.length; i++) joueurs[e.gens[i].id] = e.gens[i];
     for (i = 0; i < (o.joueurs || []).length; i++) joueurs[o.joueurs[i].id] = o.joueurs[i];
     k = [e.id, e.tour, e.phase].join();
-    if (k !== cle) { cle = k; scene.innerHTML = ""; vue = e.phase === "question" ? question(e) : e.phase === "revele" ? revelation(e) : podium(e); scene.appendChild(vue.el); }
+    if (k !== cle) { cle = k; if (e.phase === "fin") Sons.fin(e.id); else Sons.jouer(e.phase === "question" ? "nouvelle" : "suspense"); scene.innerHTML = ""; vue = e.phase === "question" ? question(e) : e.phase === "revele" ? revelation(e) : podium(e); scene.appendChild(vue.el); }
     if (vue.suivre) vue.suivre(e); if (vue.battre) vue.battre(heure());
   }
   /* ---------- La salle d'attente ---------- */

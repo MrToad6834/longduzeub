@@ -161,7 +161,7 @@ function suivre() {
   if (!e?.phase) { if (s.estHote && s.joueurs.some(j => j.moi)) demarrer(); return; }
   const c = [e.id, e.manche, e.phase, e.theme].join(), direct = cle === [e.id, e.manche, "vote", e.theme].join();
   if (c === cle) { if (e.phase === "vote") pied(); else if (e.phase === "ecrire") chrono(); return; }
-  cle = c; if (fenetre.open) fenetre.close();
+  cle = c; if (fenetre.open) fenetre.close(); Sons.commun({ vote: "papier", verdict: "revele", manche: "nouvelle" }[e.phase]);
   if (e.phase === "ecrire") s.maintenant() < e.debut - 300 ? tambour(e, c) : ecrire(e);
   else if (e.phase === "vote") voter(e); else if (e.phase === "verdict") verdict(e, direct); else if (e.phase === "manche") manche(e); else fin(e);
 }
@@ -173,10 +173,10 @@ async function tambour(e, c) {
   const l = el("b", { class: "lettre geante" }, e.lettre), mot = el("p", { class: "doux" }, "La lettre est…");
   zoneBas = null; montrer(entete(e), el("div", { class: "vide" }, mot, l, el("ul", { class: "apercu" }, e.themes.map(t => el("li", {}, t)))));
   const fin = e.debut - 1500, lettres = Moteur.FACILES;
-  if (!calme.matches) while (s && cle === c && s.maintenant() < fin) { l.textContent = lettres[Moteur.hasard(lettres.length)]; await pause(60 + 140 * Math.max(0, 1 - (fin - s.maintenant()) / 2000)); }
+  if (!calme.matches) while (s && cle === c && s.maintenant() < fin) { l.textContent = lettres[Moteur.hasard(lettres.length)]; Sons.commun("suspense", { volume: .6 }); await pause(60 + 140 * Math.max(0, 1 - (fin - s.maintenant()) / 2000)); }
   if (cle !== c) return;
-  l.textContent = e.lettre; l.classList.add("fixe"); mot.textContent = "La lettre est";
-  await pause(Math.max(0, e.debut - s.maintenant())); if (s && cle === c) ecrire(E());
+  l.textContent = e.lettre; l.classList.add("fixe"); Sons.commun("revele"); mot.textContent = "La lettre est";
+  await pause(Math.max(0, e.debut - s.maintenant())); if (s && cle === c) { Sons.commun("depart"); ecrire(E()); }
 }
 
 /* Ma feuille reste sur mon téléphone tant que la manche n'est pas finie. */
@@ -203,14 +203,14 @@ function ecrire(e) {
 function chrono() {
   const e = E(), t = scene.querySelector(".temps"); if (!t || e.phase !== "ecrire") return;
   const reste = Math.max(0, e.fin - s.maintenant()), n = Math.ceil(reste / 1000), texte = String(n);
-  if (t.textContent !== texte) { t.textContent = texte; t.closest(".barre").classList.toggle("vite", n <= 10); }
+  if (t.textContent !== texte) { t.textContent = texte; t.closest(".barre").classList.toggle("vite", n <= 10); Sons.decompte(cle, n); }
   scene.querySelector(".piste i").style.transform = `scaleX(${Math.min(1, reste / (e.duree * 1000))})`;
   const p = scene.querySelector(".presse");
-  if (e.premier && p.hidden) { p.hidden = false; p.textContent = e.premier === s.moi ? "Tu as fini en premier !" : `${fiche(e.premier).pseudo} a fini, plus que 10 secondes !`; }
+  if (e.premier && p.hidden) { p.hidden = false; Sons.commun("cloche"); p.textContent = e.premier === s.moi ? "Tu as fini en premier !" : `${fiche(e.premier).pseudo} a fini, plus que 10 secondes !`; }
 }
 function envoyerFeuille(e, fini) {
   const f = feuille(e); if (f.envoyee) return;
-  if (fini) { f.envoyee = true; garder(); document.activeElement?.blur?.(); for (const c of scene.querySelectorAll(".theme input")) c.disabled = true; pied(); }
+  if (fini) { Sons.jouer("envoye"); f.envoyee = true; garder(); document.activeElement?.blur?.(); for (const c of scene.querySelectorAll(".theme input")) c.disabled = true; pied(); }
   s.agir("reponses", { manche: e.manche, textes: f.textes, fini }).catch(x => { if (!fini) return; f.envoyee = false; f.essai = Date.now() + 2000; garder(); rate(x); for (const c of scene.querySelectorAll(".theme input")) c.disabled = false; pied(); });
 }
 function tic() {
@@ -252,7 +252,7 @@ function marquer() {
 }
 function envoyerVote() {
   const e = E(), k = [e.id, e.manche, e.theme].join(); if (aVote(e)) return;
-  memo.vote = k; garder(); pied();
+  memo.vote = k; garder(); pied(); Sons.jouer("envoye");
   s.agir("vote", { manche: e.manche, theme: e.theme, non: [...avis.non], coeur: avis.coeur }).catch(x => { memo.vote = null; garder(); rate(x); pied(); });
 }
 
@@ -291,6 +291,7 @@ function manche(e) {
   pied();
 }
 function fin(e) {
+  Sons.fin(e.id, e.gagnants.includes(s.moi));
   if (memo.comptee !== e.id) {
     memo.comptee = e.id; garder();
     if (e.gens.some(j => j.id === s.moi)) { Compte.terminer(JEU, e.gagnants.includes(s.moi), { points: e.points[s.moi] }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } }

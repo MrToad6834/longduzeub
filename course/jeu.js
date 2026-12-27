@@ -96,7 +96,7 @@ function message(m) {
   if (m.de !== "tv" || !s) return;
   if (m.type === "toi") { toi = m.data; suivre(); if (toi?.etape === "pret" && pret === toi.cle) L.envoyer("tv", "pret", { cle: pret }); }
   if (m.type === "resultat") resultat(m.data);
-  if (m.type === "choc") volant?.choc(m.data);
+  if (m.type === "choc") { volant?.choc(m.data); Sons.jouer({ touche: "glisse", foudre: "tonnerre", tournis: "ressort", caisse: "bonus", accel: "elan" }[m.data], { volume: .5 }); }
 }
 
 /* ---------- Ce qu'on affiche ---------- */
@@ -209,7 +209,7 @@ function entre() {
   montrer("Classement", el("h2", { class: "centre" }, `${pl(e.manche + 1, "course")} sur ${e.courses.length}`), tableau(e), bas);
 }
 function fin() {
-  const e = E(), g = e.gagnants ?? [];
+  const e = E(), g = e.gagnants ?? []; Sons.fin(e.id, g.includes(s.moi));
   if (memo.comptee !== e.id) { memo.comptee = e.id; garder(); if (s.moi in e.points) { Compte.terminer(JEU, g.includes(s.moi), { points: e.points[s.moi] }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } } }
   montrer("Arrivée", el("div", { class: "elus" }, g.map(id => avatar(id, "geant"))), el("h2", { class: "centre" }, g[0] === s.moi ? "Tu gagnes !" : `${nom(g[0] ?? "")} gagne !`), tableau(e), bilan,
     el("div", { class: "bas" }, s.estHote ? bouton("Rejouer", async ev => { ev.target.disabled = true; try { await s.rejouer(); } catch (x) { console.warn(x); ev.target.disabled = false; } }, "fort") : el("p", {}, "L'hôte peut relancer une partie.")));

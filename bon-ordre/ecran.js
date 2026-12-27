@@ -108,13 +108,15 @@ var EcranOrdre = (function () {
   function battre() {
     if (!v || !scene) return; var nom = choisir(), e = v.etat || {}, cle = nom + "|" + (e.id || "") + "|" + (e.numero || "") + "|" + (nom === "attente" ? v.code + JSON.stringify((v.joueurs || []).map(function (j) { return j.id + j.pseudo; })) : ""), t, i, k;
     if (!pieces.coupe && v.coupe && cle === vue) { pieces.coupe = d(scene, "coupe c moyen", 550, 846, 500, 54, "Connexion perdue, un instant…", 30); } else if (pieces.coupe && !v.coupe) { scene.removeChild(pieces.coupe); pieces.coupe = null; }
-    if (cle !== vue) { vue = cle; pieces = {}; scene.innerHTML = ""; scene.className = ""; ECRANS[nom](); }
+    if (cle !== vue) { vue = cle; pieces = {}; scene.innerHTML = ""; scene.className = ""; ECRANS[nom](); if (nom === "classer") Sons.jouer("envoye"); else if (nom === "fin") Sons.fin(e.id); }
     if (nom === "classer") {
       t = Math.max(0, e.fin - heure()) / 1000; k = "scaleX(" + Math.min(1, t / e.duree) + ")"; pieces.temps.style.webkitTransform = k; pieces.temps.style.transform = k; k = String(Math.min(e.duree, Math.ceil(t)));
-      if (pieces.chrono.firstChild.nodeValue !== k) pieces.chrono.firstChild.nodeValue = k; classe(scene, "presse", t <= 10);
+      if (pieces.chrono.firstChild.nodeValue !== k) pieces.chrono.firstChild.nodeValue = k; classe(scene, "presse", t <= 10); Sons.decompte(cle, Math.ceil(t));
       for (i = 0; i < e.gens.length; i++) classe(pieces.joueurs[e.gens[i].id], "fait", e.faits.indexOf(e.gens[i].id) >= 0);
     } else if (nom === "resultat") {
-      t = heure() - e.revele - RYTHME.attente;
+      t = heure() - e.revele - RYTHME.attente; k = t < 0 ? 0 : Math.min(5, Math.floor(t / RYTHME.ligne) + 1);
+      if (k > (pieces.sonnees || 0)) { pieces.sonnees = k; if (t < 5 * RYTHME.ligne) Sons.jouer("revele"); } // une note par ligne, muette si la TV arrive après
+      if (t >= 5 * RYTHME.ligne && !pieces.applaudi) { pieces.applaudi = true; if (t < 5 * RYTHME.ligne + 3000) Sons.jouer("applaudir"); }
       for (i = 0; i < 5; i++) { k = t - i * RYTHME.ligne; classe(pieces.lignes[i], "vu", k >= 0); classe(pieces.lignes[i], "suspense", k < 0 && k >= -RYTHME.ligne); }
       classe(scene, "fini", t >= 5 * RYTHME.ligne);
     } else if (nom === "classement" && !pieces.bouge) { pieces.bouge = true; k = pieces.rangs; setTimeout(function () { for (var r = 0; r < k.length; r++) k[r].e.style.top = k[r].y + "px"; }, 900); }

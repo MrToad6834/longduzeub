@@ -197,7 +197,7 @@ function suivre() {
   if (!e?.phase) { if (s.estHote && s.joueurs.some(j => j.moi)) demarrer(); return; }
   const c = [e.id, e.tour, e.phase].join();
   if (c === cle) return pied();
-  const direct = cle.startsWith(e.id); cle = c; fermerTout();
+  const direct = cle.startsWith(e.id); cle = c; fermerTout(); Sons.commun({ chasse: "depart", vote: "papier", resultat: "revele" }[e.phase]); if (e.phase === "resultat" && direct && e.resultats.some(r => r.gagne)) Sons.commun("applaudir", { volume: .4, dans: .4 });
   if (prise && (prise.tour !== e.tour || e.phase !== "chasse")) { if (!prise.recue && !e.photos.includes(prise.id) && !e.resultats.some(r => r.photo === prise.id)) signaler("Ta photo est arrivée trop tard."); jeter(); }
   ({ chasse: chasser, vote: voter, resultat, fin })[e.phase](e, direct);
 }
@@ -215,8 +215,8 @@ function aiguille(reste, e) {
   if (!cadran?.isConnected) return;
   const n = Math.max(0, Math.min(e.duree, Math.ceil(reste / 1000)));
   cadran.firstChild.textContent = n ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}` : "Terminé !";
-  cadran.lastChild.firstChild.style.transform = `scaleX(${n / e.duree})`; cadran.classList.toggle("vite", n <= 20);
-  if (!n !== cadran.fini) { cadran.fini = !n; pied(); }
+  cadran.lastChild.firstChild.style.transform = `scaleX(${n / e.duree})`; cadran.classList.toggle("vite", n <= 20); Sons.decompte(cle, n);
+  if (!n !== cadran.fini) { cadran.fini = !n; if (!n) Sons.commun("cloche"); pied(); }
 }
 function photographier() {
   const e = E(); if (e?.phase !== "chasse") return;
@@ -228,7 +228,7 @@ appareil.onchange = async () => {
   const encore = () => s && E()?.id === partie && E().phase === "chasse" && E().tour === tour;
   const tard = () => signaler(E()?.phase === "chasse" ? "Le défi a changé, reprends une photo." : "Trop tard, le temps est écoulé.");
   if (!encore()) return tard();
-  zonePrise?.classList.add("charge");
+  Sons.jouer("photo"); zonePrise?.classList.add("charge");
   try {
     const p = await Images.reduire(f); if (!encore()) return tard();
     jeter(); prise = { ...p, tour, partie, id: Array.from(crypto.getRandomValues(new Uint8Array(12)), n => (n % 36).toString(36)).join(""), url: URL.createObjectURL(p.blob) };
@@ -239,7 +239,7 @@ appareil.onchange = async () => {
 function jeter() { if (prise) URL.revokeObjectURL(prise.url); prise = null; }
 async function envoyer() {
   const p = prise; if (!p || !s) return;
-  p.envoyee = true; p.essais = (p.essais ?? 0) + 1; p.t = Date.now(); pied();
+  if (!p.essais) Sons.jouer("envoye"); p.envoyee = true; p.essais = (p.essais ?? 0) + 1; p.t = Date.now(); pied();
   memo.envoi = { partie: p.partie, tour: p.tour, id: p.id }; garder();
   const l = Images.couper(p.texte);
   try { await Promise.all(l.map((d, i) => s.agir("photo", { tour: p.tour, id: p.id, i, n: l.length, d }))); }
@@ -347,6 +347,7 @@ function piedResultat(e) {
 
 /* Fin */
 function fin(e) {
+  Sons.fin(e.id, jeJoue(e) ? e.gagnants.includes(s.moi) : undefined);
   if (memo.comptee !== e.id) {
     memo.comptee = e.id; garder();
     if (jeJoue(e)) { Compte.terminer(JEU, e.gagnants.includes(s.moi), { points: e.points[s.moi] }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } }

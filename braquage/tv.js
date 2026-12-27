@@ -61,7 +61,7 @@
     if (k >= 37 && k <= 40) { bouger(k === 37 ? -1 : k === 39 ? 1 : 0, k === 38 ? -1 : k === 40 ? 1 : 0); e.preventDefault(); }
     else if (k === 8) { effacer(); e.preventDefault(); } else if (c && LETTRES.indexOf(c) >= 0 && !e.ctrlKey && !e.metaKey) taper(c);
   };
-  function quitter(message) { actif = null; clearTimeout(minuterie); etat = null; cache = dernierTexte = ""; garder(".code", null); $("ecran").style.display = $("alerte").style.display = "none"; $("entree").style.display = "block"; code = ""; montrerCode(); mot(message); if (touches[0]) touches[0].focus(); }
+  function quitter(message) { actif = null; clearTimeout(minuterie); etat = null; Sons.musique(null); cache = dernierTexte = ""; garder(".code", null); $("ecran").style.display = $("alerte").style.display = "none"; $("entree").style.display = "block"; code = ""; montrerCode(); mot(message); if (touches[0]) touches[0].focus(); }
 
   /* ---------- Suivi ---------- */
   function suivre(c) { if (actif) return; if (!F) return mot("Le jeu en ligne n'est pas activé."); actif = c; rates = 0; vuBravo = vuFlash = null; mot("Connexion…"); tour(); }
@@ -80,9 +80,15 @@
     });
   }
   function alerte(classe, t, petit) { var a = $("alerte"); a.className = classe; a.firstChild.innerHTML = Decor.propre(t).replace(/ ([!?:])/g, "&nbsp;$1") + (petit ? "<small>" + Decor.propre(petit) + "</small>" : ""); a.style.display = "block"; alerteFin = +new Date() + 2600; }
+  Sons.musique(null); // la musique commence sur la TV quand les téléphones se taisent
+  function sonner() {
+    Sons.musique(etat.id ? "braquage" : null); if (!etat.id) return; if (etat.phase === "fin") return Sons.fin(etat.id, !!etat.gagne);
+    if (etat.phase === "jeu") Sons.scene("etape|" + etat.id + etat.etape, "coffre");
+  }
   function nouvelles() {
+    sonner();
     var b = etat.bravo ? etat.id + etat.bravo.n : "", f = etat.flash ? etat.id + etat.flash.n : "";
-    if (vuBravo !== null) { if (b && b !== vuBravo) alerte("bravo", etat.bravo.texte); else if (f && f !== vuFlash) alerte(etat.flash.cout === 45 ? "aide" : "", etat.flash.texte, "−" + etat.flash.cout + " secondes"); }
+    if (vuBravo !== null) { if (b && b !== vuBravo) { Sons.jouer("bon"); alerte("bravo", etat.bravo.texte); } else if (f && f !== vuFlash) Sons.jouer(etat.flash.cout === 45 ? "papier" : "faux"), alerte(etat.flash.cout === 45 ? "aide" : "", etat.flash.texte, "−" + etat.flash.cout + " secondes"); }
     vuBravo = b; vuFlash = f;
   }
 

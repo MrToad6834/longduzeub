@@ -153,15 +153,16 @@ function suivre() {
   if (!s || s.phase !== "jeu") return;
   const e = E();
   if (!e?.phase) { if (s.estHote && s.joueurs.some(j => j.moi)) { const p = Moteur.creer(s.joueurs, { ...memo, univers: memo.univers === "hasard" ? Object.keys(UNIVERS)[Moteur.hasard(Object.keys(UNIVERS).length)] : memo.univers }); envoyes = ""; publier(p.etat, p.arbitre); } return; }
+  Sons.tv((e.tv || s.essai && parent !== window) && !ecranIci); // en mode bots, la TV simulée est juste au-dessus
   annoncer(e); habiller(U());
   const c = [e.id, e.phase, e.etape].join();
-  if (e.phase === "jeu") { if (c !== cle) { cle = c; saisie = {}; if (fenetre.open) fenetre.close(); etape(e); } else rafraichir(e); return; }
+  if (e.phase === "jeu") { if (c !== cle) { cle = c; saisie = {}; if (fenetre.open) fenetre.close(); Sons.commun("coffre"); etape(e); } else rafraichir(e); return; }
   if (c === cle) return; cle = c; if (fenetre.open) fenetre.close();
   e.phase === "plan" ? plan(e) : fin(e);
 }
 function annoncer(e) {
   const b = e.bravo ? e.id + e.bravo.n : "", f = e.flash ? e.id + e.flash.n : "";
-  if (vuBravo !== null) { if (b && b !== vuBravo) signaler(e.bravo.texte, "vert"); else if (f && f !== vuFlash) { signaler(`${e.flash.texte} −${e.flash.cout}\u00a0s`, e.flash.cout === Moteur.AIDE ? "" : "rouge"); if (e.flash.cout !== Moteur.AIDE) { scene.classList.remove("secoue"); void scene.offsetWidth; scene.classList.add("secoue"); } } }
+  if (vuBravo !== null) { if (b && b !== vuBravo) { Sons.commun("bon"); signaler(e.bravo.texte, "vert"); } else if (f && f !== vuFlash) { Sons.commun(e.flash.cout === Moteur.AIDE ? "papier" : "faux"); signaler(`${e.flash.texte} −${e.flash.cout}\u00a0s`, e.flash.cout === Moteur.AIDE ? "" : "rouge"); if (e.flash.cout !== Moteur.AIDE) { scene.classList.remove("secoue"); void scene.offsetWidth; scene.classList.add("secoue"); } } }
   vuBravo = b; vuFlash = f;
 }
 
@@ -177,7 +178,7 @@ function plan(e) {
 }
 
 /* ---- Une étape */
-function chrono() { const e = E(); if (e?.phase !== "jeu") return; const r = (e.fin - s.maintenant()) / 1000; titre.textContent = Decor.minutes(r); titre.className = "chrono" + (r < 60 ? " presse" : ""); }
+function chrono() { const e = E(); if (e?.phase !== "jeu") return; const r = (e.fin - s.maintenant()) / 1000; titre.textContent = Decor.minutes(r); titre.className = "chrono" + (r < 60 ? " presse" : ""); Sons.decompte(e.id, Math.ceil(r)); if (r < 60 && r > 55) Sons.scene("minute|" + e.id, "alerte", { volume: .5 }); }
 function etape(e) {
   zones = { vue: el("div"), sais: el("div", { class: "bloc" }), agir: el("div", { class: "bloc" }), aide: el("div", { class: "bloc" }), cles: {} };
   montrer("", el("div", { class: "centre" }, el("p", { class: "numero" }, `Étape ${e.etape + 1} sur ${e.etapes.length}`), el("h2", {}, infos(e)[0]), e.univers !== "classique" && el("p", { class: "legende" }, infos(e)[1]), el("p", { class: "doux but" }, Moteur.ETAPES[e.type].but(U()))), zones.vue, zones.sais, zones.agir, zones.aide);
@@ -283,6 +284,7 @@ const ACTIONS = {
 
 /* ---- Fin */
 function fin(e) {
+  Sons.commun(e.gagne ? "piece" : "alerte", { volume: .6 }); Sons.fin(e.id, e.gagne);
   if (memo.comptee !== e.id) {
     memo.comptee = e.id; if (e.somme > memo.record && !s.essai) { memo.nouveau = memo.record ? e.id : ""; memo.record = e.somme; } garder();
     if (e.gens.some(j => j.id === s.moi)) { Compte.terminer(JEU, e.gagne, { butin: e.somme }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } }

@@ -122,7 +122,7 @@ function jouerVue() {
   const t = v.ph === "compte" ? ["Manche " + v.m, "Repère ta couleur sur la TV"] : v.ph === "bilan" ? [v.g === 1 ? "Manche gagnée !" : v.g === 0 ? "Manche perdue" : "Match nul", "La suite arrive sur la TV"] : v.viv ? ["", ""] : ["Tank détruit", "Vise et lâche des bombes"];
   parts.mot.replaceChildren(...(t[0] ? [el("b", {}, t[0]), el("span", {}, t[1])] : []));
   const b = jeu && v.viv ? v.bonus : []; parts.bonus.replaceChildren(...b.map(n => { const c = el("canvas", { width: 80, height: 80 }), x = c.getContext("2d"); x.scale(2, 2); Dessin.bonus(x, n, 20, 20, 18); return el("span", {}, c, Dessin.NOMS[n]); }));
-  if (v.touche > vuTouche) { ecran.classList.remove("touche"); void ecran.offsetWidth; ecran.classList.add("touche"); navigator.vibrate?.(v.viv ? 120 : [200, 80, 200]); } vuTouche = v.touche;
+  if (v.touche > vuTouche) { Sons.jouer(v.viv ? "impact" : "explosion"); ecran.classList.remove("touche"); void ecran.offsetWidth; ecran.classList.add("touche"); navigator.vibrate?.(v.viv ? 120 : [200, 80, 200]); } vuTouche = v.touche;
   if (v.bombe && v.bombe[0] !== vuBombe) { vuBombe = v.bombe[0]; if (vuBombe) manette.recharge(v.bombe[1]); }
   if (v.ph === "compte") manette.recharge(0);
 }
@@ -130,7 +130,8 @@ function jouerVue() {
 /* ---------- Fin ---------- */
 function resultat(e) {
   if (cle === "fin" + e.n + s.estHote) return; cle = "fin" + e.n + s.estHote; retirerManette(); fermer();
-  const f = e.memo, moi = f.tanks.find(t => t.id === s.moi), gagne = !!moi && f.gagnants.includes(moi.camp), humains = f.tanks.filter(t => !t.robot).length, compte = humains > 1;
+  const f = e.memo, moi = f.tanks.find(t => t.id === s.moi), gagne = !!moi && f.gagnants.includes(moi.camp); if (moi) Sons.fin(e.n, gagne);
+  const humains = f.tanks.filter(t => !t.robot).length, compte = humains > 1;
   if (moi && compte && memo.comptee !== e.n) { memo.comptee = e.n; garder(); Compte.terminer(JEU, gagne, { points: f.points[moi.camp], detruits: moi.detruits }); }
   const ordre = f.points.map((p, i) => i).sort((a, b) => f.points[b] - f.points[a]);
   const lignes = ordre.map(c => { const l = f.tanks.filter(t => t.camp === c), j = s.joueurs.find(x => x.id === l[0]?.id); return el("li", { class: l.some(t => t.id === s.moi) ? "moi" : "" }, e.equipes ? dessinTank(Dessin.couleurCamp({ equipes: true }, c), 44) : j ? Compte.avatar(j) : dessinTank(l[0].coul, 44), el("div", {}, el("b", {}, e.equipes ? Dessin.nomCamp({ equipes: true }, c) : l[0].pseudo), el("small", {}, e.equipes ? l.map(t => t.pseudo).join(", ") : `${l[0].detruits} ${l[0].detruits > 1 ? "tanks détruits" : "tank détruit"}`)), el("b", { class: "score" }, String(f.points[c]))); });

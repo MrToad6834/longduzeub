@@ -87,7 +87,7 @@ var Ecran = (function () {
       if (!e) return; var t = o.heure() - (e.t0 || 0), d = e.d, j = J[e.jeu], v, k, i, id, q;
       v = e.id + e.n + e.phase; if (e.phase === "jeu") v += t < -3000 ? "a" : t < 0 ? "r" + Math.ceil(-t / 1000) : "j";
       if (v !== vue) {
-        vue = v; refs = {}; jetons(); pose(sec, "display", e.phase === "jeu" && t >= 0 ? "block" : "none");
+        if (o.phase) o.phase(e, t); vue = v; refs = {}; jetons(); pose(sec, "display", e.phase === "jeu" && t >= 0 ? "block" : "none");
         k = vivants(); 
         if (e.phase === "fin") { entete("", gens(e.podium[0]).pseudo + " gagne la rafale !", ""); fin(); }
         else if (e.phase === "debut" || !j) { entete("", "Mini-jeux en rafale", ""); centre.innerHTML = mot("La rafale commence…"); }

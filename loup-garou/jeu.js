@@ -105,11 +105,11 @@
   const partieAvec = (n, col, plus) => { const { auto, roles, ...options } = lireReglages(); return { roles: rolesPour({ auto, roles }, n, col), options: { ...options, ...plus } }; };
 
   // ---------- Accueil
-  const entete = (titre, retour, droite = Narrateur.bouton()) => el("header", { class: "haut" }, typeof retour === "string" ? el("a", { href: retour, "aria-label": "Retour au menu", html: FLECHE }) : el("button", { type: "button", "aria-label": "Retour", onclick: () => { retour(); }, html: FLECHE }), el("h1", {}, titre), droite);
+  const entete = (titre, retour, droite = Sons.bouton()) => el("header", { class: "haut" }, typeof retour === "string" ? el("a", { href: retour, "aria-label": "Retour au menu", html: FLECHE }) : el("button", { type: "button", "aria-label": "Retour", onclick: () => { retour(); }, html: FLECHE }), el("h1", {}, titre), droite);
   function moment(m) { document.body.dataset.moment = m; }
   function ecran(...e) { app.className = "page"; app.replaceChildren(...e); scrollTo(0, 0); }
   function accueil() {
-    moment("nuit"); arreter();
+    moment("nuit"); arreter(); Sons.musique("loup-nuit");
     ecran(entete(JEU, "../"), Accueil.creer({ teinte: "#ffd257", phrase: "Le village s'endort. Les loups, non.", detail: `De ${MIN} à ${MAX} joueurs`,
       boutons: [{ icone: "chacun", texte: "Un téléphone chacun", detail: "Ensemble ou à distance", action: enLigne, fort: true }, { icone: "seul", texte: "Un seul téléphone", detail: "Posé au milieu de la table", action: unSeul }, { icone: "robot", texte: "Essayer avec des bots", detail: "Seul, rien n'est compté", action: robots }],
       liens: [{ texte: "Comment jouer", action: regles }, { texte: "Les cartes", action: () => lesCartes() }] }));
@@ -193,6 +193,13 @@
   const moiDans = p => { const j = p.s.etat.joueurs.find(x => x.id === p.s.moi); return j && p.masque?.includes(j.id) ? { ...j, vivant: true } : j; };
   const parle = p => p.s.estHote || p.s.etat.options.lieu === "distance";
 
+  // La nuit autour d'une table, un bruit de doigt trahirait un rôle : seuls les évènements publics s'entendent, sur le téléphone de l'hôte.
+  function ambiance(p, E, e) {
+    const jour = e === "fin" ? E.vainqueur !== "loups" : E.jour && e !== "cartes", table = E.options.lieu === "piece" && !p.s.robots;
+    Sons.partout(E.options.lieu === "distance"); Sons.silence(table && !jour && e !== "fin"); Sons.musique(jour ? "loup-jour" : "loup-nuit");
+    if (e === "fin") return Sons.fin(E.id, p.col || !E.joueurs.some(j => j.id === p.s.moi) ? undefined : (E.gagnants ?? []).includes(p.s.moi));
+    if (parle(p)) Sons.jouer({ cartes: "cartes", nuit: "loup", aube: "oiseau", capitaine: "cloche", vote: "cloche" }[e], { force: true, volume: .7 });
+  }
   // Toutes les 150 ms : minuteur, sous-titres et voix, d'après l'heure commune.
   function battre(p) {
     const E = p.s.etat, e = E?.etape; if (!e) return;
@@ -207,13 +214,13 @@
       p.recit.textContent = NARRATION.textes[k]; p.recit.classList.remove("entre"); void p.recit.offsetWidth; p.recit.classList.add("entre");
       if (parle(p) && !fini) Narrateur.dire(k);
     }
-    if (!p.ouvert && t >= e.ouvert) { p.ouvert = true; afficher(p, true); }
+    if (!p.ouvert && t >= e.ouvert) { p.ouvert = true; if (parle(p) && e.data?.morts?.length && t < e.ouvert + 1500) Sons.jouer("gong", { force: true }); afficher(p, true); }
     const reste = e.fin && t >= e.ouvert ? Math.max(0, Math.ceil((e.fin - t) / 1000)) : null, montre = reste !== null && (e.acteurs || p.demande) && !["fin"].includes(e.nom);
     if (p.minuteur) { p.minuteur.hidden = !montre; if (montre) { const x = reste > 59 ? `${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, "0")}` : String(reste); if (p.minuteur.textContent !== x) { p.minuteur.textContent = x; p.minuteur.classList.toggle("presse", reste <= 10); } } }
     if (e.nom === "debat" && reste === 15 && !p.bientot && e.fin - e.ouvert > 40000) { p.bientot = true; if (parle(p)) Narrateur.dire("bientot"); }
   }
   function lumiere(p) {
-    const E = p.s.etat, e = E.etape.nom;
+    const E = p.s.etat, e = E.etape.nom; ambiance(p, E, e);
     moment(e === "fin" ? (["village", "amoureux", "ange"].includes(E.vainqueur) ? "jour" : "sang") : ["loups", "noir", "blanc", "colere", "grand", "hurleur", "assassin"].includes(e) ? "sang" : E.jour && e !== "cartes" ? "jour" : "nuit");
   }
 
@@ -253,7 +260,7 @@
       prive.role === "mercenaire" && el("p", { class: "info" }, prive.contrat ? `Ta cible : ${nomDe(p, prive.contrat)}.` : "Ton contrat est terminé : tu joues avec le village."),
       !p.col && meuteAutour(p, id, prive),
       prive.infos.filter(i => i.type === "vision").map(i => el("p", { class: "info" }, `Nuit ${i.tour} : ${nomDe(p, i.ids[0])} est ${ROLES[i.role].nom}.`)), prive.infos.filter(i => ["flair", "camps", "modele"].includes(i.type)).map(i => el("p", { class: "info" }, phrase(p, i))), prive.infos.filter(i => i.type === "espion").map(i => el("p", { class: "info" }, `Nuit ${i.tour} : ${nomDe(p, i.ids[0])} ou ${nomDe(p, i.ids[1])} est un loup.`)));
-    const montrer = v => { c.classList.toggle("visible", v); details.classList.toggle("visible", v); if (v) { vue?.(); } };
+    const montrer = v => { c.classList.toggle("visible", v); details.classList.toggle("visible", v); if (v) { Sons.jouer("carte"); vue?.(); } };
     c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", "Voir la carte tant que le doigt reste dessus");
     c.onpointerdown = ev => { ev.preventDefault(); try { c.setPointerCapture(ev.pointerId); } catch {} montrer(true); }; c.onpointerup = c.onpointercancel = c.onblur = () => montrer(false); c.oncontextmenu = ev => ev.preventDefault();
     c.onkeydown = ev => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); montrer(true); } }; c.onkeyup = () => montrer(false);

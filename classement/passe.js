@@ -92,6 +92,7 @@ const Passe = (() => {
     b.firstChild.style.width = p.niveau > avant.niveau ? "0%" : 100 * avant.fait / avant.but + "%";
     setTimeout(() => { b.firstChild.style.width = fin; }, 60);
     const gagnees = RECOMPENSES.filter(r => r.niveau > avant.niveau && r.niveau <= p.niveau);
+    if (p.niveau > avant.niveau) Sons.jouer("niveau", { dans: 1.9 });
     if (gagnees.length) {
       e.append(el("p", "", gagnees.length > 1 ? "Récompenses débloquées" : "Récompense débloquée"));
       const l = el("div", "passe-gains");
@@ -135,7 +136,7 @@ const Passe = (() => {
       else {
         const b = el("button", "passe-fort", porte ? "Retirer" : "Porter"); b.type = "button";
         b.onclick = () => {
-          porter(r, !porte);
+          porter(r, !porte); if (!porte) Sons.jouer("piece");
           d.close(); page(ou);
         };
         corps.push(b);

@@ -100,7 +100,7 @@ function aide() {
 }
 const CODE = "longduzeub.salon";
 const reglagesDe = m => ({ ...M.REGLAGES, ...conseils(m), ...lire(cleMode(m), {}), mode: m, zone: null });
-function accueillir() { montrer("accueil"); }
+function accueillir() { Sons.salon(null); Sons.silence(false); Sons.musique("fugitif"); montrer("accueil"); }
 // Même écran que les autres jeux : créer une partie ou entrer le code de l'hôte.
 function ouvrirConnexion(message = "") {
   montrer("connexion"); $("mot").textContent = message;
@@ -206,7 +206,7 @@ function dessinerOptions() {
 }
 const maFichePrepa = () => s.maFiche({ j: [], camp: "", gps: !!gps.pos });
 function preparer() {
-  montrer("prepa");
+  montrer("prepa"); Sons.silence(false); Sons.musique("fugitif");
   if (s.entrainement) $("gps").hidden = $("gpsnote").hidden = true; else { $("gps").hidden = $("gpsnote").hidden = false; if (gps.autorise) suivreGps(etatGps); etatGps(); }
   $("salon").hidden = !!s.entrainement; $("lecode").textContent = s.code; $("lancer").disabled = false;
   maFichePrepa();
@@ -347,10 +347,10 @@ function annoncerRole(camp) {
   const r = $("role"); r.style.setProperty("--lueur", camp === "c" ? "#8a3a1a" : camp === "f" ? "#0d6470" : "#3a3a5a");
   const texte = (ROLES[mode()] ?? ROLES)[camp];
   r.innerHTML = `${ic(camp ? iconeCamp(camp) : "equipe", 190)}<small>${!camp ? "" : regle().moitie ? "Ton équipe" : regle().solo ? "Mode" : "Tu es"}</small><h1>${!camp ? "Spectateur" : regle().solo ? regle().nom : CAMP(camp)}</h1><p>${texte ?? "La partie a été lancée sans toi. Tu joueras la prochaine."}</p><b></b>`;
-  montrer("role");
+  montrer("role"); ambiance(); if (s.entrainement || camp === "c") Sons.jouer("nouvelle");
 }
 function ouvrirJeu() {
-  montrer("jeu");
+  montrer("jeu"); ambiance();
   if (!carte) {
     carte = L.map("carte", { zoomControl: false, zoomSnap: .25 }); carte.attributionControl.setPrefix(false);
     L.tileLayer(TUILES, { maxZoom: 19, attribution: CREDIT }).addTo(carte);
@@ -373,7 +373,14 @@ function ouvrirJeu() {
 }
 $("centrer").onclick = () => { suivi = true; if (gps.pos) carte.setView(gps.pos, Math.max(16, carte.getZoom())); };
 
+// Un fugitif caché ne doit jamais être trahi par son téléphone : pendant la partie, seuls les chasseurs et les joueurs sortis entendent quelque chose.
+function ambiance() {
+  const camp = partie?.equipes?.[s?.moi], discret = !!s && !s.entrainement && (camp === "f" || regle().solo || regle().moitie) && !!mien()?.actif;
+  Sons.musique(null); Sons.silence(discret);
+}
+const BRUITS = { capture: "cloche", gel: "cloche", caisse: "bonus", meteore: "explosion", bombe: "alerte", piece: "piece", drapeau: "nouvelle", assassin: "nouvelle" };
 function message(icone, texte, alerte) {
+  ambiance(); Sons.jouer(BRUITS[icone] ?? (alerte ? "alerte" : "nouvelle"), { volume: .6 });
   const d = html("div", ic(icone, 30), alerte ? "alerte" : ""); d.append(texte);
   $("messages").append(d); while ($("messages").children.length > 3) $("messages").firstChild.remove();
   setTimeout(() => d.remove(), 5500);
@@ -808,6 +815,7 @@ function terminer() {
   arreterGps();
   if (s.entrainement) s.joueurs.forEach(k => { if (k.id !== s.moi && e.equipes[k.id]) k.data.j = [...(k.data.j ?? []), { id: "b" + k.id, type: "bilan", t: maintenant(), donnees: { m: 400 + Math.floor(Math.random() * 500) } }]; });
   montrer("fin"); dessinerFin(true);
+  Sons.silence(false); Sons.musique("fugitif"); Sons.fin(e.debut, j && situation.fini?.camp && situation.fini.camp !== "egal" ? bravo : undefined);
   arrets.push(s.ecouter("joueurs", () => { if (ecran === "fin" && partie) { situation = M.situation(partie, journal(), maintenant()); dessinerFin(false); } }));
 }
 function dessinerFin(tout) {

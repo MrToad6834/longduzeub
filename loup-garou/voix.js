@@ -32,7 +32,7 @@ const Narrateur = (() => {
   async function dire(k) {
     taire(); if (coupe) return;
     const mien = jeton;
-    try { const url = await charger(k); if (mien !== jeton) return; lecteur ??= new Audio(); lecteur.src = url; await lecteur.play(); } catch {} // la phrase reste écrite à l'écran
+    try { const url = await charger(k); if (mien !== jeton) return; lecteur ??= new Audio(); lecteur.src = url; lecteur.onended = lecteur.onerror = lecteur.onpause = () => { if (lecteur.paused || lecteur.ended) Sons.baisser(false); }; Sons.baisser(true); await lecteur.play(); } catch { if (mien === jeton) Sons.baisser(false); } // la phrase reste écrite à l'écran
   }
 
   const HAUT = '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor"/>', ONDES = '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>', CROIX = '<path d="m16 9.500 5 5M21 9.500l-5 5"/>';
@@ -41,6 +41,7 @@ const Narrateur = (() => {
     b.setAttribute("aria-label", coupe ? "Remettre la voix de la narratrice" : "Couper la voix de la narratrice");
   }
   function couper(v) { coupe = v; try { localStorage.setItem(CLE, v ? "non" : "oui"); } catch {} if (v) taire(); else preparer(); boutons.forEach(b => b.isConnected ? dessiner(b) : boutons.delete(b)); }
+  Sons.reglage({ nom: "Voix de la narratrice", lire: () => !coupe, changer: oui => couper(!oui) });
   function bouton() { const b = document.createElement("button"); b.type = "button"; b.className = "son"; b.onclick = () => couper(!coupe); boutons.add(b); dessiner(b); return b; }
   return { dire, taire, preparer, couper, coupe: () => coupe, bouton };
 })();

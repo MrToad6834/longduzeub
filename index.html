@@ -118,10 +118,12 @@ nav a:focus-visible{outline-offset:-3px}
 <button class="btn lien" id="quitter" type="button">Quitter le groupe</button>
 </div>
 </section>
+<button class="btn" id="son" type="button">Musique et bruitages</button>
 <p id="installer" hidden>Pour garder ton compte, installe d'abord l'app : bouton Partager, puis « Sur l'écran d'accueil ».</p>
 </main>
 <nav id="barre" aria-label="Onglets"></nav>
 <script src="jeux.js"></script>
+<script src="commun/sons.js"></script>
 <script src="reglages.js"></script>
 <script src="compte.js"></script>
 <script>
@@ -221,6 +223,7 @@ $('quitter').onclick=()=>{
   if(!sur){sur=true;$('quitter').textContent='Confirmer : quitter et effacer mes données du groupe';return}
   sur=false;$('quitter').textContent='Quitter le groupe';faire(avecPseudo(Compte.quitter),'Tu as quitté le groupe.');
 };
+$('son').onclick=Sons.reglages;
 $('pseudo').value=Compte.moi().pseudo;
 dessiner();
 setTimeout(()=>Compte.synchroniser(true).catch(()=>{}),2500); // après l'affichage, pour ne pas ralentir l'entrée dans un jeu

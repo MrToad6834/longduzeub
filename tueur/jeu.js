@@ -161,9 +161,16 @@ const film = l => `<ul class="film">${l.map(x => x.type === "parti" ? `<li>${av(
 const gens = () => [...etat.joueurs].sort((a, b) => !!a.mort - !!b.mort || b.tues - a.tues || (b.mort ?? 0) - (a.mort ?? 0));
 const liste = () => `<ul class="gens">${gens().map(j => `<li class="${j.mort ? "mort" : ""}">${av(j.id)}<div><b>${nom(j.id)}</b><small>${j.parti ? "A quitté la partie" : j.mort ? "Éliminé" : "En vie"}</small></div><strong>${j.tues ? pl(j.tues, "victime") : ""}</strong></li>`).join("")}</ul>`;
 
+// La partie dure toute la soirée : pas de musique pendant, et un bruit seulement pour ce que tout le monde apprend.
+let entendu = null;
+function sonner() {
+  Sons.musique(etat.phase === "jeu" ? null : "tueur"); const n = etat.id + etat.journal.length;
+  if (entendu?.startsWith(etat.id) && entendu !== n && etat.journal.length) Sons.commun((() => "gong")(etat.journal.at(-1))); entendu = n;
+}
 function dessiner() {
   if (!etat || !salon) return;
   if (etat.phase === "fin") return final();
+  sonner();
   if (!secret || secret.partie !== etat.id) return patienter("Ta cible arrive…");
   const vivants = etat.joueurs.filter(j => !j.mort).length, moi = joueur(salon.moi);
   montrer(`<div class="bandeau"><div><small>En vie</small><b>${vivants}/${etat.joueurs.length}</b></div><div><small>${etat.fin ? "Reste" : "Durée"}</small><b id="temps"></b></div><div><small>Mes victimes</small><b>${moi?.tues ?? 0}</b></div></div>
@@ -182,7 +189,7 @@ ${salon.estHote ? btn("stop", "Terminer la partie", "lien") : ""}<div></div>`);
 /* ---------- Fin ---------- */
 function final() {
   if (bilanDe !== etat.id) {
-    bilanDe = etat.id; bilan = null;
+    bilanDe = etat.id; bilan = null; Sons.musique("tueur"); Sons.fin(etat.id, joueur(salon.moi) ? etat.gagnants.includes(salon.moi) : undefined);
     if (memo.comptee !== etat.id && joueur(salon.moi)) {
       memo.comptee = etat.id; garder();
       try { Compte.terminer(JEU, etat.gagnants.includes(salon.moi), { victimes: joueur(salon.moi).tues }); bilan = Passe.bilan(); } catch (x) { console.warn(x); }
@@ -205,7 +212,7 @@ const BOUTONS = {
   enligne, regles, fermer,
   duree(v) { memo.duree = +v; garder(); reglages(zone); },
   lieu(v) { const l = alterner(memo.lieux, v); if (l.length) memo.lieux = l; garder(); reglages(zone); },
-  tourner() { ouvert = !ouvert; vientDOuvrir = ouvert; dessiner(); vientDOuvrir = false; },
+  tourner() { Sons.jouer("carte"); ouvert = !ouvert; vientDOuvrir = ouvert; dessiner(); vientDOuvrir = false; },
   touche(v) { const c = secret.contrat; ouvrir(`<h2>Tu as eu ${pseudo(c.cible)} ?</h2><p>${e(c.texte)}</p><p class="doux">${pseudo(c.cible)} verra cette mission et devra confirmer sur son téléphone.</p><div class="bas">${btn("touche-oui", "Oui, c'est fait", "fort", v)}${btn("fermer", "Pas encore", "lien")}</div>`); },
   "touche-oui"(v) { fermer(); ouvert = false; envoyer("toucher", { k: +v }); },
   changer(v) { ouvrir(`<h2>Changer de façon ?</h2><p class="doux">Tu gardes la même cible. Il te reste ${pl(secret.contrat.change, "changement")} pour toute la partie.</p><div class="bas">${btn("changer-oui", "Changer", "fort", v)}${btn("fermer", "Garder celle-ci", "lien")}</div>`); },

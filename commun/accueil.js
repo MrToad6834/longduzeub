@@ -28,6 +28,7 @@ const Accueil = (() => {
     t.slice(t.indexOf("<svg")).replace(/\bid="([^"]+)"/g, 'id="ac-$1"').replace(/url\(#([^)]+)\)/g, "url(#ac-$1)").replace(/href="#([^"]+)"/g, 'href="#ac-$1"')).catch(() => { dessin = null; return ""; });
 
   function creer({ teinte, phrase, detail, boutons = [], liens = [] }) {
+    Sons.salon(null); Sons.baisser(false); // retour à l'accueil : la partie est finie
     const image = faire("img"); image.src = "logo.svg"; image.alt = ""; image.draggable = false;
     const objet = faire("button", "ac-objet", image); objet.setAttribute("aria-label", "Animer le dessin");
     if (document.documentElement.classList.contains("arrive")) objet.classList.add("deja");
@@ -45,7 +46,7 @@ const Accueil = (() => {
     for (const l of liens.filter(Boolean)) { const e = faire("button", "", l.texte); e.onclick = () => l.action(); pied.append(e); }
 
     let fin; const geste = () => { if (calme.matches) return; clearTimeout(fin); objet.classList.remove("ac-geste"); void objet.offsetWidth; objet.classList.add("ac-geste"); fin = setTimeout(() => objet.classList.remove("ac-geste"), 1600); };
-    objet.onclick = () => { geste(); eclats(logo); };
+    objet.onclick = () => { geste(); eclats(logo); Sons.jouer("ressort"); };
     lireDessin().then(t => {
       if (t) { const svg = document.createRange().createContextualFragment(t).firstElementChild; svg.setAttribute("aria-hidden", "true"); svg.setAttribute("viewBox", "-20 -20 140 140"); /* de la place autour : Safari coupe ce qui dépasse */ image.replaceWith(svg); }
       setTimeout(geste, 650);

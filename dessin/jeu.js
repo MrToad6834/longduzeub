@@ -123,6 +123,7 @@ function suivre() {
   if (!e?.phase) { if (s.estHote && s.joueurs.some(j => j.moi)) demarrer(); return; }
   const mien = e.dessinateur === s.moi, p = s.prive?.id === e.id && s.prive.tour === e.tour ? s.prive : null, mot = p?.mot ?? (e.phase !== "choix" && choisi?.cle === cleDessin(e) ? choisi.mot : null);
   const c = [e.id, e.tour, e.phase, mien && (mot ?? (p ? "mots" : "")), e.buzz, e.rate?.n].join(); if (c === cle) return;
+  if (cle.split(",")[2] !== e.phase) e.phase === "dessin" ? Sons.scene("debut|" + cleDessin(e), "depart") : Sons.commun({ choix: "papier", resultat: e.trouve ? "bon" : "cloche" }[e.phase]);
   cle = c; chrono = null; if (fenetre.open) fenetre.close();
   if (e.phase === "fin") return fin(e);
   if (e.phase === "resultat") return resultat(e);
@@ -159,11 +160,11 @@ function atelier(e, mot) {
   new ResizeObserver(taille).observe(papier);
   if (neuve && anciens.length) renvoyer();
   if (e.phase !== "dessin") return;
-  let x0, y0, coin; const point = ev => [Math.round(Math.min(1, Math.max(0, (ev.clientX - coin.left) / coin.width)) * Toile.L), Math.round(Math.min(1, Math.max(0, (ev.clientY - coin.top) / coin.height)) * Toile.H)];
+  let x0, y0, coin, trait = 0; const point = ev => [Math.round(Math.min(1, Math.max(0, (ev.clientX - coin.left) / coin.width)) * Toile.L), Math.round(Math.min(1, Math.max(0, (ev.clientY - coin.top) / coin.height)) * Toile.H)];
   toile.addEventListener("touchstart", ev => ev.preventDefault(), { passive: false });
   toile.onpointerdown = ev => {
     if (tenu !== null || ev.button) return; ev.preventDefault(); tenu = ev.pointerId; try { toile.setPointerCapture(tenu); } catch {}
-    coin = toile.getBoundingClientRect(); [x0, y0] = point(ev); ordre([0, outil.c, outil.e, x0, y0]);
+    coin = toile.getBoundingClientRect(); [x0, y0] = point(ev); ordre([0, outil.c, outil.e, x0, y0]); if (Date.now() - trait > 1500) { trait = Date.now(); Sons.jouer("crayon", { volume: .35 }); }
   };
   toile.onpointermove = ev => {
     if (ev.pointerId !== tenu) return; const l = ev.getCoalescedEvents?.() ?? [], o = [1];
@@ -193,7 +194,7 @@ function buzzer(e) {
   if (!g) return montrer(entete(e), "", el("div", { class: "vide" }, el("p", {}, "Regarde la TV, tu joueras à la prochaine partie.")));
   b.style.setProperty("--c", TEINTES[g.c]);
   const appuyer = ev => {
-    ev.preventDefault(); if (b.disabled || presse) return; const t = heure(); presse = t; b.classList.add("bas-presse"); navigator.vibrate?.(40); chrono();
+    ev.preventDefault(); if (b.disabled || presse) return; const t = heure(); presse = t; Sons.jouer("buzz"); b.classList.add("bas-presse"); navigator.vibrate?.(40); chrono();
     Liaison.dire("buzz", { tour: e.tour, t }); setTimeout(() => { presse = 0; b.classList.remove("bas-presse"); }, 2500); // si un autre a été plus rapide, l'écran change avant
   };
   b.onpointerdown = appuyer; b.onclick = appuyer; b.oncontextmenu = ev => ev.preventDefault();
@@ -216,7 +217,7 @@ function resultat(e) {
     s.estHote && el("div", { class: "bas" }, bouton(e.tour + 1 < e.total ? "Dessin suivant" : "Voir le classement", () => changer((x, a) => x.tour === e.tour && x.phase === "resultat" ? Moteur.suivant(x, a, heure(), present()) : false), "fort")));
 }
 function fin(e) {
-  const g = Moteur.gagnants(e), joue = e.gens.some(j => j.id === s.moi);
+  const g = Moteur.gagnants(e), joue = e.gens.some(j => j.id === s.moi); Sons.fin(e.id, joue ? g.includes(s.moi) : undefined);
   if (joue && memo.comptee !== e.id) { memo.comptee = e.id; garder(); Compte.terminer(NOM, g.includes(s.moi), { points: e.points[s.moi] }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } }
   montrer("Classement", "libre", el("h2", { style: "text-align:center" }, !g.length ? "Personne n'a rien trouvé !" : g.includes(s.moi) ? g.length > 1 ? "Victoire à égalité !" : "Tu as gagné !" : `${g.map(i => fiche(i).pseudo).join(" et ")} ${g.length > 1 ? "gagnent" : "gagne"} !`),
     el("ul", { class: "liste final" }, Moteur.classement(e).map(j => el("li", { class: g.includes(j.id) ? "gagnant" : "" }, avatar(j.id), el("div", {}, el("b", {}, j.id === s.moi ? "Toi" : fiche(j.id).pseudo)), el("strong", {}, e.points[j.id])))),

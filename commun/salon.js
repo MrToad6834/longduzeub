@@ -209,7 +209,7 @@ const Salon = (() => {
     return { v, page, fermer() { v.remove(); document.documentElement.classList.remove("salon-ouvert"); } };
   }
   const FLECHE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>';
-  function entete(titre, retour) { const r = el("button", { type: "button", "aria-label": "Retour", onclick: retour }); r.innerHTML = FLECHE; return el("header", { class: "haut" }, r, el("h1", {}, titre)); }
+  function entete(titre, retour) { const r = el("button", { type: "button", "aria-label": "Retour", onclick: retour }); r.innerHTML = FLECHE; return Sons.poser(el("header", { class: "haut" }, r, el("h1", {}, titre))); }
 
   function ouvrir({ jeu, titre, min = 2, max = 20, reglages, longue = false, tv = false }) {
     return new Promise(ok => {
@@ -246,8 +246,9 @@ const Salon = (() => {
     const finir = () => { arrets.forEach(f => f()); };
     e.page.replaceChildren(entete(titre, async () => { finir(); s.quitter(); e.accueil ? e.accueil() : sortir(null); }),
       s.essai ? Essai.carton(s) : el("div", { class: "salon-carton" }, el("span", {}, "Code de la partie"), el("b", {}, s.code), partager), liste, options, el("div", { class: "salon-pied" }, etat, lancer));
+    Sons.salon(s); let avant = s.joueurs.length;
     const dessiner = () => {
-      const n = s.joueurs.length;
+      const n = s.joueurs.length; if (n > avant) Sons.commun("pop"); avant = n;
       liste.replaceChildren(...s.joueurs.map(j => { const li = el("li", {}, Compte.avatar(j), el("div", {}, el("b", {}, j.pseudo), j.id === s.hote ? el("small", {}, "Hôte") : j.moi ? el("small", {}, "Toi") : null));
         if (s.estHote && !j.moi) { const x = el("button", { type: "button", class: "salon-exclure", "aria-label": "Retirer " + j.pseudo, onclick: () => s.exclure(j.id).catch(() => {}) }); x.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>'; li.append(x); } return li; }));
       lancer.hidden = !s.estHote; lancer.disabled = n < min || n > max; options.hidden = !s.estHote;
@@ -255,7 +256,7 @@ const Salon = (() => {
     };
     if (reglages) reglages(options, s);
     arrets.push(s.ecouter("joueurs", dessiner), s.ecouter("hote", dessiner));
-    const depart = () => { if (s.phase !== "jeu") return; finir(); sortir(s); };
+    const depart = () => { if (s.phase !== "jeu") return; Sons.commun("ouvrir"); finir(); sortir(s); };
     arrets.push(s.ecouter("phase", depart), s.ecouter("fin", r => { finir(); e.accueil?.(r === "exclu" ? "L'hôte t'a retiré de la partie." : r === "perdu" ? "Connexion perdue. Tu peux reprendre la partie." : "L'hôte a fermé la partie."); }));
     if (!s._retour) { s._retour = true; // après s.rejouer() : la salle d'attente revient, puis « lancement » relance le jeu
       s.ecouter("phase", p => { if (p === "attente" && s._joue) { s._joue = false; const v = voile(); s._dire("attente", true); salle(v, s, { titre, min, max, reglages, sortir: x => { v.fermer(); if (!x) { location.href = "./"; return; } if (s._f.lancement?.size) s._dire("lancement", s); else location.reload(); } }); } else if (p === "jeu") s._joue = true; }); }

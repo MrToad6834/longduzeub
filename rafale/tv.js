@@ -4,6 +4,7 @@
   document.body.insertAdjacentHTML("afterbegin", Dessins.defs()); document.body.style.background = document.documentElement.style.background = "#12121f";
   var t = null, vues = "", ecran = Ecran.creer(document.getElementById("tv"), {
     heure: function () { return t ? t.maintenant() : 0; },
+    phase: function (e, x) { if (e.phase === "fin") Sons.fin(e.id); else Sons.jouer(e.phase === "bilan" ? "revele" : e.phase !== "jeu" ? "" : x < -3000 ? "nouvelle" : x < 0 ? "compte" : "depart"); },
     photo: function (id) { var i; for (i = 0; t && i < t.gens.length; i++) if (t.gens[i].id === id) return t.gens[i].photo; return ""; }
   });
   function gens() { var l = [], i; for (i = 0; i < t.gens.length; i++) l.push({ id: t.gens[i].id, pseudo: t.gens[i].pseudo, photo: (t.gens[i].photo || "").length }); return l; }

@@ -23,6 +23,9 @@
     if (e.memo && e.memo.n === e.n && e.memo.fin) { finie = true; partie.phase = "fin"; }
     limite = +new Date() + 9000; attente(false);
   }
+  // Un bruit par évènement et par image, pas plus : sinon huit tanks noient tout.
+  var BRUITS = { compte: ["compte"], partez: ["depart"], tir: ["tir", .3], brique: ["brique", .5], touche: ["impact", .9], bouclier: ["impact", .5], mort: ["explosion"], bombe: ["explosion", .7], largage: ["largage", .5], bonus: ["bonus", .6], lave: ["alerte", .5], bilan: ["cloche", .8] };
+  function bruits() { for (var i = 0, b; i < partie.evenements.length; i++) if (partie.evenements[i].t === "fin") Sons.fin(num); else if (b = BRUITS[partie.evenements[i].t]) Sons.jouer(b[0], { volume: b[1] || 1, vitesse: b[0] === "tir" ? .9 + Math.random() * .2 : 1 }); }
   function memo(fin) {
     var l = [], i, k, pts = []; for (i = 0; i < partie.tanks.length; i++) { k = partie.tanks[i]; l.push({ id: k.id, pseudo: k.pseudo, robot: k.robot, camp: k.camp, detruits: k.detruits, coul: Dessin.couleurDe(partie, k) }); }
     for (i = 0; i < partie.camps.length; i++) pts.push(partie.camps[i].points);
@@ -52,7 +55,7 @@
   function tour() {
     image(tour); var t = +new Date(), dt = Math.min(0.1, (t - avant) / 1000); avant = t; if (!partie) return;
     if (!demo) { absents(t); if (partie.phase === "compte" && partie.manche === 1 && patienter(t)) { for (var i = 0; i < partie.tanks.length; i++) partie.tanks[i].absent = false; dessin.dessiner(partie, fiches, dt); prevenir(); return; } } retard += dt;
-    while (retard >= 1 / 60) { retard -= 1 / 60; Moteur.avancer(partie, 1 / 60); dessin.reagir(partie); if (!demo) evenements(); }
+    while (retard >= 1 / 60) { retard -= 1 / 60; Moteur.avancer(partie, 1 / 60); dessin.reagir(partie); if (!demo) { bruits(); evenements(); } }
     dessin.dessiner(partie, fiches, dt); if (!demo) prevenir();
   }
 

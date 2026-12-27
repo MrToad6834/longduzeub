@@ -208,9 +208,9 @@ function suivre() {
   const e = E();
   if (!e?.phase) { if (s.estHote && s.joueurs.some(j => j.moi)) demarrer(); return; }
   const c = [e.id, e.tour, e.phase].join(), direct = cle === [e.id, e.tour, "vote"].join();
-  if (s.local) { s.moi = null; if (e.phase === "vote") { cle = c; if (fenetre.open) fenetre.close(); return passer(e); } }
+  if (s.local) { s.moi = null; if (e.phase === "vote") { cle = c; if (fenetre.open) fenetre.close(); if (!e.faits.length) Sons.jouer("papier"); return passer(e); } }
   if (c === cle) { if (e.phase === "vote") pied(); return; }
-  cle = c; if (fenetre.open) fenetre.close();
+  cle = c; if (fenetre.open) fenetre.close(); if (e.phase === "vote") Sons.commun("papier");
   if (e.phase === "vote") voter(e); else if (e.phase === "resultat") direct && !calme.matches ? suspense(e, c) : resultat(e); else fin(e);
 }
 const question = (e, petite) => el("div", { class: "question" + (petite ? " petite" : "") + (e.question.length > 50 ? " longue" : "") }, el("span", {}, "Qui de nous"), el("h2", {}, e.question + " ?"));
@@ -240,7 +240,7 @@ function pied() {
       e.faits.length > 0 && bouton("Révéler sans attendre", () => changer((x, a) => x.tour === e.tour && x.phase === "vote" ? Moteur.reveler(x, a) : false), "lien"))].filter(Boolean));
 }
 function envoyer() {
-  const e = E(); if (!choix || monVote(e)) return;
+  const e = E(); if (!choix || monVote(e)) return; Sons.jouer("envoye");
   if (s.local) return s.agir("vote", { tour: e.tour, pour: choix });
   memo.vote = { id: e.id, tour: e.tour, pour: choix }; garder(); pied();
   s.agir("vote", { tour: e.tour, pour: choix }).catch(x => { memo.vote = null; garder(); rate(x); if (E()?.tour === e.tour) pied(); });
@@ -254,12 +254,13 @@ async function suspense(e, c) {
   let avant = -1;
   for (let i = 0; i < 13; i++) {
     let k; do k = i === 12 && but >= 0 ? but : Moteur.hasard(tetes.length); while (k === avant && !(i === 12) || i === 11 && k === but);
-    tetes[avant]?.classList.remove("ici"); tetes[k].classList.add("ici"); avant = k;
+    tetes[avant]?.classList.remove("ici"); tetes[k].classList.add("ici"); avant = k; Sons.commun("suspense", { vitesse: 1 + i * .05 });
     await pause(70 + i * i * 1.9); if (cle !== c) return;
   }
   await pause(350); if (cle === c) resultat(e, true);
 }
 function resultat(e, anime) {
+  Sons.commun("revele"); if (anime && e.elus.length) Sons.commun("applaudir", { volume: .4, dans: .4 });
   const vote = monVote(e), total = Object.values(e.voix).reduce((a, b) => a + b, 0), n = Math.max(...Object.values(e.voix));
   const votants = id => e.qui && el("span", { class: "votants" }, Object.keys(e.qui).filter(v => e.qui[v] === id).map(v => { const a = avatar(v, "mini"); a.title = fiche(v).pseudo; a.setAttribute("role", "img"); a.setAttribute("aria-label", fiche(v).pseudo); return a; }));
   const autres = Object.entries(e.voix).filter(([id]) => !e.elus.includes(id)).sort((a, b) => b[1] - a[1]);
@@ -280,6 +281,7 @@ function piedResultat(e) {
 }
 
 function fin(e) {
+  Sons.fin(e.id, s.local ? undefined : e.gagnants.includes(s.moi));
   if (memo.comptee !== e.id) {
     memo.comptee = e.id; garder();
     const moi = s.local ? "moi" : s.moi; // sur un seul téléphone, seul son propriétaire est compté

@@ -101,15 +101,21 @@ var Ecran = (function () {
     if (e.phase === "buzz") { if (jauge) jauge.style.width = Math.max(0, Math.min(100, (e.fin - t) / 120)) + "%"; return; }
     if (e.phase !== "dessin" && e.phase !== "choix") return;
     r = Math.max(0, e.fin - t); p = Math.min(1, r / (e.phase === "choix" ? 20000 : e.duree)); sec = Math.ceil(r / 1000);
+    if (e.phase === "dessin") Sons.decompte(e.id + e.tour, sec);
     secondes.firstChild ? secondes.firstChild.nodeValue = sec : secondes.appendChild(document.createTextNode(sec));
     arc.setAttribute("stroke-dashoffset", 678.6 * (1 - p)); arc.setAttribute("stroke", e.phase === "dessin" && sec <= 10 ? "#ff4a5f" : "#ffc93c");
     if (e.phase === "dessin") { p = 1 + Math.min(2, Math.floor(r / e.duree * 3)); if (valeur.v !== p) { valeur.v = p; vider(valeur); mettre(valeur, el("b", "", p), document.createTextNode("point" + s(p) + " pour qui trouve")); } }
   }
   setInterval(function () { battre(); var t = heure(), k, c = ""; if (e && e.phase === "dessin" && e.bloques) { for (k in e.bloques) if (e.bloques[k] > t) c += k; if (c !== scores.v) { scores.v = c; dessinerScores(); } } }, 100);
 
+  function sonner() {
+    if (e.phase === "fin") return Sons.fin(e.id); if (e.rate && vuRate !== null && e.rate.n > vuRate && e.phase === "dessin") Sons.jouer("faux");
+    Sons.scene("phase|" + e.id + e.tour + e.phase + (e.phase === "buzz" ? e.buzz + e.fin : ""), { choix: "papier", buzz: "buzz", resultat: e.trouve ? "bon" : "cloche" }[e.phase]);
+    if (e.phase === "dessin") Sons.scene("debut|" + e.id + e.tour, "depart"); if (e.phase === "resultat" && e.trouve) Sons.scene("bravo|" + e.id + e.tour, "applaudir", { volume: .4, dans: .5 });
+  }
   function etat(n) {
     n = n && n.phase ? n : null; if (n && n.id !== partie) { partie = n.id; dessins = []; numero = -1; file = []; vuRate = null; }
-    e = n; if (e && e.phase !== "fin") changer(e.tour); else if (e) { jouer(1e9); garder(); }
+    e = n; if (e) sonner(); if (e && e.phase !== "fin") changer(e.tour); else if (e) { jouer(1e9); garder(); }
     if (e) { var r = e.rate ? e.rate.n : 0; if (vuRate !== null && r > vuRate && e.phase === "dessin") { vider(rate).appendChild(document.createTextNode("Raté !")); rate.hidden = false; rateFin = heure() + 1300; } else if (e.phase !== "dessin") { rate.hidden = true; } vuRate = r; }
     var c = JSON.stringify(e); if (c !== cle || !e) { cle = c; dessiner(); }
   }

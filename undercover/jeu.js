@@ -328,6 +328,7 @@ ${p ? `<span class="pv">${Dessins.role(s.pouvoir)}<span><b>${s.amour ? `Amoureux
 }
 let tenue = null;
 function tenir(el) {
+  Sons.jouer("carte");
   tenue = el; $(".devant", el).innerHTML = lire(el.dataset.secret); el.classList.add("ouverte");
   const v = $("#vu"); if (v) setTimeout(() => { v.disabled = false; }, 350);
 }
@@ -354,6 +355,7 @@ function jouerEcran(memeEcran = false) {
   const nc = repere(etat), neuf = nc !== cle;
   if (neuf) { cle = nc; choix = ""; minuteries.forEach(clearTimeout); minuteries = []; clearInterval(chronoTic); if (!memeEcran) fermer(); }
   (ECRANS[etat.phase] ?? (() => {}))(neuf && !memeEcran);
+  if (neuf && !memeEcran) Sons.commun({ distribution: "cartes", indices: "papier", vote: "gong", juge: "gong", blanc: "suspense", personne: "faux", vengeance: "gong", reponse: etat.reponse?.juste ? "bon" : "faux" }[etat.phase]);
 }
 const plateau = (html, neuf, titre) => montrer(html, { nouvelle: neuf, titre: titre ?? `Tour ${etat.tour}` });
 const monMot = () => !enLigne() || etat.secrets[moi()] ? btn("mot", enLigne() ? "Revoir mon mot" : "Revoir un mot", "lien large") : "";
@@ -415,7 +417,8 @@ ${a ? tuiles(etat.candidats) + `<div class="bas">${btn("trancher", choix ? `Éli
 <div class="verdict"><h2>C'était ${ROLES[s.camp].un}</h2>${s.pouvoir ? `<p class="note">${Dessins.role(s.pouvoir)}<span>${s.pouvoir === "amoureux" ? `En couple avec ${e(pseudo(s.amour))}` : ROLES[s.pouvoir].nom}</span></p>` : ""}${votes}</div></div>
 <div class="bas ${joue ? "apres" : ""}">${suivant()}</div>`, neuf);
     if (joue) {
-      minuteries.push(setTimeout(() => { scene.querySelector(".suspense")?.classList.replace("suspense", "eclat"); }, court ? 300 : 1550));
+      minuteries.push(setTimeout(() => { scene.querySelector(".suspense")?.classList.replace("suspense", "eclat"); Sons.commun("revele"); }, court ? 300 : 1550));
+      if (!court) for (const [i, t] of [0, 350, 650, 900, 1120, 1300, 1430].entries()) minuteries.push(setTimeout(() => Sons.commun("suspense", { vitesse: 1 + i * .07 }), t));
     }
   },
   personne(neuf) {
@@ -446,7 +449,7 @@ ${a ? tuiles(etat.vivants) + `<div class="bas">${btn("venger", choix ? `Emporter
 <div id="bilan"></div>
 <h2>Les points</h2><ol class="scores">${ordre.map(j => { const s = etat.secrets[j.id], x = etat.gains[j.id] ?? 0; return `<li class="${etat.gagnants.includes(j.id) ? "vainqueur" : ""}">${av(j.id)}<div><b>${e(j.pseudo)}</b><span>${ROLES[s.camp].nom}${s.pouvoir ? `, ${ROLES[s.pouvoir].nom.replace(/^Les? /, "").toLowerCase()}` : ""}</span></div><i>${Dessins.role(s.camp)}</i><em>${x ? `+${x}` : ""}</em><strong>${t[j.id] ?? 0}</strong></li>`; }).join("")}</ol>
 <div class="bas">${meneur() ? btn("rejouer", "Rejouer", "fort large") + btn("changer", enLigne() ? "Changer les réglages ou inviter" : "Changer les réglages", "lien large") : attendre("L'hôte peut relancer une partie")}</div>`, neuf, "Fin de la partie");
-    compter();
+    compter(); if (neuf) Sons.fin(etat.numero, enLigne() && etat.joueurs.some(j => j.id === moi()) ? etat.gagnants.includes(moi()) : undefined);
   },
 };
 let dernierBilan = null;
@@ -467,7 +470,7 @@ function battre() {
     const el = $("#temps"); if (!el) return clearInterval(chronoTic);
     const s = Math.max(0, Math.ceil((chronoFin - Date.now()) / 1000));
     el.textContent = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "Votez";
-    el.parentNode.classList.toggle("urgent", s <= 10);
+    el.parentNode.classList.toggle("urgent", s <= 10); Sons.decompte(cle, s);
     if (!s) clearInterval(chronoTic);
   };
   t(); chronoTic = setInterval(t, 250);

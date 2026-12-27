@@ -152,9 +152,16 @@ const JOURNAL = {
 };
 const signe = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "";
 const points = n => String(n).replace("-", "−");
+// La partie dure toute la soirée : pas de musique pendant, et un bruit seulement pour ce que tout le monde apprend.
+let entendu = null;
+function sonner() {
+  Sons.musique(etat.phase === "jeu" ? null : "mission-secrete"); const n = etat.id + etat.journal.length;
+  if (entendu?.startsWith(etat.id) && entendu !== n && etat.journal.length) Sons.commun((l => l.type === "reussie" ? "bon" : "nouvelle")(etat.journal.at(-1))); entendu = n;
+}
 function dessiner() {
   if (!etat || !salon) return;
   if (etat.phase === "fin") return final();
+  sonner();
   if (!secret || secret.partie !== etat.id) return patienter("Ta mission arrive…");
   const jeu = etat.phase === "jeu", ordre = [...etat.joueurs].filter(j => !j.parti).sort((a, b) => b.pts - a.pts), moi = joueur(salon.moi);
   const deplie = $(".suivi")?.open;
@@ -199,7 +206,7 @@ function faite(k) {
 const SORTS = { reussie: "Réussie", refusee: "Refusée", grillee: "Démasquée", main: "Pas faite" };
 function final() {
   if (bilanDe !== etat.id) {
-    bilanDe = etat.id; bilan = null;
+    bilanDe = etat.id; bilan = null; Sons.musique("mission-secrete"); Sons.fin(etat.id, joueur(salon.moi) ? etat.gagnants.includes(salon.moi) : undefined);
     if (memo.comptee !== etat.id && joueur(salon.moi)) {
       memo.comptee = etat.id; garder();
       try { Compte.terminer(JEU, etat.gagnants.includes(salon.moi), { points: joueur(salon.moi).pts }); bilan = Passe.bilan(); } catch (x) { console.warn(x); }
@@ -224,7 +231,7 @@ const BOUTONS = {
   enligne, regles, fermer, accuser, juger, faite,
   duree(v) { memo.duree = +v; garder(); reglages(zone); },
   lieu(v) { const l = alterner(memo.lieux, v); if (l.length) memo.lieux = l; garder(); reglages(zone); },
-  deplier(v) { ouverte = ouverte === +v ? 0 : +v; vientDOuvrir = true; dessiner(); vientDOuvrir = false; },
+  deplier(v) { ouverte = ouverte === +v ? 0 : +v; vientDOuvrir = true; Sons.jouer("papier"); dessiner(); vientDOuvrir = false; },
   choisir(v, b) { choix = v; for (const x of fenetre.querySelectorAll(".tuiles button")) x.setAttribute("aria-pressed", x === b); $(".bas .fort", fenetre).disabled = false; },
   "faite-oui"(v) { const temoin = choix; fermer(); ouverte = 0; envoyer(+v, "faite", { k: +v, joueur: temoin }); signaler(`Envoyé. ${joueur(temoin)?.pseudo ?? ""} doit confirmer sur son téléphone.`); },
   changer(v) { ouverte = 0; envoyer(+v, "changer", { k: +v }); },

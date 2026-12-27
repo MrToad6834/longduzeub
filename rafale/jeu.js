@@ -99,6 +99,7 @@ function suivre() {
   if (!s || s.phase !== "jeu") return; const e = E(); if (!e?.phase) return;
   const t = L.maintenant() - e.t0, etape = e.phase === "jeu" ? t < -3000 ? "annonce" : t < 0 ? "rebours" + Math.ceil(-t / 1000) : "jeu" : e.phase, k = [e.id, e.n, etape, e.pause].join();
   miniTV?.etat(e); if (k === cle) return; cle = k;
+  Sons.commun(etape === "annonce" ? "nouvelle" : etape === "jeu" ? "depart" : e.phase === "jeu" ? "compte" : e.phase === "bilan" ? "revele" : null);
   if (etape === "jeu") return enJeu(e); ranger(); document.querySelector(".fait")?.remove();
   if (etape === "annonce") montrer(`Manche ${e.n}`, el("div", { class: "scene-milieu" }, vignette(e.jeu), el("h2", {}, Infos.JEUX[e.jeu].nom), el("p", { class: "texte" }, Infos.JEUX[e.jeu].consigne)), pied(e));
   else if (e.phase === "jeu") montrer(Infos.JEUX[e.jeu].nom, el("div", { class: "scene-milieu" }, el("div", { class: "gros-nombre" }, String(Math.ceil(-t / 1000))), el("p", { class: "texte" }, Infos.JEUX[e.jeu].court)), pied(e));
@@ -115,7 +116,7 @@ function enJeu(e) {
   let dernier = 0, prochain = null, garde = {}; const envoyer = () => { prochain = null; dernier = performance.now(); if (s) L.vif("tv", "p", { n: e.n, ...garde }); };
   arretPetit = Petits.jouer(zone, { jeu: e.jeu, d: e.d, debut: performance.now() + e.t0 - L.maintenant(), teinte: Infos.TEINTES[moi().c],
     direct(o) { garde = { ...garde, ...o }; if (o.f || o.x != null) { clearTimeout(prochain); envoyer(); if (!L.lent) setTimeout(envoyer, 250); } else if (!L.lent) prochain ??= setTimeout(envoyer, Math.max(0, 200 - (performance.now() - dernier))); },
-    finir(r) { mien = { id: e.id, n: e.n, ...r }; if (navigator.vibrate) navigator.vibrate(30); L.envoyer("hote", "resultat", mien); document.body.append(el("p", { class: "fait", role: "status" }, "C'est envoyé !")); } });
+    finir(r) { Sons.jouer("envoye"); mien = { id: e.id, n: e.n, ...r }; if (navigator.vibrate) navigator.vibrate(30); L.envoyer("hote", "resultat", mien); document.body.append(el("p", { class: "fait", role: "status" }, "C'est envoyé !")); } });
 }
 function bilan(e) {
   const i = e.bilan.findIndex(r => r.id === s.moi), r = e.bilan[i], g = moi();
@@ -123,10 +124,11 @@ function bilan(e) {
     e.jeu === "troupeau" && el("p", { class: "texte" }, `Il y avait ${e.d.combien} ${Infos.BETES[e.d.cible]}.`), e.jeu === "chrono" && el("p", { class: "texte" }, `Il fallait ${e.d.cible / 1000} secondes.`),
     r?.sort ? el("p", { class: "alerte" }, "Tu sors de la course ! Tu continues en fantôme.") : r?.perd ? el("p", { class: "alerte" }, "Tu perds une vie !") : e.egal && el("p", { class: "texte" }, "Égalité, personne ne perd."), g?.vies > 0 && vies(e)),
     s.estHote ? el("div", { class: "pied" }, e.pause ? bouton("Continuer", suite, "fort") : bouton("Mettre en pause", () => ecrire(x => { x.pause = true; }), "lien")) : e.pause && el("p", { class: "doux centre" }, `${fiche(s.hote)?.pseudo ?? "L'hôte"} a mis en pause.`));
+  if (r?.perd) Sons.jouer("faux", { dans: .5 }); else if (r && !i) Sons.jouer("bon", { dans: .5 });
   if (navigator.vibrate && r?.perd) navigator.vibrate([80, 60, 160]);
 }
 function fin(e) {
-  const g = moi(), gagne = e.podium[0] === s.moi;
+  const g = moi(), gagne = e.podium[0] === s.moi; Sons.fin(e.id, g ? gagne : undefined);
   if (g && memo.comptee !== e.id) { memo.comptee = e.id; garder(); Compte.terminer(JEU, gagne, { place: e.podium.indexOf(s.moi) + 1 }); bilanFin = typeof Passe !== "undefined" ? Passe.bilan() : null; }
   montrer(gagne ? "Tu gagnes !" : `${e.gens.find(x => x.id === e.podium[0]).pseudo} gagne !`,
     el("ol", { class: "palmares" }, e.podium.map((id, i) => { const x = e.gens.find(y => y.id === id); return el("li", {}, el("b", {}, String(i + 1)), Compte.avatar(fiche(id) ?? x), el("b", {}, x.pseudo)); })), bilanFin,

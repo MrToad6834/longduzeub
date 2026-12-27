@@ -117,7 +117,7 @@ function suivre() {
   const e = E(); if (!e?.phase) { if (s.estHote && s.joueurs.some(j => j.moi)) demarrer(); return; }
   const secretTV = e.phase === "revele" && L.maintenant() < attente(e), c = [e.id, e.tour, e.phase, secretTV].join();
   if (c === cle) { if (e.phase === "question") pied(); return; }
-  cle = c; if (fenetre.open) fenetre.close();
+  cle = c; if (fenetre.open) fenetre.close(); Sons.commun(e.phase === "question" ? "nouvelle" : secretTV ? "suspense" : e.phase === "fin" ? null : "revele");
   if (e.phase === "question") question(e); else if (e.phase === "fin") fin(e); else if (secretTV) regarder(e); else resultat(e);
 }
 // Le chrono, l'envoi automatique du curseur à la fin du temps, et la fin du suspense.
@@ -125,7 +125,7 @@ function tic() {
   const e = E(); if (!s || s.phase !== "jeu" || !e?.phase) return;
   if (e.phase === "revele") return suivre(); if (e.phase !== "question") return;
   const reste = e.fin - L.maintenant(), barre = scene.querySelector(".temps");
-  if (barre) { barre.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, reste / Moteur.DUREE))})`; barre.classList.toggle("vite", reste < 10000); }
+  if (barre) { barre.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, reste / Moteur.DUREE))})`; barre.classList.toggle("vite", reste < 10000); Sons.decompte(cle, Math.ceil(reste / 1000)); }
   if (reste <= 0 && valeur !== null && !maReponse(e)) envoyer();
   // La réponse n'est pas arrivée chez l'hôte (coupure) : on la renvoie.
   const r = maReponse(e); if (r && !e.faits.includes(s.moi) && Date.now() - envoi > 4000) transmettre(r);
@@ -148,7 +148,7 @@ function curseur(e) {
     plein.style.width = `calc(${p * 100}% + 6px)`; rond.style.left = p * 100 + "%"; lu.textContent = t; lu.className = "lu" + (t.length > 11 ? " long" : "") + (valeur === null ? " rien" : ""); c.classList.toggle("neuf", valeur === null);
     if (valeur !== null) { c.setAttribute("aria-valuenow", valeur); c.setAttribute("aria-valuetext", t); }
   };
-  const mettre = v => { if (fige()) return; const avant = valeur; valeur = Math.max(q.min, Math.min(q.max, Moteur.arrondir(v, q.pas))); if (valeur !== avant) dessiner(); if (avant === null) pied();
+  const mettre = v => { if (fige()) return; const avant = valeur; valeur = Math.max(q.min, Math.min(q.max, Moteur.arrondir(v, q.pas))); if (valeur !== avant) { dessiner(); Sons.jouer("tic", { volume: .5 }); } if (avant === null) pied();
     if (Date.now() - geste > 350 && !L.lent && L.lienTV !== "absente") { geste = Date.now(); L.vif("tv", "regle"); } };
   const milieu = () => valeur ?? (q.min + q.max) / 2, large = Math.max(1, Math.round(n / 50)) * q.pas;
   // Toucher le rond ne le fait pas sauter ; toucher ailleurs sur la règle l'amène sous le doigt.
@@ -167,7 +167,7 @@ function curseur(e) {
 function transmettre({ tour, valeur }) { envoi = Date.now(); L.envoyer("hote", "reponse", { tour, valeur }); }
 function envoyer() {
   const e = E(); if (valeur === null || maReponse(e)) return;
-  memo.rep = { id: e.id, tour: e.tour, valeur }; garder(); transmettre(memo.rep); pied();
+  Sons.jouer("envoye"); memo.rep = { id: e.id, tour: e.tour, valeur }; garder(); transmettre(memo.rep); pied();
 }
 function pied() {
   const e = E(); if (!zoneBas?.isConnected || !e?.phase) return;
@@ -186,6 +186,7 @@ function regarder(e) {
 }
 function resultat(e) {
   const r = e.revele, q = e.q, moi = r.rep[s.moi], ids = Object.keys(r.rep).sort((a, b) => r.rep[a].ecart - r.rep[b].ecart);
+  if (moi?.gain) Sons.jouer("piece", { dans: .3 });
   zoneBas = el("div", { class: "bas" });
   montrer(entete(e), el("p", { class: "centre doux" }, insecable(q.texte)), el("div", { class: "bonne" }, el("b", {}, Moteur.mesure(r.bonne, q)), el("span", {}, insecable(r.info))),
     el("p", { class: "moi" + (moi?.gain ? " oui" : "") }, !moi ? "Tu n'as pas répondu à temps" : moi.gain ? `${moi.pile ? "Pile dessus" : ieme(moi.rang + 1)} ! +${points(moi.gain)}` : `${ieme(moi.rang + 1)}, pas de point cette fois`),
@@ -196,6 +197,7 @@ function piedResultat(e) {
   zoneBas.replaceChildren(s.estHote ? bouton(e.numero < e.total ? "Question suivante" : "Voir le podium", ev => { ev.currentTarget.disabled = true; changer((x, a, m) => x.tour === e.tour ? Moteur.suivante(x, a, m) : false); }, "fort") : el("p", {}, `${fiche(s.hote).pseudo} lance la suite.`));
 }
 function fin(e) {
+  Sons.fin(e.id, e.gagnants.includes(s.moi));
   if (memo.comptee !== e.id) {
     memo.comptee = e.id; garder();
     if (e.gens.some(j => j.id === s.moi)) { Compte.terminer(JEU, e.gagnants.includes(s.moi), { points: e.points[s.moi] }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } }
