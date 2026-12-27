@@ -6,7 +6,7 @@
 const JEUX = [
   { nom: "Undercover", page: "undercover/", image: "undercover/logo.svg" },
   { nom: "Fugitif", page: "fugitif/", image: "fugitif/logo.svg" },
-  { nom: "Loup-garou", page: "", dessin: "oeuf" },
+  { nom: "Loup-garou", page: "loup-garou/", image: "loup-garou/logo.svg" },
   { nom: "Jeu 4", page: "", dessin: "gemme" },
   { nom: "Jeu 5", page: "", dessin: "pion" },
   { nom: "Jeu 6", page: "", dessin: "anneau" },
