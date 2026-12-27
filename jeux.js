@@ -8,6 +8,6 @@ const JEUX = [
   { nom: "Fugitif", page: "fugitif/", image: "fugitif/logo.svg" },
   { nom: "Loup-garou", page: "loup-garou/", image: "loup-garou/logo.svg" },
   { nom: "Mission secrète", page: "", dessin: "gemme" },
-  { nom: "Jeu 5", page: "", dessin: "pion" },
+  { nom: "Qui de nous ?", page: "", dessin: "pion" },
   { nom: "Jeu 6", page: "", dessin: "anneau" },
 ];
