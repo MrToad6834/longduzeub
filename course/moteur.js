@@ -18,12 +18,13 @@ var Moteur = (function () {
     geant: { nom: "Voitures géantes !", aide: "Pousse les autres", duree: 9 },
     turbo: { nom: "Turbo pour tous !", aide: "Accroche-toi", duree: 5 }
   };
+  // Le grand tableau (chrono, tours, record) tient dans un creux du circuit.
   // Points de passage dans le sens de la course. Le départ est au premier point.
   var CIRCUITS = {
-    prairie: { nom: "La prairie", demi: 56, tours: 5, points: [[620, 775], [1000, 780], [1330, 750], [1475, 590], [1420, 380], [1230, 225], [1000, 260], [900, 430], [740, 540], [560, 460], [480, 290], [310, 190], [150, 300], [130, 520], [260, 720]], accel: [.12, .62], huile: [.4] },
-    desert: { nom: "Le désert", demi: 54, tours: 4, points: [[560, 790], [960, 795], [1310, 785], [1475, 655], [1370, 510], [1170, 470], [1080, 300], [900, 195], [720, 290], [698, 460], [650, 575], [565, 620], [480, 575], [432, 460], [392, 285], [250, 205], [125, 330], [125, 560], [180, 725], [340, 785]], accel: [.1, .55], huile: [.33, .74] },
-    banquise: { nom: "La banquise", demi: 62, tours: 5, glisse: 3.2, points: [[640, 780], [930, 725], [1210, 785], [1430, 700], [1465, 470], [1340, 270], [1140, 215], [950, 300], [780, 430], [600, 310], [390, 210], [185, 290], [155, 490], [215, 690], [400, 780]], accel: [.05, .5], huile: [] },
-    ville: { nom: "La ville de nuit", demi: 54, tours: 5, points: [[330, 780], [560, 715], [800, 490], [1040, 265], [1290, 190], [1470, 320], [1480, 560], [1370, 750], [1120, 760], [800, 490], [540, 265], [300, 190], [130, 320], [120, 600], [180, 740]], accel: [.08, .58], huile: [.35] }
+    prairie: { nom: "La prairie", tableau: [1170, 540], demi: 56, tours: 5, points: [[620, 775], [1000, 780], [1330, 750], [1475, 590], [1420, 380], [1230, 225], [1000, 260], [900, 430], [740, 540], [560, 460], [480, 290], [310, 190], [150, 300], [130, 520], [260, 720]], accel: [.12, .62], huile: [.4] },
+    desert: { nom: "Le désert", tableau: [1390, 195], demi: 54, tours: 4, points: [[560, 790], [960, 795], [1310, 785], [1475, 655], [1370, 510], [1170, 470], [1080, 300], [900, 195], [720, 290], [698, 460], [650, 575], [565, 620], [480, 575], [432, 460], [392, 285], [250, 205], [125, 330], [125, 560], [180, 725], [340, 785]], accel: [.1, .55], huile: [.33, .74] },
+    banquise: { nom: "La banquise", tableau: [1150, 520], demi: 62, tours: 5, glisse: 3.2, points: [[640, 780], [930, 725], [1210, 785], [1430, 700], [1465, 470], [1340, 270], [1140, 215], [950, 300], [780, 430], [600, 310], [390, 210], [185, 290], [155, 490], [215, 690], [400, 780]], accel: [.05, .5], huile: [] },
+    ville: { nom: "La ville de nuit", tableau: [390, 500], demi: 54, tours: 5, points: [[330, 780], [560, 715], [800, 490], [1040, 265], [1290, 190], [1470, 320], [1480, 560], [1370, 750], [1120, 760], [800, 490], [540, 265], [300, 190], [130, 320], [120, 600], [180, 740]], accel: [.08, .58], huile: [.35] }
   };
 
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -42,7 +43,7 @@ var Moteur = (function () {
     L = l[l.length - 1]; n = Math.round(L / 8);
     for (i = 0; i < n; i++) { u = L * i / n; while (l[j + 1] < u) j++; t = (u - l[j]) / (l[j + 1] - l[j]); r.push({ x: brut[j][0] + (brut[j + 1][0] - brut[j][0]) * t, y: brut[j][1] + (brut[j + 1][1] - brut[j][1]) * t }); }
     for (i = 0; i < n; i++) { a = r[(i + n - 1) % n]; b = r[(i + 1) % n]; d = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)); r[i].tx = (b.x - a.x) / d; r[i].ty = (b.y - a.y) / d; r[i].a = Math.atan2(r[i].ty, r[i].tx); }
-    return gardees[id] = { id: id, nom: c.nom, p: r, n: n, longueur: L, demi: c.demi, glisse: c.glisse || 7, tours: c.tours, accel: c.accel, huile: c.huile };
+    return gardees[id] = { id: id, nom: c.nom, p: r, n: n, longueur: L, demi: c.demi, glisse: c.glisse || 7, tours: c.tours, tableau: c.tableau, accel: c.accel, huile: c.huile };
   }
 
   // o : { circuit, tours, joueurs: [{ id, robot }], aide, folies, hasard }
@@ -56,7 +57,7 @@ var Moteur = (function () {
     o.joueurs.forEach(function (j, i) {
       var recul = 9 + Math.floor(i / 2) * 9 + (i % 2) * 4, l = lieu((n - recul) / n, (i % 2 ? 1 : -1) * D * .42);
       var v = { id: j.id, robot: !!j.robot, auto: !!j.robot, rang: i, x: l.x, y: l.y, a: l.a, vx: 0, vy: 0, v: 0, i: n - recul, prog: -recul, cote: 0, d: 0, f: false, ordre: 0, objet: null, place: i + 1, tour: 1, fini: 0, taille: 1,
-        turbo: 0, tourne: 0, abri: 0, bouclier: 0, mini: 0, tournis: 0, huile: 0, envers: 0, attente: 0, visee: (alea() - .5) * D, talent: .86 + alea() * .1, angle: 0, horsPiste: false };
+        turbo: 0, tourne: 0, abri: 0, bouclier: 0, mini: 0, tournis: 0, huile: 0, envers: 0, attente: 0, visee: (alea() - .5) * D, talent: .86 + alea() * .1, angle: 0, horsPiste: false, tours: 0, debutTour: 0, tourAuto: false, meilleur: 0 };
       C.voitures.push(v); parId[j.id] = v;
     });
     [.2, .47, .8].forEach(function (part) { [-.6, 0, .6].forEach(function (k) { var l = lieu(part, k * D); C.caisses.push({ x: l.x, y: l.y, retour: 0 }); }); });
@@ -105,7 +106,7 @@ var Moteur = (function () {
     function bouger(v, dt) {
       var ch, sh, av, la, but, g, q, best, bi, k, d, dx, dy, max, err, aide, avantProg, dehors;
       ["turbo", "tourne", "abri", "bouclier", "mini", "tournis", "huile"].forEach(function (e) { if (v[e] > 0) v[e] = Math.max(0, v[e] - dt); });
-      if (v.auto) piloter(v, dt); else v.d = v.tournis > 0 ? -v.ordre : v.ordre;
+      if (v.auto) { v.tourAuto = true; piloter(v, dt); } else v.d = v.tournis > 0 ? -v.ordre : v.ordre;
       if (v.tourne > 0) { v.d = 0; v.angle += 13 * dt; } else v.angle = 0;
       but = 1; if (v.mini > 0) but = .66; if (C.folie && C.folie.nom === "geant" && !v.mini) but = 1.45;
       v.taille += (but - v.taille) * Math.min(1, 7 * dt);
@@ -130,6 +131,12 @@ var Moteur = (function () {
       avantProg = v.prog; v.i = (v.i + bi + n) % n; v.prog += bi; q = P[v.i]; v.cote = -(v.x - q.x) * q.ty + (v.y - q.y) * q.tx;
       dehors = Math.abs(v.cote) - (D + 34); if (dehors > 0) { k = v.cote > 0 ? 1 : -1; v.x += q.ty * k * dehors; v.y -= q.tx * k * dehors; d = (-v.vx * q.ty + v.vy * q.tx) * k; if (d > 0) { v.vx += q.ty * k * d * 1.35; v.vy -= q.tx * k * d * 1.35; if (d > 130) dire("mur", { id: v.id, x: v.x, y: v.y }); } v.cote = k * (D + 34); }
       v.v = Math.sqrt(v.vx * v.vx + v.vy * v.vy);
+      // Le temps de chaque tour, au passage exact de la ligne. Un tour fait en pilote automatique ne donne pas de record.
+      if (!v.fini && v.prog >= (v.tours + 1) * n) {
+        v.tours++; k = C.temps - (v.prog - v.tours * n) * 8 / Math.max(60, v.v); d = k - v.debutTour; v.debutTour = k;
+        if (!v.tourAuto && (!v.meilleur || d < v.meilleur)) v.meilleur = d;
+        dire("chrono", { id: v.id, temps: d, auto: v.tourAuto, numero: v.tours }); v.tourAuto = false;
+      }
       k = borne(Math.floor(v.prog / n) + 1, 1, C.tours); if (k > v.tour) { v.tour = k; dire("tour", { id: v.id, tour: k }); }
       if (!v.fini && v.prog >= C.tours * n) { v.fini = C.temps - (v.prog - C.tours * n) * 8 / Math.max(60, v.v); v.auto = true; v.objet = null; v.arrivee = ++C.arrivees; dire("arrivee", { id: v.id, place: v.arrivee, x: v.x, y: v.y }); }
     }
@@ -180,6 +187,8 @@ var Moteur = (function () {
     C.avancer = function (dt) { reste += Math.min(dt, .25); while (reste >= PAS) { reste -= PAS; pas(PAS); } };
     classer(); return C;
   }
-  return { CIRCUITS: CIRCUITS, OBJETS: OBJETS, FOLIES: FOLIES, COULEURS: COULEURS, POINTS: POINTS, piste: piste, course: course };
+  // 72.34 -> « 1:12,3 » ; 12.34 -> « 12,3 »
+  function duree(t) { var d = Math.round(t * 10), m = Math.floor(d / 600), s = Math.floor(d / 10) % 60; return (m ? m + ":" + (s < 10 ? "0" : "") : "") + s + "," + d % 10; }
+  return { duree: duree, CIRCUITS: CIRCUITS, OBJETS: OBJETS, FOLIES: FOLIES, COULEURS: COULEURS, POINTS: POINTS, piste: piste, course: course };
 })();
 if (typeof module !== "undefined") module.exports = Moteur;

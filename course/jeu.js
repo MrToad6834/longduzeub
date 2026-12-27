@@ -2,8 +2,9 @@
 {
 const JEU = "Course de fous", MAX = 8, CLE = "longduzeub.course";
 const scene = document.getElementById("scene"), titre = document.getElementById("titre"), fenetre = document.getElementById("fenetre");
-let memo = { courses: 2, mini: 4, aide: true, folies: true, mode: "incliner", comptee: "" };
+let memo = { courses: 3, mini: 4, aide: true, folies: true, mode: "incliner", comptee: "", tours: {} };
 try { memo = { ...memo, ...JSON.parse(localStorage.getItem(CLE)) }; } catch {}
+if (memo.courses === 2) memo.courses = 3; // l'ancien choix
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch {} };
 
 /* ---------- Petits outils ---------- */
@@ -29,7 +30,8 @@ function regles() {
     "Tiens ton téléphone à l'horizontale et incline-le comme un volant. Ta voiture accélère toute seule.",
     "Roule sur les cadeaux pour avoir un objet, puis touche-le pour l'utiliser.",
     "Pendant la course, des folies touchent tout le monde : vaches, verglas, voitures géantes.",
-    "Chaque place rapporte des points. Le meilleur total gagne."]), bouton("Compris", () => fenetre.close(), "fort"));
+    "Le but : gagner la coupe. Le premier d'une course prend 10 points, le deuxième 8, puis 6, 5, 4, 3, 2 et 1.",
+    "Le meilleur tour de la course donne 2 points de plus. La dernière course compte double."]), bouton("Compris", () => fenetre.close(), "fort"));
 }
 function objets() {
   ouvrir(el("h2", {}, "Les objets"), el("ul", { class: "liste" }, Object.entries(Moteur.OBJETS).map(([id, o]) => el("li", {}, el("img", { src: `images/${id}.png`, alt: "", width: 44, height: 44 }), el("div", {}, el("b", {}, o.nom), el("small", { class: "doux", style: "display:block" }, o.aide))))), bouton("Fermer", () => fenetre.close(), "fort"));
@@ -37,18 +39,18 @@ function objets() {
 
 /* ---------- Options de l'hôte ---------- */
 function options(zone, salon) {
-  L = Tele.lier(salon);
+  L = Tele.lier(salon); if (lus !== salon) { lus = salon; lireRecords(); }
   const refaire = () => { garder(); options(zone, salon); };
   const choix = (cle, l) => el("div", { class: "puces" }, l.map(([v, t]) => el("button", { type: "button", class: "puce", "aria-pressed": String(memo[cle] === v), onclick() { memo[cle] = v; refaire(); } }, t)));
   const bascule = (cle, nom, detail) => el("button", { type: "button", class: "bascule", role: "switch", "aria-checked": String(memo[cle]), onclick() { memo[cle] = !memo[cle]; refaire(); } }, el("span", {}, el("b", {}, nom), el("small", {}, detail)), el("i"));
   zone.classList.add("options");
-  zone.replaceChildren(el("h2", {}, "Nombre de courses"), choix("courses", [[1, "1"], [2, "2"], [4, "4"]]),
+  zone.replaceChildren(el("h2", {}, "La coupe"), choix("courses", [[1, "1 course"], [3, "3 courses"], [4, "4 courses"]]),
     el("h2", {}, "Voitures robots"), choix("mini", [[0, "Aucune"], [4, "Pour être 4"], [8, "Pour être 8"]]),
     bascule("aide", "Aide à la conduite", "La voiture se remet dans le sens de la piste."), bascule("folies", "Folies", "Vaches, verglas, voitures géantes."));
 }
 
 /* ---------- Partie ---------- */
-let s = null, L = null, arrets = [], cle = "", toi = null, volant = null, bilan = null, veille = null, entree = false, pret = "", suiteAuto = 0, demande = 0;
+let s = null, L = null, arrets = [], cle = "", toi = null, volant = null, bilan = null, veille = null, entree = false, pret = "", suiteAuto = 0, demande = 0, finVue = "";
 const E = () => L?.etat, robot = id => id.startsWith("robot-");
 const fiche = id => s?.joueurs.find(j => j.id === id) ?? { pseudo: E()?.noms?.[id]?.p ?? "?" };
 const nom = id => id === s.moi ? "Toi" : fiche(id).pseudo;
@@ -76,18 +78,36 @@ function demanderQuitter() {
 document.getElementById("retour").onclick = ev => { if (s) { ev.preventDefault(); demanderQuitter(); } };
 const bonjour = () => { if (s && L && L.lienTV !== "absente") L.envoyer("tv", "bonjour"); };
 
+/* ---- Records du tour : chacun garde les siens avec son compte, le groupe voit les meilleurs */
+let records = {}, lus = null;
+const mesTours = () => ({ ...memo.tours, ...Compte.moi().stats._course });
+async function lireRecords() {
+  const r = {}, voir = (tours, p) => { for (const c in Moteur.CIRCUITS) { const t = +tours?.[c]; if (t > 5 && (!r[c] || t < r[c].t)) r[c] = { t, p }; } };
+  voir(mesTours(), Compte.moi().pseudo); records = { ...r };
+  try { for (const j of await Compte.joueurs()) voir(j.stats?._course, j.pseudo); records = { ...r }; } catch (x) { console.warn(x); }
+  const e = E(); if (s?.estHote && e?.phase === "course" && !e.manche && JSON.stringify(e.records) !== JSON.stringify(records)) L.modifier({ records });
+}
+function garderTour(e) {
+  const x = e.arrivee?.find(x => x.id === s.moi), c = e.courses[e.manche], avant = mesTours()[c]; if (s.essai || !x?.mt || avant && avant <= x.mt) return;
+  memo.tours = { ...mesTours(), [c]: x.mt }; garder(); Compte.modifier({ stats: { ...Compte.moi().stats, _course: memo.tours } }).catch(() => {});
+}
+
 /* ---- Côté hôte */
 function nouvelle() {
   const c = Object.keys(Moteur.CIRCUITS); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
-  L.ecrire({ id: Math.random().toString(36).slice(2, 10), phase: "course", manche: 0, courses: c.slice(0, memo.courses), mini: Math.max(memo.mini, s.essai ? 4 : 0), aide: memo.aide, folies: memo.folies, points: {}, gains: {}, noms: Object.fromEntries(s.joueurs.map((j, i) => [j.id, { p: j.pseudo, c: i % 8 }])) });
+  L.ecrire({ id: Math.random().toString(36).slice(2, 10), phase: "course", manche: 0, courses: c.slice(0, memo.courses), mini: Math.max(memo.mini, s.essai ? 4 : 0), aide: memo.aide, folies: memo.folies, points: {}, gains: {}, records, noms: Object.fromEntries(s.joueurs.map((j, i) => [j.id, { p: j.pseudo, c: i % 8 }])) });
 }
 function resultat(r) {
   const e = E(); if (!s.estHote || e?.phase !== "course" || r?.cle !== `${e.id}:${e.manche}`) return;
-  const points = { ...e.points }, gains = {}, noms = { ...e.noms };
-  r.ordre.forEach((x, i) => { gains[x.id] = Moteur.POINTS[i] ?? 0; points[x.id] = (points[x.id] ?? 0) + gains[x.id]; noms[x.id] = { p: x.p, c: x.c }; });
+  const points = { ...e.points }, gains = {}, noms = { ...e.noms }, rec = { ...e.records }, c = e.courses[e.manche];
+  // La dernière course d'une coupe compte double, et le meilleur tour d'un joueur vaut 2 points.
+  const fois = e.courses.length > 1 && e.manche + 1 === e.courses.length ? 2 : 1, bon = Math.min(...r.ordre.map(x => x.mt || Infinity)), rapide = r.ordre.find(x => x.mt === bon), record = !!rapide && !(rec[c]?.t <= bon);
+  if (record) rec[c] = { t: bon, p: rapide.p };
+  const arrivee = r.ordre.map(x => ({ id: x.id, t: x.t, mt: x.mt || 0, ...(x === rapide && { b: 1, r: record ? 1 : 0 }) }));
+  r.ordre.forEach((x, i) => { gains[x.id] = (Moteur.POINTS[i] ?? 0) * fois + (x === rapide ? 2 : 0); points[x.id] = (points[x.id] ?? 0) + gains[x.id]; noms[x.id] = { p: x.p, c: x.c }; });
   // À égalité, la dernière course départage.
-  const fin = e.manche + 1 >= e.courses.length, premier = Object.keys(points).sort((a, b) => points[b] - points[a] || (gains[b] ?? 0) - (gains[a] ?? 0))[0];
-  L.modifier({ phase: fin ? "fin" : "entre", points, gains, noms, gagnants: fin && premier ? [premier] : [] });
+  const fin = e.manche + 1 >= e.courses.length, premier = Object.keys(points).sort((a, b) => points[b] - points[a] || r.ordre.findIndex(x => x.id === a) - r.ordre.findIndex(x => x.id === b))[0];
+  L.modifier({ phase: fin ? "fin" : "entre", points, gains, noms, arrivee, records: rec, gagnants: fin && premier ? [premier] : [] });
 }
 const suivante = () => { const e = E(); if (s?.estHote && e?.phase === "entre") L.modifier({ phase: "course", manche: e.manche + 1 }); };
 
@@ -96,6 +116,7 @@ function message(m) {
   if (m.de !== "tv" || !s) return;
   if (m.type === "toi") { toi = m.data; suivre(); if (toi?.etape === "pret" && pret === toi.cle) L.envoyer("tv", "pret", { cle: pret }); }
   if (m.type === "resultat") resultat(m.data);
+  if (m.type === "chrono") volant?.chrono(m.data);
   if (m.type === "choc") { volant?.choc(m.data); Sons.jouer({ touche: "glisse", foudre: "tonnerre", tournis: "ressort", caisse: "bonus", accel: "elan" }[m.data], { volume: .5 }); }
 }
 
@@ -112,7 +133,10 @@ function suivre() {
     if (pret === "") { pret = n; }
     return changer("volant", () => { if (fenetre.open) fenetre.close(); montrer(JEU); volant ??= creerVolant(); }), volant?.montrer(toi);
   }
+  if (e.arrivee && e.phase === "entre") garderTour(e);
   if (e.phase === "entre") return changer(`entre:${e.manche}:${s.estHote}`, entre);
+  if (e.arrivee) garderTour(e);
+  if (e.phase === "fin" && finVue !== e.id) return changer("arrivee:" + e.id, () => { compter(e); arrivee(e); suiteAuto = setInterval(() => { finVue = e.id; suivre(); }, 8500); }); // la TV montre d'abord les temps
   if (e.phase === "fin") return changer(`fin:${s.estHote}`, fin);
 }
 function changer(c, dessin) { if (cle === c) return; if (c !== "volant") { volant?.fermer(); volant = null; } clearInterval(suiteAuto); cle = c; dessin(); }
@@ -157,7 +181,7 @@ const ROUE = '<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy=
 const FLECHE = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? "M15 4 7 12l8 8" : "M9 4l8 8-8 8"}"/></svg>`;
 const EFFETS = { tourne: "Tu pars en vrille !", tournis: "Volant inversé !", mini: "Tu as rétréci !", bouclier: "Bouclier actif" };
 function creerVolant() {
-  const doigts = { gauche: false, droite: false, frein: false }; let info = null, dernier = 0, avant = null, doux = 0, enCours = true, dessine = "";
+  const doigts = { gauche: false, droite: false, frein: false }; let info = null, dernier = 0, avant = null, doux = 0, tourVu = "", minuteur = 0, enCours = true, dessine = "";
   const geste = (classe, ...c) => el("button", { type: "button", class: "geste " + classe }, ...c);
   const tenir = (b, nomDoigt) => { const mettre = v => ev => { ev.preventDefault(); doigts[nomDoigt] = v; b.classList.toggle("appuye", v); if (v) try { b.setPointerCapture(ev.pointerId); } catch {} }; b.onpointerdown = mettre(true); b.onpointerup = b.onpointercancel = b.onlostpointercapture = mettre(false); return b; };
   const place = el("b"), tour = el("span"), roue = svg(ROUE, "roue"), etat = el("div", { class: "etat", role: "status" }), gauche = el("div", { class: "pouce" }), droite = el("div", { class: "pouce" });
@@ -188,9 +212,10 @@ function creerVolant() {
     montrer(t) {
       info = t; racine.style.setProperty("--c", Moteur.COULEURS[t.c]);
       place.textContent = t.fini || t.place ? ieme(t.fini || t.place) : ""; tour.textContent = `Tour ${t.tour}/${t.tours}`;
-      etat.textContent = t.fini ? "Arrivé ! Regarde la TV" : t.etape === "pret" ? "Prêt. On attend les autres" : t.etape === "compte" ? "Regarde la TV !" : L.lent ? "Liaison lente : ta voiture roule seule, joue tes objets" : EFFETS[t.effet] ?? "";
+      etat.textContent = t.fini ? "Arrivé ! Regarde la TV" : t.etape === "pret" ? "Prêt. On attend les autres" : t.etape === "compte" ? "Regarde la TV !" : L.lent ? "Liaison lente : ta voiture roule seule, joue tes objets" : EFFETS[t.effet] ?? (tourVu || t.ecart || "");
       if (dessine !== String(t.objet)) { dessine = String(t.objet); const o = Moteur.OBJETS[t.objet]; objet.classList.toggle("plein", !!o); objet.replaceChildren(...(o ? [el("img", { src: `images/${t.objet}.png`, alt: "" }), el("span", {}, o.nom), el("small", {}, o.aide)] : [el("span", {}, "Pas d'objet"), el("small", {}, "Roule sur un cadeau")])); }
     },
+    chrono(x) { tourVu = `${x.r ? "Record ! " : ""}Tour en ${Moteur.duree(x.t)} s`; clearTimeout(minuteur); minuteur = setTimeout(() => { tourVu = ""; }, 3000); if (info) this.montrer(info); },
     choc(type) {
       navigator.vibrate?.(type === "touche" ? [120, 60, 160] : type === "caisse" || type === "accel" ? 25 : 140);
       if (type === "accel") return; racine.style.setProperty("--flash", type === "caisse" ? "#fff" : type === "tournis" ? "#5fd0ff" : "#ff3d4f"); racine.classList.remove("eclair"); void racine.offsetWidth; racine.classList.add("eclair");
@@ -200,18 +225,26 @@ function creerVolant() {
 }
 
 /* ---- Scores */
-const tableau = e => el("ol", { class: "liste scores" }, Object.keys(e.points).sort((a, b) => e.points[b] - e.points[a] || e.gains[b] - e.gains[a]).map(id => el("li", { class: id === s.moi ? "moi" : "" }, avatar(id), el("div", {}, el("b", {}, nom(id)), el("small", {}, `+${e.gains[id] ?? 0} dans cette course`)), el("strong", {}, pl(e.points[id], "point")))));
+function arrivee(e) {
+  montrer("Arrivée", el("h2", { class: "centre" }, "Les temps de la course"), el("ol", { class: "liste scores" }, e.arrivee.map((x, i) => el("li", { class: x.id === s.moi ? "moi" : "" }, avatar(x.id), el("div", {}, el("b", {}, nom(x.id)), el("small", {}, (x.t ? `${Moteur.duree(x.t)} s` : "Pas arrivé") + (x.b ? `, meilleur tour en ${Moteur.duree(x.mt)} s` : ""))), el("strong", {}, `+${e.gains[x.id]}`)))),
+    el("div", { class: "bas" }, el("p", {}, "Regarde la TV pour le podium")));
+}
+const tableau = e => el("ol", { class: "liste scores" }, Object.keys(e.points).sort((a, b) => e.points[b] - e.points[a] || e.arrivee?.findIndex(x => x.id === a) - e.arrivee?.findIndex(x => x.id === b)).map(id => el("li", { class: id === s.moi ? "moi" : "" }, avatar(id), el("div", {}, el("b", {}, nom(id)), el("small", {}, `+${e.gains[id] ?? 0} dans cette course`)), el("strong", {}, pl(e.points[id], "point")))));
 function entre() {
-  const e = E(), bas = el("div", { class: "bas" }), mot = el("p"); let reste = 20;
+  const e = E(), bas = el("div", { class: "bas" }), mot = el("p"); let reste = 24;
   const dire = () => mot.textContent = `Prochaine course dans ${reste} s`;
   if (s.estHote) bas.append(bouton("Course suivante", suivante, "fort")); bas.append(mot); dire();
   suiteAuto = setInterval(() => { if (reste > 0) reste--; dire(); if (!reste) { clearInterval(suiteAuto); suivante(); mot.textContent = "Ça repart…"; } }, 1000);
-  montrer("Classement", el("h2", { class: "centre" }, `${pl(e.manche + 1, "course")} sur ${e.courses.length}`), tableau(e), bas);
+  montrer("Classement", el("h2", { class: "centre" }, `${pl(e.manche + 1, "course")} sur ${e.courses.length}${e.manche + 2 === e.courses.length ? ", la dernière compte double" : ""}`), tableau(e), bas);
+}
+function compter(e) {
+  const g = e.gagnants ?? []; if (memo.comptee === e.id) return; memo.comptee = e.id; garder();
+  if (s.moi in e.points) { Compte.terminer(JEU, g.includes(s.moi), { points: e.points[s.moi] }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } }
 }
 function fin() {
   const e = E(), g = e.gagnants ?? []; Sons.fin(e.id, g.includes(s.moi));
-  if (memo.comptee !== e.id) { memo.comptee = e.id; garder(); if (s.moi in e.points) { Compte.terminer(JEU, g.includes(s.moi), { points: e.points[s.moi] }); try { bilan = Passe.bilan(); } catch (x) { console.warn(x); } } }
-  montrer("Arrivée", el("div", { class: "elus" }, g.map(id => avatar(id, "geant"))), el("h2", { class: "centre" }, g[0] === s.moi ? "Tu gagnes !" : `${nom(g[0] ?? "")} gagne !`), tableau(e), bilan,
+  compter(e);
+  montrer("Podium", el("div", { class: "elus" }, g.map(id => avatar(id, "geant"))), el("h2", { class: "centre" }, (g[0] === s.moi ? "Tu gagnes" : `${nom(g[0] ?? "")} gagne`) + (e.courses.length > 1 ? " la coupe !" : " !")), tableau(e), bilan,
     el("div", { class: "bas" }, s.estHote ? bouton("Rejouer", async ev => { ev.target.disabled = true; try { await s.rejouer(); } catch (x) { console.warn(x); ev.target.disabled = false; } }, "fort") : el("p", {}, "L'hôte peut relancer une partie.")));
 }
 

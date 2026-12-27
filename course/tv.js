@@ -8,12 +8,12 @@
   function ieme(n) { return n + (n === 1 ? "er" : "e"); }
   var ROBOTS = ["Bip", "Zou", "Pif", "Paf", "Toc", "Kit", "Bob", "Zaz"];
   var C = Moteur.COULEURS, toile = $("jeu"), decor = $("fond"), jc = toile.getContext("2d"), fc = decor.getContext("2d"), ech = 1, petit = false;
-  var course = null, piste = null, etape = "demo", cle = "", gens = {}, sprites = {}, photos = {}, grains = [], textes = [], rangs = {}, depart = 0, chiffre = -1, dernier = 0, lents = 0, images = 0, resultat = null, renvoi = 0, premierPret = 0, folieFin = 0, tempsFin = 0;
+  var course = null, piste = null, etape = "demo", cle = "", gens = {}, sprites = {}, photos = {}, grains = [], textes = [], rangs = {}, depart = 0, chiffre = -1, dernier = 0, lents = 0, images = 0, resultat = null, renvoi = 0, premierPret = 0, folieFin = 0, tempsFin = 0, record = null, arriveeFin = 0, arriveeVue = "", annonces = [];
   // Pour chaque joueur : pseudo, photo, c (couleur), pret, vu (dernier message), envoye (dernier état reçu par son téléphone).
 
   /* ---------- Dessin ---------- */
   function taille() { var l = Math.min($("tv").clientWidth * Math.min(window.devicePixelRatio || 1, 2), petit ? 1100 : 1920); ech = l / 1600; toile.width = decor.width = Math.round(l); toile.height = decor.height = Math.round(l * 9 / 16); sprites = {}; peindre(); }
-  function peindre() { if (!piste) return; fc.setTransform(ech, 0, 0, ech, 0, 0); Dessin.fond(fc, piste); }
+  function peindre() { if (!piste) return; fc.setTransform(ech, 0, 0, ech, 0, 0); Dessin.fond(fc, piste); if (etape !== "demo") Dessin.tableau(fc, piste); }
   function sprite(c) { return sprites[c] || (sprites[c] = Dessin.voiture(C[c], Math.max(1.2, ech * 1.7))); }
   function grain(x, y, c, n, force, r) { for (var i = 0; i < n && grains.length < 170; i++) { var a = Math.random() * 6.28, f = force * (.3 + Math.random() * .7); grains.push({ x: x, y: y, vx: Math.cos(a) * f, vy: Math.sin(a) * f, c: c, r: r * (.5 + Math.random() * .7), vie: 1, vite: 1.3 + Math.random() }); } }
   function texte(x, y, t, c) { textes.push({ x: x, y: y, t: t, c: c || "#fff", vie: 1 }); }
@@ -23,9 +23,16 @@
     if (p) { jc.save(); jc.beginPath(); jc.arc(x, y, 17.5, 0, 7); jc.clip(); var k = 35 / Math.min(p.naturalWidth, p.naturalHeight); jc.drawImage(p, x - p.naturalWidth * k / 2, y - p.naturalHeight * k / 2, p.naturalWidth * k, p.naturalHeight * k); jc.restore(); return; }
     jc.fillStyle = "#17172b"; jc.font = "700 25px Outfit,Arial,sans-serif"; jc.textAlign = "center"; jc.textBaseline = "middle"; jc.fillText((g.pseudo || "?").charAt(0).toUpperCase(), x, y + 1.5);
   }
+  // Le tableau : tour du premier, chrono de la course, record du circuit.
+  function tableau() {
+    var x = piste.tableau[0], y = piste.tableau[1], v = course.ordre[0], m = Moteur.duree, fini = v.fini;
+    jc.textAlign = "center"; jc.textBaseline = "middle"; jc.fillStyle = "#ffc92e"; jc.font = "700 30px Outfit,Arial,sans-serif"; jc.fillText(fini ? "Arrivée" : v.tour === course.tours && course.tours > 1 ? "Dernier tour" : "Tour " + v.tour + " sur " + course.tours, x, y - 48);
+    jc.fillStyle = "#fff"; jc.font = "800 66px Outfit,Arial,sans-serif"; jc.fillText(m(fini || course.temps), x, y + 3);
+    jc.fillStyle = "#9fe0ff"; jc.font = "600 28px Outfit,Arial,sans-serif"; jc.fillText(record ? "Record " + m(record.t) + " " + record.p : "Record du tour à battre", x, y + 52, 290);
+  }
   function dessiner(dt, h) {
     var i, v, b, s, k, t, q, V = course.voitures.slice().sort(function (a, b) { return a.y - b.y; });
-    jc.setTransform(ech, 0, 0, ech, 0, 0); jc.clearRect(0, 0, 1600, 900);
+    jc.setTransform(ech, 0, 0, ech, 0, 0); jc.clearRect(0, 0, 1600, 900); if (etape !== "demo") tableau();
     if (course.folie && course.folie.nom === "verglas") { jc.globalAlpha = Math.min(.38, course.folie.reste); jc.strokeStyle = "#e6f7ff"; jc.lineWidth = piste.demi * 2; jc.lineJoin = "round"; jc.beginPath(); for (i = 0; i < piste.n; i += 2) jc.lineTo(piste.p[i].x, piste.p[i].y); jc.closePath(); jc.stroke(); jc.globalAlpha = 1; }
     for (i = 0; i < course.accels.length; i++) { b = course.accels[i]; jc.save(); jc.translate(b.x, b.y); jc.rotate(b.a); jc.fillStyle = "#17172b"; Dessin.rond(jc, -40, -34, 80, 68, 14); jc.fill(); for (k = 0; k < 3; k++) { jc.fillStyle = Math.floor(h / 110) % 3 === k ? "#fff27a" : "#ff9a1f"; t = -30 + k * 21; jc.beginPath(); jc.moveTo(t, -24); jc.lineTo(t + 9, -24); jc.lineTo(t + 24, 0); jc.lineTo(t + 9, 24); jc.lineTo(t, 24); jc.lineTo(t + 14, 0); jc.closePath(); jc.fill(); } jc.restore(); }
     for (i = 0; i < course.huiles.length; i++) { b = course.huiles[i]; jc.fillStyle = "#14121f"; jc.beginPath(); jc.arc(b.x, b.y, 24, 0, 7); jc.arc(b.x + 20, b.y + 9, 14, 0, 7); jc.arc(b.x - 19, b.y + 8, 11, 0, 7); jc.fill(); jc.fillStyle = "rgba(170,140,255,.5)"; jc.beginPath(); jc.arc(b.x - 7, b.y - 8, 7, 0, 7); jc.fill(); }
@@ -67,7 +74,9 @@
     t = course.limite && !course.finie ? "Fin de la course dans " + Math.ceil(course.limite) + " s" : ""; if ($("chrono").innerHTML !== t) { $("chrono").innerHTML = t; $("chrono").style.display = t ? "block" : "none"; }
   }
   function grand(t) { var e = $("compte"); e.innerHTML = t; e.className = ""; e.style.display = "block"; void e.offsetWidth; e.className = "bat" + (t.length > 2 ? " mots" : ""); }
-  function annoncer(nom) { var f = Moteur.FOLIES[nom], e = $("folie"), im = { vaches: "vache", verglas: "verglas", geant: "geant", turbo: "turbo" }[nom]; e.getElementsByTagName("img")[0].src = "images/" + im + ".png"; e.getElementsByTagName("b")[0].innerHTML = f.nom; e.getElementsByTagName("span")[0].innerHTML = f.aide; e.className = "vu"; folieFin = 2.4; }
+  // Une bande en haut de l'écran. Si une autre est déjà là, elle attend son tour.
+  function annoncer(im, titre, detail) { if (folieFin > 0) { if (annonces.length < 2) annonces.push([im, titre, detail]); return; } var e = $("folie"); e.getElementsByTagName("img")[0].src = "images/" + im + ".png"; e.getElementsByTagName("b")[0].innerHTML = net(titre); e.getElementsByTagName("span")[0].innerHTML = net(detail); e.className = ""; void e.offsetWidth; e.className = "vu"; folieFin = 2.4; }
+  function suiteAnnonces() { $("folie").className = ""; var a = annonces.shift(); if (a) annoncer(a[0], a[1], a[2]); }
   function panneau(html) { var p = $("panneau"); if (p.dernier === html) return; p.dernier = html; p.innerHTML = html ? '<div class="boite">' + html + "</div>" : ""; p.style.display = html ? "block" : "none"; }
 
   /* ---------- Les écrans autour de la course ---------- */
@@ -84,24 +93,36 @@
   function humains() { var l = [], k; for (k in gens) if (!gens[k].robot) l.push(k); return l; }
   function montrerPret() {
     var l = humains(), i, s = ""; for (i = 0; i < l.length; i++) s += joueur(gens[l[i]], gens[l[i]].pret ? "Prêt" : "En attente", gens[l[i]].pret);
-    panneau('<div class="centre"><h1>' + net(piste.nom) + "</h1><h2>" + (t.etat.courses.length > 1 ? "Course " + (t.etat.manche + 1) + " sur " + t.etat.courses.length + ", " : "") + pl(course.tours, "tour") + '</h2><div class="grille' + (l.length > 5 ? " petits" : "") + '">' + s + '</div><h2 style="margin-top:3rem">Tiens ton téléphone à l\'horizontale, comme un volant, puis touche « Prêt »</h2></div>');
+    panneau('<div class="centre"><h1>' + net(piste.nom) + "</h1><h2>" + (t.etat.courses.length > 1 ? "Course " + (t.etat.manche + 1) + " sur " + t.etat.courses.length + ", " : "") + pl(course.tours, "tour") + '</h2><div class="enjeu"><b>' + enjeu(t.etat) + '</b><span>' + (record ? "Record du tour : " + Moteur.duree(record.t) + " s, " + net(record.p) : "Aucun record sur ce circuit, à toi de le prendre") + "</span></div>" + '<div class="grille' + (l.length > 5 ? " petits" : "") + '">' + s + '</div><h2 style="margin-top:2.4rem">Tiens ton téléphone à l\'horizontale, comme un volant, puis touche « Prêt »</h2></div>');
+  }
+  // Ce qu'il y a à gagner dans cette course.
+  function enjeu(e) {
+    var n = e.courses.length, l = classement(e), der = n > 1 && e.manche === n - 1, s = der ? "Dernière course : les points comptent double" : n > 1 ? "Le premier gagne 10 points" : "Une seule course : le premier gagne tout";
+    if (e.manche && l.length > 1) { s += ". " + net(fiche(e, l[0].id).pseudo) + (l[0].p === l[1].p ? " et " + net(fiche(e, l[1].id).pseudo) + " sont à égalité" : " mène avec " + pl(l[0].p - l[1].p, "point") + " d'avance"); }
+    return s;
   }
   function classement(e) {
-    var l = [], k; for (k in e.points) l.push({ id: k, p: e.points[k], g: (e.gains || {})[k] || 0 }); l.sort(function (a, b) { return b.p - a.p || b.g - a.g; }); return l;
+    var l = [], k; for (k in e.points) l.push({ id: k, p: e.points[k], g: (e.gains || {})[k] || 0 }); var rang = (e.arrivee || []).map(function (x) { return x.id; });
+    l.sort(function (a, b) { return b.p - a.p || rang.indexOf(a.id) - rang.indexOf(b.id); }); return l;
   }
   function fiche(e, id) { var x = (e.noms || {})[id] || {}, i, g = { pseudo: x.p || "?", c: x.c || 0, robot: id.indexOf("robot-") === 0, photo: "" }; for (i = 0; i < t.gens.length; i++) if (t.gens[i].id === id) { g.photo = t.gens[i].photo; g.pseudo = t.gens[i].pseudo; } return g; }
+  // L'arrivée de la course, avec les temps, avant le classement général.
+  function montrerArrivee(e) {
+    var l = e.arrivee, i, x, g, s = "", b = null, un = l[0].t; for (i = 0; i < l.length && i < 8; i++) { x = l[i]; g = fiche(e, x.id); if (x.b) b = x; s += '<div class="ligne" style="left:' + (l.length < 5 ? 22.5 : i < 4 ? 0 : 45) + "rem;top:" + (i % 4) * 8.6 + 'rem"><div class="no">' + (i + 1) + "</div>" + tete(g, "border-color:" + C[g.c] + ";") + '<div class="n court">' + net(g.pseudo) + '</div><div class="t">' + (!x.t ? "Pas arrivé" : i ? "+" + Moteur.duree(x.t - un) + " s" : Moteur.duree(x.t)) + '</div><div class="p"><span class="g">+' + e.gains[x.id] + "</span></div></div>"; }
+    panneau("<h1>" + net(fiche(e, l[0].id).pseudo) + " gagne la course</h1><h2>" + (b ? "Meilleur tour : " + net(fiche(e, b.id).pseudo) + ", " + Moteur.duree(b.mt) + " s" + (b.r ? ", nouveau record !" : "") + " (2 points de plus)" : net(Moteur.CIRCUITS[e.courses[e.manche]].nom)) + '</h2><div class="tab">' + s + "</div>");
+  }
   function montrerEntre(e) {
-    var l = classement(e), i, g, s = ""; for (i = 0; i < l.length && i < 8; i++) { g = fiche(e, l[i].id); s += '<div class="ligne" style="left:' + (i < 4 ? 0 : 45) + "rem;top:" + (i % 4) * 8.6 + 'rem"><div class="no">' + (i + 1) + "</div>" + tete(g, "border-color:" + C[g.c] + ";") + '<div class="n">' + net(g.pseudo) + '</div><div class="p">' + (l[i].g ? '<span class="g">+' + l[i].g + "</span>" : "") + l[i].p + "</div></div>"; }
-    panneau("<h1>Classement</h1><h2>Après " + pl(e.manche + 1, "course") + " sur " + e.courses.length + ". Prochain circuit : " + net(Moteur.CIRCUITS[e.courses[e.manche + 1]].nom) + '</h2><div class="tab">' + s + "</div>");
+    var l = classement(e), i, g, s = ""; for (i = 0; i < l.length && i < 8; i++) { g = fiche(e, l[i].id); s += '<div class="ligne" style="left:' + (l.length < 5 ? 22.5 : i < 4 ? 0 : 45) + "rem;top:" + (i % 4) * 8.6 + 'rem"><div class="no">' + (i + 1) + "</div>" + tete(g, "border-color:" + C[g.c] + ";") + '<div class="n">' + net(g.pseudo) + '</div><div class="p">' + (l[i].g ? '<span class="g">+' + l[i].g + "</span>" : "") + l[i].p + "</div></div>"; }
+    panneau("<h1>Classement de la coupe</h1><h2>Après " + pl(e.manche + 1, "course") + " sur " + e.courses.length + ". Prochain circuit : " + net(Moteur.CIRCUITS[e.courses[e.manche + 1]].nom) + '</h2><div class="tab">' + s + "</div>");
   }
   function montrerFin(e) {
     Sons.fin(e.id);
     var l = classement(e), s = "", o = [1, 0, 2], i, g, h = ["23rem", "17rem", "12rem"], c = ["#ffc92e", "#d5d9ea", "#e8935a"]; for (i = 0; i < 3; i++) if (l[o[i]]) { g = fiche(e, l[o[i]].id); s += '<div class="marche" style="left:' + (6 + i * 26) + "rem;height:" + h[o[i]] + ";background:" + c[o[i]] + ";animation-delay:" + (.9 - o[i] * .4) + "s;-webkit-animation-delay:" + (.9 - o[i] * .4) + 's"><div class="haut">' + tete(g, "border-color:" + C[g.c] + ";") + '<div class="n">' + net(g.pseudo) + '</div><div class="pt">' + pl(l[o[i]].p, "point") + '</div></div><div class="gros">' + (o[i] + 1) + "</div></div>"; }
-    panneau('<div class="centre"><h1>' + (l.length ? net(fiche(e, l[0].id).pseudo) + " gagne !" : "Course terminée") + '</h1></div><div class="podium">' + s + "</div>");
+    panneau('<div class="centre"><h1>' + (l.length ? net(fiche(e, l[0].id).pseudo) + (e.courses.length > 1 ? " gagne la coupe !" : " gagne !") : "Course terminée") + '</h1></div><div class="podium">' + s + "</div>");
   }
 
   /* ---------- Déroulement ---------- */
-  function vider() { var k; for (k in rangs) $("rangs").removeChild(rangs[k].e); rangs = {}; grains = []; textes = []; $("compte").style.display = $("chrono").style.display = "none"; $("folie").className = ""; folieFin = 0; }
+  function vider() { var k; for (k in rangs) $("rangs").removeChild(rangs[k].e); rangs = {}; grains = []; textes = []; $("compte").style.display = $("chrono").style.display = "none"; $("folie").className = ""; folieFin = 0; annonces = []; }
   function demo() {
     var ids = ["prairie", "desert", "banquise", "ville"], id = ids[Math.floor(Math.random() * 4)], l = [], i; gens = {}; for (i = 0; i < 6; i++) { l.push({ id: "robot-" + i, robot: true }); gens["robot-" + i] = { c: i, robot: true, pseudo: "Robot" }; }
     etape = "demo"; cle = ""; vider(); piste = Moteur.piste(id); course = Moteur.course({ circuit: id, tours: 99, joueurs: l, folies: true }); peindre();
@@ -112,6 +133,7 @@
     for (i = 1; l.length < Math.min(8, e.mini); i++) { n = 0; while (pris[n]) n++; pris[n] = 1; gens["robot-" + i] = { pseudo: ROBOTS[i - 1], c: n, robot: true }; l.push({ id: "robot-" + i, robot: true }); }
     // Première course : au hasard. Ensuite les derniers partent devant.
     l.forEach(function (j) { j.o = -((e.points || {})[j.id] || 0) - (e.manche ? 0 : Math.random()); }); l.sort(function (a, b) { return b.o - a.o; });
+    record = (e.records || {})[e.courses[e.manche]] || null; arriveeFin = 0;
     vider(); piste = Moteur.piste(e.courses[e.manche]); course = Moteur.course({ circuit: e.courses[e.manche], tours: e.tours || 0, joueurs: l, aide: e.aide, folies: e.folies }); etape = "pret"; peindre(); montrerPret(); dire(true);
   }
   function presents() { return humains().filter(function (k) { return gens[k].lien !== "coupe"; }); }
@@ -122,12 +144,12 @@
   }
   function terminer() {
     var i, v, l = []; etape = "resultat"; tempsFin = 2.6;
-    for (i = 0; i < course.ordre.length; i++) { v = course.ordre[i]; l.push({ id: v.id, p: gens[v.id].pseudo, c: gens[v.id].c, t: v.fini ? Math.round(v.fini * 10) / 10 : 0 }); } resultat = { cle: cle, ordre: l }; renvoi = 0;
+    for (i = 0; i < course.ordre.length; i++) { v = course.ordre[i]; l.push({ id: v.id, p: gens[v.id].pseudo, c: gens[v.id].c, t: v.fini ? Math.round(v.fini * 10) / 10 : 0, mt: v.meilleur && !v.robot ? Math.round(v.meilleur * 10) / 10 : 0 }); } resultat = { cle: cle, ordre: l }; renvoi = 0;
   }
   function recu(e, phase) {
     if (phase !== "jeu" || !e || !e.id) { if (etape !== "demo") demo(); montrerAttente(); return; }
-    if (e.phase === "course") { if (cle !== e.id + ":" + e.manche && t.gens.length) preparer(e); }
-    else if (e.phase === "entre" || e.phase === "fin") { if (!course) demo(); if (tempsFin > 0) return; resultat = null; etape = "resultat"; $("bandeau").style.display = "none"; if (e.phase === "fin") montrerFin(e); else montrerEntre(e); }
+    if (e.phase === "course") { if (e.records && piste && etape !== "demo" && etape !== "resultat" && !record) record = e.records[piste.id] || null; if (cle !== e.id + ":" + e.manche && t.gens.length) preparer(e); }
+    else if (e.phase === "entre" || e.phase === "fin") { if (!course) demo(); if (tempsFin > 0) return; resultat = null; etape = "resultat"; $("bandeau").style.display = "none"; if (e.arrivee && e.arrivee.length && arriveeVue !== e.id + e.manche) { arriveeVue = e.id + e.manche; arriveeFin = 8; montrerArrivee(e); } else if (arriveeFin > 0) return; else if (e.phase === "fin") montrerFin(e); else montrerEntre(e); }
   }
 
   /* ---------- Téléphones ---------- */
@@ -136,9 +158,15 @@
     var l = humains(), i, g, v, d, s, secours; for (i = 0; i < l.length; i++) {
       g = gens[l[i]]; v = course.voiture(l[i]); if (!v || g.lien === "coupe") continue; secours = g.lien === "secours";
       d = { cle: cle, etape: etape, c: g.c, objet: v.objet, tour: v.tour, tours: course.tours, fini: v.fini ? v.arrivee ? v.place : 0 : 0, nb: course.voitures.length, circuit: piste.nom };
-      if (!secours) { d.place = v.place; d.effet = v.tourne > 0 ? "tourne" : v.tournis > 0 ? "tournis" : v.mini > 0 ? "mini" : v.bouclier > 0 ? "bouclier" : ""; }
+      if (!secours) { d.place = v.place; d.effet = v.tourne > 0 ? "tourne" : v.tournis > 0 ? "tournis" : v.mini > 0 ? "mini" : v.bouclier > 0 ? "bouclier" : ""; if (etape === "course" && !v.fini) d.ecart = ecarts[l[i]] || ""; }
       s = JSON.stringify(d); if (force || s !== g.envoye) { g.envoye = s; t.envoyer(l[i], "toi", d); }
     }
+  }
+  // Une fois par seconde : qui rattraper, ou qui arrive derrière.
+  var ecarts = {}, prochainEcart = 0;
+  function mesurer() {
+    var i, v, w, o = course.ordre, s; if (course.temps < prochainEcart && prochainEcart - course.temps < 2) return; prochainEcart = course.temps + 1; ecarts = {};
+    for (i = 0; i < o.length; i++) { v = o[i]; if (v.robot || v.fini || o.length < 2 || course.temps < 4) continue; w = i ? o[i - 1] : o[1]; if (w.fini) continue; s = Moteur.duree(Math.max(.1, Math.abs(w.prog - v.prog) * 8 / 285)); ecarts[v.id] = i ? gens[w.id].pseudo + " est à " + s + " s devant" : gens[w.id].pseudo + " est à " + s + " s derrière"; }
   }
   function message(m) {
     var g = gens[m.de], v; if (!g || g.robot || !course) return;
@@ -160,7 +188,7 @@
   var BRUITS = { touche: ["glisse", .8], foudre: ["tonnerre", .5], tournis: ["ressort", .7], caisse: ["bonus", .5], accel: ["elan", .5], choc: ["impact", .35], pare: ["impact", .5], folie: ["alerte", .4] };
   function bruit(e, v) {
     var b = BRUITS[e.type]; if (etape === "demo") return;
-    if (e.type === "arrivee") { if (!v.robot) Sons.jouer("cloche"); } else if (e.type === "tour") { if (v && e.tour === course.tours && course.voiture(e.id).place === 1) Sons.jouer("cloche"); }
+    if (e.type === "arrivee") { if (e.place === 1) Sons.jouer("applaudir", { volume: .5 }); if (!v.robot) Sons.jouer("cloche"); } else if (e.type === "tour") { if (v && e.tour === course.tours && course.voiture(e.id).place === 1) Sons.jouer("cloche"); }
     else if (e.type === "touche" && e.quoi === "poule") Sons.jouer("klaxon", { volume: .6 }); else if (b && !(v && v.robot && e.type !== "touche")) Sons.jouer(b[0], { volume: b[1] });
   }
   function evenements() {
@@ -172,10 +200,15 @@
       if (e.type === "tournis") texte(e.x, e.y, "Volant inversé !", "#9fe0ff");
       if (e.type === "caisse") grain(e.x, e.y, "#ff6fc4", 8, 150, 7);
       if (e.type === "choc") grain(e.x, e.y, "#ffffff", 5, 130, 6);
-      if (e.type === "folie" && etape !== "demo") annoncer(e.nom);
+      if (e.type === "folie" && etape !== "demo") annoncer({ vaches: "vache", verglas: "verglas", geant: "geant", turbo: "turbo" }[e.nom], Moteur.FOLIES[e.nom].nom, Moteur.FOLIES[e.nom].aide);
       if (e.type === "arrivee" && etape !== "demo") { for (var k = 0; k < 4; k++) grain(e.x, e.y, C[(k * 3 + e.place) % 8], 8, 320, 9); if (!v.robot) texte(e.x, e.y, ieme(e.place) + " !", "#fff"); }
       if (v && !v.robot && v.lien !== "secours" && v.lien !== "coupe" && etape === "course" && (e.type === "touche" || e.type === "foudre" || e.type === "tournis" || e.type === "caisse" || e.type === "accel")) t.envoyer(e.id, "choc", e.type);
-      if (e.type === "tour" && v && etape === "course" && e.tour === course.tours && course.voiture(e.id).place === 1) texte(course.voiture(e.id).x, course.voiture(e.id).y, "Dernier tour !", "#fff");
+      if (e.type === "tour" && v && etape === "course" && e.tour === course.tours && course.voiture(e.id).place === 1 && e.tour > 1) annoncer("turbo", "Dernier tour !", gens[e.id].pseudo + " est en tête");
+      if (e.type === "chrono" && v && !v.robot && etape === "course") {
+        var neuf = !e.auto && (!record || e.temps < record.t - .05); if (neuf) { record = { t: Math.round(e.temps * 10) / 10, p: v.pseudo }; texte(course.voiture(e.id).x, course.voiture(e.id).y, "Record " + Moteur.duree(e.temps) + " s !", "#9fe0ff"); }
+        if (v.lien !== "secours" && v.lien !== "coupe") t.envoyer(e.id, "chrono", { t: Math.round(e.temps * 10) / 10, r: neuf });
+      }
+      if (e.type === "arrivee" && etape === "course" && e.place === 1) annoncer("trophee", v.pseudo + " gagne la course !", Moteur.duree(course.voiture(e.id).fini) + " s");
       if (e.type === "fin" && etape === "course") terminer();
     }
   }
@@ -189,11 +222,12 @@
     if (etape === "compte") { depart -= dt; var n = Math.ceil(depart - .9); if (n !== chiffre && n < 4) { chiffre = n; if (n > 0) { grand(String(n)); Sons.jouer("compte"); } else { grand("Partez !"); Sons.jouer("depart"); Sons.jouer("klaxon", { volume: .5, dans: .15 }); etape = "course"; } } }
     if (etape === "course") absents();
     if (etape === "course" || etape === "demo" || etape === "resultat" && tempsFin > 0) { course.avancer(dt); evenements(); }
+    if (arriveeFin > 0) { arriveeFin -= dt; if (arriveeFin <= 0) recu(t.etat, t.phase); }
     if (tempsFin > 0) { tempsFin -= dt; if (tempsFin <= 0 && t.etat && t.etat.phase !== "course") recu(t.etat, t.phase); }
     if (resultat && (renvoi -= dt) <= 0) { renvoi = 4; t.envoyer("hote", "resultat", resultat); }
-    if (folieFin > 0 && (folieFin -= dt) <= 0) $("folie").className = "";
+    if (folieFin > 0 && (folieFin -= dt) <= 0) suiteAnnonces();
     if (etape === "resultat" && !(tempsFin > 0) && $("panneau").style.display === "block") { if (images % 3) return; } // rien ne bouge derrière le classement
-    dessiner(dt, h); if (images % 6 === 0) { if (tempsFin > 0 || etape !== "resultat") bandeau(); if (etape !== "demo") dire(); }
+    dessiner(dt, h); if (images % 6 === 0) { if (tempsFin > 0 || etape !== "resultat") bandeau(); if (etape === "course") mesurer(); if (etape !== "demo") dire(); }
   }
 
   var t = TeleTV.ouvrir({ jeu: "course", etat: recu, gens: surGens, message: message, lien: function (l) { $("reseau").style.display = l === "coupe" ? "block" : "none"; } });

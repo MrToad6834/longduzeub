@@ -54,3 +54,7 @@
 @-webkit-keyframes pousse{from{-webkit-transform:translateY(40rem)}}
 @keyframes pousse{from{transform:translateY(40rem)}}
 #reseau{display:none;position:absolute;left:0;right:0;bottom:0;padding:1rem;background:#8f2a3c;font-weight:600;font-size:2.2rem;text-align:center}
+.enjeu{display:inline-block;margin-top:1.6rem;padding:1rem 2.6rem;border-radius:1.8rem;background:#ffc92e;color:#1b1b30}.enjeu b{display:block;font-weight:800;font-size:2.8rem;line-height:3.6rem}.enjeu span{font-weight:600;font-size:2rem}
+.centre .enjeu+.grille{margin-top:2.4rem}
+.ligne .court{width:14rem}.ligne .t{position:absolute;right:8.4rem;font-weight:600;font-size:2.4rem;line-height:7.6rem;color:#d3d3ea}
+#folie b,#folie span{overflow:hidden;white-space:nowrap}

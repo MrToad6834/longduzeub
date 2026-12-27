@@ -46,7 +46,7 @@ var Dessin = (function () {
     // Le décor, jamais sur la piste ni sous le bandeau.
     t.decor.forEach(function (m) {
       for (i = 0; i < m[2]; i++) for (essais = 0; essais < 60; essais++) {
-        r = m[1] * (.85 + h() * .3); x = 30 + h() * 1540; y = 110 + h() * 770; ok = y + r * .5 < 896 && y - r * .5 > 88;
+        r = m[1] * (.85 + h() * .3); x = 30 + h() * 1540; y = 110 + h() * 770; ok = y + r * .5 < 896 && y - r * .5 > 88 && (Math.abs(x - T.tableau[0]) > 170 + r * .5 || Math.abs(y - T.tableau[1]) > 90 + r * .5);
         for (k = 0; ok && k < T.n; k += 4) { d = Math.pow(P[k].x - x, 2) + Math.pow(P[k].y - y, 2); if (d < Math.pow(D + 32 + r * .5, 2)) ok = false; }
         for (k = 0; ok && k < l.length; k++) if (Math.pow(l[k].x - x, 2) + Math.pow(l[k].y - y, 2) < Math.pow((l[k].r + r) * .46, 2)) ok = false;
         if (ok) { l.push({ x: x, y: y, r: r, n: m[0] }); break; }
@@ -54,6 +54,13 @@ var Dessin = (function () {
     });
     l.sort(function (a, b) { return a.y + a.r / 2 - b.y - b.r / 2; });
     l.forEach(function (e) { c.fillStyle = "rgba(20,16,50,.2)"; c.beginPath(); if (c.ellipse) c.ellipse(e.x + e.r * .06, e.y + e.r * .42, e.r * .42, e.r * .13, 0, 0, 7); else c.arc(e.x, e.y + e.r * .3, e.r * .3, 0, 7); c.fill(); pose(c, e.n, e.x, e.y, e.r); });
+  }
+
+  // Le grand tableau de la course, au bord de la piste. Le texte est redessiné à chaque image par la TV.
+  function tableau(c, T) {
+    var x = T.tableau[0], y = T.tableau[1]; c.fillStyle = "rgba(20,16,50,.25)"; rond(c, x - 156, y - 66, 320, 160, 20); c.fill();
+    c.fillStyle = "#4a4a72"; c.fillRect(x - 120, y + 70, 14, 26); c.fillRect(x + 106, y + 70, 14, 26);
+    c.fillStyle = "#fff"; rond(c, x - 162, y - 82, 324, 164, 22); c.fill(); c.fillStyle = "#17172b"; rond(c, x - 155, y - 75, 310, 150, 16); c.fill();
   }
 
   function teinte(h, k) { var n = parseInt(h.slice(1), 16), v = [n >> 16, n >> 8 & 255, n & 255].map(function (x) { return Math.round(k > 0 ? x + (255 - x) * k : x * (1 + k)); }); return "rgb(" + v.join(",") + ")"; }
@@ -72,5 +79,5 @@ var Dessin = (function () {
     c.fillStyle = "#fff6c9"; [-9, 9].forEach(function (y) { c.beginPath(); c.arc(23.5, y, 2.4, 0, 7); c.fill(); });
     return t;
   }
-  return { IMAGES: IMAGES, NOMS: NOMS, THEMES: THEMES, image: image, pose: pose, charger: charger, fond: fond, voiture: voiture, teinte: teinte, rond: rond };
+  return { IMAGES: IMAGES, NOMS: NOMS, THEMES: THEMES, image: image, pose: pose, charger: charger, fond: fond, tableau: tableau, voiture: voiture, teinte: teinte, rond: rond };
 })();
