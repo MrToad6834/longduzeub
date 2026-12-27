@@ -9,5 +9,5 @@ const JEUX = [
   { nom: "Loup-garou", page: "loup-garou/", image: "loup-garou/logo.svg" },
   { nom: "Mission secrète", page: "mission-secrete/", image: "mission-secrete/logo.svg" },
   { nom: "Qui de nous ?", page: "qui-de-nous/", image: "qui-de-nous/logo.svg" },
-  { nom: "Jeu 6", page: "", dessin: "anneau" },
+  { nom: "Braquage", page: "", dessin: "anneau" },
 ];
