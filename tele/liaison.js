@@ -43,6 +43,8 @@ const Tele = (() => {
       if (!this._tv) return "absente"; if (this._ouverte("tv")) return "direct";
       return !this.s.estHote && this._ouverte("hote") && this._tv.direct ? "relais" : "secours";
     }
+    // Vrai si la TV peut vraiment jouer du son : elle le dit elle-même (tele/tv.js), car son navigateur le bloque jusqu'à un appui.
+    get sonTV() { return !!this._tv && this._son?.ses === this._tv.ses && this._son.oui; }
     get lent() { return this.lienTV === "secours" || this.lien === "secours"; }
     get latence() { const p = this._paires.tv ?? this._paires.hote; return p?.ouvert ? p.rtt : null; }
     lienDe(id) { return id === this.moi ? "direct" : this._paires[id]?.ouvert ? "direct" : this._essais[id]?.vu ? "coupe" : "secours"; }
@@ -123,6 +125,7 @@ const Tele = (() => {
     _interne(m) {
       if (m.y === "_etat") return this._recevoirEtat(m.v);
       if (m.y === "_tv" && m.f === this.s.hote) { const neuve = !!m.v && m.v.ses !== this._tv?.ses; this._tv = m.v; if (neuve) { this._essais.tv = null; this._paires.tv?.fermer(); } this._dire("tv", this._resumeTV(neuve)); this._veiller(); return; }
+      if (m.y === "_son" && m.f === "tv") { this._son = m.v; this._dire("tv", this._resumeTV(false)); return; }
       if (m.y === "_sig" && m.f === "tv") { const p = this._paires.tv; if (p && p.n === m.v.n && !p.repondu) { p.repondu = true; p.conclure(m.v.sdp).catch(() => p.fermer()); } }
     }
 

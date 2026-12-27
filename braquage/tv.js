@@ -82,7 +82,7 @@
   function alerte(classe, t, petit) { var a = $("alerte"); a.className = classe; a.firstChild.innerHTML = Decor.propre(t).replace(/ ([!?:])/g, "&nbsp;$1") + (petit ? "<small>" + Decor.propre(petit) + "</small>" : ""); a.style.display = "block"; alerteFin = +new Date() + 2600; }
   Sons.musique(null); // la musique commence sur la TV quand les téléphones se taisent
   function sonner() {
-    Sons.musique(etat.id ? "braquage" : null); if (!etat.id) return; if (etat.phase === "fin") return Sons.fin(etat.id, !!etat.gagne);
+    Sons.musique(ESSAI && etat.id ? "braquage" : null); /* en vrai, la musique sort du téléphone de l'hôte */ if (!etat.id) return; if (etat.phase === "fin") return Sons.fin(etat.id, !!etat.gagne);
     if (etat.phase === "jeu") Sons.scene("etape|" + etat.id + etat.etape, "coffre");
   }
   function nouvelles() {

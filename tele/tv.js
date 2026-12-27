@@ -50,7 +50,11 @@ var TeleTV = (function () {
       dire("message", { de: m.f, type: m.y, data: m.v, t: m.t, vif: !!m.r });
     }
     // Chaque joueur : { id, pseudo, photo, style, hote, lien }, lien : "direct", "relais", "secours" ou "coupe".
-    function habiller() { var i, g; for (i = 0; i < T.gens.length; i++) { g = T.gens[i]; if (!g.base) g.base = g.lien; g.photo = photos[g.id] || ""; g.lien = paires[g.id] && paires[g.id].ouvert ? "direct" : g.base === "direct" ? (g.hote ? "direct" : "relais") : g.base; } dire("gens", T.gens); }
+    function habiller() { var i, g; for (i = 0; i < T.gens.length; i++) { g = T.gens[i]; if (!g.base) g.base = g.lien; g.photo = photos[g.id] || ""; g.lien = paires[g.id] && paires[g.id].ouvert ? "direct" : g.base === "direct" ? (g.hote ? "direct" : "relais") : g.base; } direSon(); dire("gens", T.gens); }
+    // Dit une fois à chaque téléphone si la TV peut jouer du son. Sinon le téléphone de l'hôte garde la musique.
+    var son = false, sus = {};
+    function direSon() { var i, g, k; for (i = 0; i < T.gens.length; i++) { g = T.gens[i]; k = son + (g.hote ? "h" : ""); if (sus[g.id] !== k) { sus[g.id] = k; T.envoyer(g.id, "_son", { ses: ses, oui: son }); } } }
+    if (typeof Sons !== "undefined" && Sons.suivi) Sons.suivi(function (oui) { son = oui; direSon(); });
     function recevoirEtat(e) { if (!e || e.v && e.v <= v && e.v !== undefined) return; v = e.v || 0; T.etat = e; dire("etat", e, T.phase); }
 
     /* ---------- Liaisons directes ---------- */

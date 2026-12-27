@@ -153,7 +153,7 @@ function suivre() {
   if (!s || s.phase !== "jeu") return;
   const e = E();
   if (!e?.phase) { if (s.estHote && s.joueurs.some(j => j.moi)) { const p = Moteur.creer(s.joueurs, { ...memo, univers: memo.univers === "hasard" ? Object.keys(UNIVERS)[Moteur.hasard(Object.keys(UNIVERS).length)] : memo.univers }); envoyes = ""; publier(p.etat, p.arbitre); } return; }
-  Sons.tv((e.tv || s.essai && parent.essaiSortir) && !ecranIci); // en mode bots, la TV simulée est juste au-dessus
+  Sons.tv(s.essai && parent.essaiSortir && !ecranIci); // en mode bots, la TV simulée est juste au-dessus. Sinon les téléphones gardent le son : cette TV ne sait pas dire si le sien marche
   annoncer(e); habiller(U());
   const c = [e.id, e.phase, e.etape].join();
   if (e.phase === "jeu") { if (c !== cle) { cle = c; saisie = {}; if (fenetre.open) fenetre.close(); Sons.commun("coffre"); etape(e); } else rafraichir(e); return; }

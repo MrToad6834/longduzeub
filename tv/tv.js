@@ -19,7 +19,7 @@
   // Cherche une partie. Vrai si l'écran d'un jeu s'ouvre.
   function essayer(c, fn) {
     Acces.lire(c, function (s, p) {
-      if (p && p.ouverte && ecran(p.jeu)) { Acces.memo("code", c); location.replace(ecran(p.jeu) + "?code=" + c); return; }
+      if (p && p.ouverte && ecran(p.jeu)) { Acces.memo("code", c); if (!Cadre.ouvrir(ecran(p.jeu) + "?code=" + c, p.jeu, c)) location.replace(ecran(p.jeu) + "?code=" + c); return; }
       fn(s, p && p.ouverte ? "Ce code est celui d'un jeu sans écran TV." : p === null ? (s === 429 ? "La limite gratuite du jour est atteinte. Elle revient demain matin." : s === 403 ? "L'accès est refusé pour le moment." : "Pas de connexion. Vérifie le Wi-Fi de la TV.") : "");
     });
   }
@@ -50,6 +50,7 @@
   }
   document.onkeydown = function (e) {
     var k = e.keyCode, c = e.key && e.key.length === 1 ? e.key.toUpperCase() : ""; reveiller();
+    if (!saisie && $("son").style.display !== "none" && (k === 38 || k === 40)) { $(k === 38 ? "son" : "ouvrir").focus(); e.preventDefault(); return; }
     if (!saisie) { if (c && LETTRES.indexOf(c) >= 0 && !e.ctrlKey && !e.metaKey) { basculer(true); taper(c); } return; }
     if (k >= 37 && k <= 40) { bouger(k === 37 ? -1 : k === 39 ? 1 : 0, k === 38 ? -1 : k === 40 ? 1 : 0); e.preventDefault(); }
     else if (k === 8) { effacer(); e.preventDefault(); } else if (k === 27 || k === 461 || k === 10009) { basculer(false); e.preventDefault(); }
@@ -60,7 +61,10 @@
   document.addEventListener("visibilitychange", eveil); document.addEventListener("click", eveil); eveil();
 
   if (!Acces.pret) return mot("Le jeu en ligne n'est pas activé.");
-  montrer(); mot(""); $("ouvrir").focus();
+  montrer(); mot("");
+  // Un navigateur de TV bloque le son jusqu'à un appui. Un seul suffit pour la soirée : les jeux s'ouvrent dans un cadre qui garde cette autorisation.
+  function boutonSon() { var oui = !Sons.etat().marche && Sons.possible(), b = $("son"); if (saisie) return; b.style.display = oui ? "" : "none"; if (oui && document.activeElement !== $("ouvrir")) b.focus(); else if (!oui) $("ouvrir").focus(); }
+  $("son").onclick = function () { Sons.reveiller(); }; Sons.suivi(function () { setTimeout(boutonSon, 0); }); boutonSon();
   // Une adresse avec ?code= ouvre directement cette partie.
   if (m) essayer(m[1].toUpperCase(), function (s, t) { mot(t || "Aucune partie avec le code " + m[1].toUpperCase() + "."); minuterie = setTimeout(attendre, 4000); }); else attendre();
 })();

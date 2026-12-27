@@ -44,12 +44,16 @@ var Sons = (function () {
     if (ctx) return ctx;
     try {
       ctx = haute ? haute.Sons.preter() : contexte(); if (!ctx) return null; graves = ctx.createDynamicsCompressor(); graves.threshold.value = -10; graves.connect(ctx.destination);
-      sortieM = ctx.createGain(); sortieB = ctx.createGain(); sortieM.connect(graves); sortieB.connect(graves); regler(0);
+      setTimeout(dire, 0); sortieM = ctx.createGain(); sortieB = ctx.createGain(); sortieM.connect(graves); sortieB.connect(graves); regler(0);
       ctx.addEventListener ? ctx.addEventListener("statechange", change) : ctx.onstatechange = change;
     } catch (e) { ctx = null; }
     return ctx;
   }
-  function change() { if (marche()) { indice(false); suivre(); } }
+  var suivis = [], dite = null;
+  function change() { if (marche()) { indice(false); suivre(); } dire(); }
+  // Sons.suivi(fn) : fn(vrai ou faux) à chaque fois que l'appareil peut ou ne peut plus jouer un son. La TV le dit ainsi aux téléphones.
+  function suivi(fn) { suivis.push(fn); fn(marche()); }
+  function dire() { var m = marche(), i; if (m === dite) return; dite = m; for (i = 0; i < suivis.length; i++) suivis[i](m); }
   function marche() { return !!ctx && ctx.state === "running"; }
   function glisser(g, v, t) { var h = ctx.currentTime; try { g.cancelScheduledValues(h); g.setValueAtTime(g.value, h); g.linearRampToValueAtTime(v, h + Math.max(.02, t)); } catch (e) { g.value = v; } }
   function regler(t) { if (!ctx) return; glisser(sortieM.gain, VOLUME.musique * (bas ? .22 : 1), t); glisser(sortieB.gain, choix.bruits ? VOLUME.bruits * (bas ? .4 : 1) : 0, t); }
@@ -189,20 +193,20 @@ var Sons = (function () {
   }
   function reglages() {
     style(); var f = fait(window.HTMLDialogElement ? "dialog" : "div", "sons-feuille"), d = fait("div"), ok = fait("button", "sons-fin", "Fermer"), mot = fait("p"), i;
-    function ligne(nom, lireChoix, changer) { var b = fait("button", "sons-choix", nom); b.setAttribute("role", "switch"); b.appendChild(fait("i")); function voir() { b.setAttribute("aria-checked", String(!!lireChoix())); } b.onclick = function () { changer(!lireChoix()); voir(); dire(); }; voir(); d.appendChild(b); }
+    function ligne(nom, lireChoix, changer) { var b = fait("button", "sons-choix", nom); b.setAttribute("role", "switch"); b.appendChild(fait("i")); function voir() { b.setAttribute("aria-checked", String(!!lireChoix())); } b.onclick = function () { changer(!lireChoix()); voir(); expliquer(); }; voir(); d.appendChild(b); }
     // Pendant une partie, la musique sort d'un seul appareil ; l'interrupteur la demande sur celui-ci aussi.
-    function dire() { mot.innerHTML = (telePresente && !ici ? "La musique sort de la TV. " : partie && !partie.fini && !partie.estHote && !ici ? "La musique sort du téléphone de l'hôte. " : "") + "Rien ne s'entend ? Enlève le mode silencieux de ton téléphone et monte le volume. <a href=\"" + racine + 'credits.html">Auteurs des sons</a>'; }
+    function expliquer() { mot.innerHTML = (telePresente && !ici ? "La musique sort de la TV. " : partie && !partie.fini && !partie.estHote && !ici ? "La musique sort du téléphone de l'hôte. " : "") + "Rien ne s'entend ? Enlève le mode silencieux de ton téléphone et monte le volume. <a href=\"" + racine + 'credits.html">Auteurs des sons</a>'; }
     function fermer() { if (f.parentNode) f.parentNode.removeChild(f); }
     d.appendChild(fait("h2", "", "Le son"));
     ligne("Musique", function () { return choix.musique && porteur(); }, function (oui) { if (oui) { choix.musique = true; if (!porteur()) ici = true; } else if (ici && partie) ici = false; else choix.musique = false; garder(); });
     ligne("Bruitages", function () { return choix.bruits; }, function (oui) { choix.bruits = oui; garder(); });
     for (i = 0; i < plus.length; i++) ligne(plus[i].nom, plus[i].lire, plus[i].changer);
-    dire(); d.appendChild(mot); d.appendChild(ok); f.appendChild(d); document.body.appendChild(f); ok.onclick = fermer; f.onclick = function (e) { if (e.target === f) fermer(); }; f.addEventListener("close", fermer);
+    expliquer(); d.appendChild(mot); d.appendChild(ok); f.appendChild(d); document.body.appendChild(f); ok.onclick = fermer; f.onclick = function (e) { if (e.target === f) fermer(); }; f.addEventListener("close", fermer);
     if (f.showModal) f.showModal();
   }
   // Sur la TV : un petit rappel tant que le navigateur bloque le son.
   function indice(oui) {
-    var e = document.getElementById("sons-indice"); if (!oui) { if (e) e.parentNode.removeChild(e); return; } if (e || !choix.musique && !choix.bruits || window.top !== window) return;
+    var e = document.getElementById("sons-indice"); if (!oui) { if (e) e.parentNode.removeChild(e); return; } if (e || !choix.musique && !choix.bruits || page === "tv" || window.top !== window && !haute) return; // la page du code a son propre bouton
     style(); e = fait("div", "sons-indice", "Appuie sur OK pour avoir le son"); e.id = "sons-indice"; document.body.appendChild(e); setTimeout(function () { indice(false); }, 20000);
   }
 
@@ -211,13 +215,14 @@ var Sons = (function () {
     if (partie === s) return; partie = s; ici = chacun = muet = telePresente = false; suivre(); if (!s) return;
     function voir() { if (partie === s) suivre(); }
     s.ecouter("hote", voir); s.ecouter("fin", voir);
-    if (typeof Tele !== "undefined" && page !== "braquage") { var L = Tele.lier(s); L.quand("tv", function () { if (partie === s) tv(L.lienTV !== "absente"); }); }
+    if (typeof Tele !== "undefined" && page !== "braquage") { var L = Tele.lier(s); L.quand("tv", function () { if (partie === s) tv(L.lienTV !== "absente" && L.sonTV !== false); }); /* une TV muette laisse le son aux téléphones */ }
   }
   function partout(oui) { chacun = !!oui; suivre(); }
+  function possible() { return !!(window.AudioContext || window.webkitAudioContext) && (choix.musique || choix.bruits); }
   function tv(oui) { if (telePresente === !!oui) return; telePresente = !!oui; suivre(); }
   function baisser(oui) { oui = !!oui; if (bas === oui) return; bas = oui; regler(oui ? .15 : .8); }
 
   var entetes = document.querySelectorAll ? document.querySelectorAll("header.haut") : []; for (i = 0; i < entetes.length; i++) poser(entetes[i]);
-  return { jouer: jouer, commun: commun, scene: scene, decompte: decompte, fin: fin, silence: silence, partout: partout, musique: musique, baisser: baisser, salon: salon, tv: tv, bouton: bouton, poser: poser, reglage: reglage, reglages: reglages, reveiller: reveiller, entrer: entrer, hote: hote, preter: contexte, ceder: ceder, deposer: deposer,
+  return { jouer: jouer, commun: commun, scene: scene, decompte: decompte, fin: fin, silence: silence, partout: partout, musique: musique, baisser: baisser, salon: salon, tv: tv, bouton: bouton, poser: poser, reglage: reglage, reglages: reglages, reveiller: reveiller, suivi: suivi, possible: possible, entrer: entrer, hote: hote, preter: contexte, ceder: ceder, deposer: deposer,
     etat: function () { return { marche: marche(), musique: enCours && enCours.s ? enCours.nom : null, voulue: voulue, porteur: porteur(), charges: Object.keys(sons).length }; } };
 })();
