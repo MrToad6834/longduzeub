@@ -137,7 +137,7 @@ var Decor = (function () {
     terminal: function (c, o) {
       var st = c.style || "glyphes", n = c.signes.length, lig = o.mobile && n > 4 ? 2 : 1, par = Math.ceil(n / lig), pas = Math.min(o.mobile ? 200 : 112, 880 / par), e = pas / 100, h = lig * 100 * e + 190, i, s;
       s = rect(10, 10, 980, h, 40, 'fill="url(#d-acier)"') + rect(34, 34, 932, h - 48, 26, 'fill="url(#d-ecran)" stroke="#0a0b18" stroke-width="6"');
-      s += texte(70, 92, { runes: "RUNES", adn: "SEQUENCE", ampoules: "SUR LE MUR", elements: "FORMULE" }[st] || "MOT DE PASSE", 40, 'fill="#4fffa8" font-weight="600" letter-spacing="4"') + rect(500, 62, 22, 34, 2, 'fill="#4fffa8" class="clignote"');
+      s += texte(110, 92, { runes: "RUNES", adn: "SÉQUENCE", ampoules: "SUR LE MUR", elements: "FORMULE" }[st] || "MOT DE PASSE", 40, 'fill="#4fffa8" font-weight="600" letter-spacing="4"') + rect(70, 62, 22, 34, 2, 'fill="#4fffa8" class="clignote"');
       for (i = 0; i < n; i++) s += place(500 + ((i % par) - (Math.min(par, n - Math.floor(i / par) * par) - 1) / 2) * pas, 118 + 50 * e + Math.floor(i / par) * 100 * e, e * .92, secret(st, c.signes[i]));
       return { l: 1000, h: h + 20, svg: s };
     },
@@ -153,7 +153,7 @@ var Decor = (function () {
       return { l: 1000, h: 440, svg: s };
     },
     quiz: function (c, o, e) {
-      var u = univers(e), l = lignes(c.question, 26), s = rect(5, 5, 990, 510, 44, 'fill="url(#d-acier)"') + rect(20, 20, 960, 480, 32, 'fill="#12132a"') + image(u.image, 500, 110, 150), i, y = 262 + (3 - l.length) * 34;
+      var u = univers(e), l = lignes(c.question.replace(/ ([?!:»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"), 26), s = rect(5, 5, 990, 510, 44, 'fill="url(#d-acier)"') + rect(20, 20, 960, 480, 32, 'fill="#12132a"') + image(u.image, 500, 110, 150), i, y = 262 + (3 - l.length) * 34;
       for (i = 0; i < l.length; i++) s += texte(500, y + i * 72, l[i], 62, C + 'font-weight="700"');
       for (i = 0; i < 3; i++) s += rond(440 + i * 60, 470, 16, 'fill="' + (i < c.i ? "url(#d-vert)" : i === c.i ? "url(#d-or)" : "#3a3b60") + '"');
       return { l: 1000, h: 520, svg: s };

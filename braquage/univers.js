@@ -27,7 +27,7 @@ var UNIVERS = {
   sorciers: {
     nom: "Harry Potter", accroche: "Casse à Gringotts", image: "castle", accent: "#ffcf5a", fond: ["#4a2a5e", "#130c22"], sol: "montagnes", decor: ["owl", "magic_wand"],
     cibles: [["Gringotts, minuit", "la Pierre philosophale"], ["La Réserve interdite", "le Retourneur de temps"], ["Le bureau de Rusard", "la carte du Maraudeur"], ["La Chambre des secrets", "l'épée de Gryffondor"]],
-    menace: "l'arrivée des Détraqueurs", gagne: "Méfait accompli !", perdu: "Les Détraqueurs sont là !", monnaie: "Gallions", images: { gagne: "gem_stone", perdu: "ghost" },
+    menace: "l'arrivée des Détraqueurs", gagne: "Méfait accompli !", perdu: "Les Détraqueurs sont là !", monnaie: "Gallions", images: { gagne: "gem_stone", perdu: "skull" },
     roles: ["l'Attrapeur", "le préfet en chef", "la meilleure note en potions", "le Fourchelang", "l'Animagus", "le gardien des clés", "l'elfe libre", "le roi des farces", "la vieille chouette", "le Moldu de service"],
     etapes: {
       quiz: ["Le heurtoir de Serdaigle", "Pour entrer, il faut répondre juste", null, "L'aigle vous laisse passer"],

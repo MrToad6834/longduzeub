@@ -240,12 +240,11 @@ const Moteur = (() => {
       but: () => "Appuyez tous exactement en même temps. Comptez à voix haute !",
       creer: (n, niveau) => ({ commun: { tours: {}, ecart: null }, secret: { max: [2, 1.5, 1][niveau] }, pieces: [] }),
       jouer(c, s, p, d, { de, t, presents }) {
-        const l = Object.values(c.tours); if (l.length && t - Math.min(...l) > 5000) c.tours = {};
-        c.tours = { ...c.tours, [de]: t };
-        if (!presents.every(id => c.tours[id])) return {};
-        const v = presents.map(id => c.tours[id]), e = (Math.max(...v) - Math.min(...v)) / 1000;
-        if (e <= s.max) return { ok: true };
-        c.tours = {}; c.ecart = Math.round(e * 10) / 10; return {};
+        const tours = { ...c.tours, [de]: t }, complet = presents.every(id => tours[id]), e = (Math.max(...Object.values(tours)) - Math.min(...Object.values(tours))) / 1000;
+        if (complet && e <= s.max) { c.tours = tours; return { ok: true }; }
+        if (complet) c.ecart = Math.round(e * 10) / 10;
+        // Les appuis trop vieux ne comptent plus, les récents restent valables pour le nouvel essai.
+        c.tours = Object.fromEntries(Object.entries(tours).filter(([, v]) => t - v <= s.max * 1000)); return {};
       },
       aide: (c, s) => ["Une seule personne compte « trois, deux, un, maintenant ! » et tout le monde appuie sur « maintenant ».", `Vous avez ${String(s.max).replace(".", ",")} s d'écart maximum entre le premier et le dernier.`],
     },

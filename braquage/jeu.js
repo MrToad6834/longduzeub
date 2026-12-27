@@ -26,7 +26,7 @@ const logo = () => el("img", { class: "logo", src: "logo.svg", alt: "", width: 1
 
 /* ---------- Accueil ---------- */
 function accueil() {
-  montrer(JEU, Accueil.creer({ teinte: "#3f8ff2", phrase: "Ouvrez le coffre ensemble avant l'arrivée de la police.", detail: `De ${MIN} à ${MAX} joueurs`,
+  montrer(JEU, Accueil.creer({ teinte: "#3f8ff2", phrase: "Ouvrez le coffre ensemble avant l'arrivée de la police.", detail: `De ${MIN} à ${MAX} joueurs, ${Object.keys(UNIVERS).length} univers`,
     boutons: [{ icone: "chacun", texte: "Jouer", detail: "Un téléphone chacun", action: jouer, fort: true }],
     liens: [{ texte: "Comment jouer", action: regles }, { texte: "Sur la TV", action: () => aideTV() }] }));
 }
@@ -176,7 +176,7 @@ function rafraichir(e) {
   const p = s.prive?.id === e.id && s.prive.etape === e.etape ? s.prive.pieces : null, tv = e.tv && !ecranIci;
   const refaire = (nom, dep, fn) => { const k = JSON.stringify(dep); if (zones.cles[nom] !== k) { zones.cles[nom] = k; zones[nom].replaceChildren(...[fn()].flat().filter(Boolean)); } };
   const lasers = e.type === "lasers" ? (p ?? []).filter(x => x.k === "laser").map(x => x.v) : [];
-  refaire("vue", [e.commun, tv, lasers, e.gens.map(j => j.parti)], () => tv ? e.type === "lasers" ? dessin(Decor.scene(e, { mobile: true, lasers, sansPion: true })) : bouton("Voir l'écran de la TV ici", () => { ecranIci = true; rafraichir(E()); }, "lien") : dessin(Decor.scene(e, { mobile: true, lasers })));
+  refaire("vue", [e.commun, tv, lasers, e.gens.map(j => j.parti)], () => tv ? e.type === "lasers" ? dessin(Decor.scene(e, { mobile: true, lasers, sansPion: true })) : bouton("Voir l'écran de la TV ici", () => { ecranIci = true; rafraichir(E()); }, "lien") : dessin(Decor.scene(e, { mobile: true, lasers }), e.type));
   refaire("sais", [p], () => p ? savoir(e, p) : el("p", { class: "doux centre" }, "Tes informations arrivent…"));
   refaire("agir", [e.main, e.commun, p, fiche(e.main).pseudo], () => !p ? null : e.main && e.main !== s.moi ? el("p", { class: "attente" }, el("b", {}, fiche(e.main).pseudo), " " + infos(e)[2] + ".") : ACTIONS[e.type](e, p));
   refaire("aide", [e.aide], () => [...e.aide.map(t => el("p", { class: "conseil" }, t)), e.aide.length < 2 ? bouton(`Demander un coup de main (−${Moteur.AIDE} s)`, () => confirmer(e, "aide"), "lien") : bouton("Passer cette étape (−2 min)", () => confirmer(e, "passer"), "lien")]);
@@ -241,7 +241,7 @@ const ACTIONS = {
   places(e) {
     const P = U().places, n = e.commun.items.length; saisie.pl ??= Array(n).fill(null); const v = saisie.pl;
     const vignette = i => { const [nom, im] = P.items[e.commun.items[i]], court = P.courts?.[e.commun.items[i]] ?? nom.replace(/^(le |la |les |l')/, ""); return [im[0] === "*" ? petit(Decor.place(0, 48, .68, Decor.objet({ c: im.slice(1) }, "cristal"))) : el("img", { src: `images/${im}.png`, alt: "", width: 44, height: 44 }), el("span", {}, court)]; };
-    const places = el("div", { class: "touches", style: `--c:${n}` }), reste = el("div", { class: "touches", style: "--c:3" }), ok = bouton("Valider les places", () => coup(v), "fort");
+    const places = el("div", { class: "touches", style: `--c:${n}` }), reste = el("div", { class: "touches", style: "--c:2" }), ok = bouton("Valider les places", () => coup(v), "fort");
     const maj = () => {
       places.replaceChildren(...v.map((i, k) => el("button", { type: "button", class: "touche case", "aria-label": `Place ${k + 1}`, "aria-pressed": String(k === (saisie.k ?? v.indexOf(null))), onclick() { if (v[k] != null) v[k] = null; saisie.k = k; maj(); } }, el("small", {}, k + 1), i == null ? "" : vignette(i))));
       reste.replaceChildren(...e.commun.items.map((_, i) => i).filter(i => !v.includes(i)).map(i => el("button", { type: "button", class: "touche objet", onclick() { const k = saisie.k != null && v[saisie.k] == null ? saisie.k : v.indexOf(null); v[k] = i; saisie.k = null; maj(); } }, vignette(i))));
