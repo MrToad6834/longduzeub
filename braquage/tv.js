@@ -69,7 +69,7 @@
     demander(c, function (s, f) {
       if (actif !== c) return;
       if (f === false || f && f.expire && Date.parse(f.expire.timestampValue) < +new Date() + decalage) return quitter(etat ? "La partie est fermée. Entre un nouveau code pour rejouer" : "Aucune partie avec ce code. Vérifie-le sur un téléphone");
-      if (f && f.jeu.stringValue !== "braquage") return quitter("Ce code est celui d'un autre jeu");
+      if (f && f.jeu.stringValue !== "braquage") { garder(".code", null); actif = null; location.replace("../tv/?code=" + c); return; };
       if (!f) { rates++; if (!etat && rates >= 3) return quitter(s === 429 ? "La limite gratuite du jour est atteinte" : s === 403 ? "L'accès est refusé pour le moment" : "Pas de connexion. Vérifie le Wi-Fi de la TV, puis recommence"); }
       else {
         rates = 0; garder(".code", c); $("entree").style.display = "none"; $("ecran").style.display = "block";

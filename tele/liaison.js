@@ -16,6 +16,7 @@ const Tele = (() => {
         s.ecouter("etat", e => this._recevoirEtat(e)),
         s.ecouter("canaux", c => this._lireBoite(c["tele-" + this.moi])),
         s.ecouter("joueurs", () => this._gens()),
+        s.ecouter("phase", () => this._direPhase()),
         s.ecouter("hote", () => this._changerHote()),
         s.ecouter("attente", () => { this._essais = {}; this.etat = s.etat; this._v = 0; }),
         s.ecouter("fin", () => this.fermer()),
@@ -133,6 +134,7 @@ const Tele = (() => {
       queueMicrotask(() => this._dire("etat", etat)); return Promise.resolve();
     }
     modifier(champs, plus) { return this.ecrire({ ...this.etat, ...champs }, plus); }
+    _direPhase() { if (this.s.estHote && this._ouverte("tv")) this._paires.tv.envoyer({ d: "tv", f: this.moi, y: "_phase", v: this.s.phase, t: Date.now(), i: 0 }); }
     _diffuser(etat, seul) { for (const [nom, p] of Object.entries(this._paires)) if (p.ouvert && (!seul || nom === seul)) p.envoyer({ d: nom, f: this.moi, y: "_etat", v: etat, t: Date.now(), i: 0 }); }
     _recevoirEtat(e) { if (!e) return; if (e.v && e.v < (this._v ?? 0)) return; const meme = e.v && e.v === this._v && !this.s.estHote; this._v = e.v ?? 0; this.etat = e; if (!meme) this._dire("etat", e); }
 
@@ -150,7 +152,7 @@ const Tele = (() => {
     _ouvrir(nom) {
       if (this.s.estHote) {
         if (this.etat && this.etat.v) this._diffuser(this.etat, nom);
-        if (nom === "tv") { this._photos = {}; this._annoncerTV(); } else this._partir({ d: nom, f: this.moi, y: "_tv", v: this._etatTV(), t: Date.now() });
+        if (nom === "tv") { this._photos = {}; this._direPhase(); this._annoncerTV(); } else this._partir({ d: nom, f: this.moi, y: "_tv", v: this._etatTV(), t: Date.now() });
       }
       this._bouger(nom);
     }
@@ -168,7 +170,7 @@ const Tele = (() => {
       try { const sdp = await p.offrir(); if (p.fini) return; if (nom === "hote") await this.s.agir("tele:o", { n: p.n, sdp }); else this.envoyer("tv", "_sig", { n: p.n, sdp }); } catch (x) { console.warn("tele", x); p.fermer(); }
     }
     async _repondre(nom, { n, sdp } = {}) {
-      if (!Paire.possible() || !n || this._demandes[nom] === n) return; this._demandes[nom] = n;
+      if (!Paire.possible() || !n || !sdp || this._demandes[nom] === n) return; this._demandes[nom] = n;
       const p = this._creer(nom, n);
       try { const r = await p.accepter(sdp); if (!p.fini) { delete this._dates[nom]; this._poster(nom, [], { n, sdp: r }); } } catch (x) { console.warn("tele", x); p.fermer(); }
     }
