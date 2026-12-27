@@ -16,4 +16,5 @@ const JEUX = [
   { nom: "Le bon ordre", page: "bon-ordre/", image: "bon-ordre/logo.svg" },
   { nom: "Mini-jeux en rafale", page: "rafale/", image: "rafale/logo.svg" },
   { nom: "Le plus proche gagne", page: "plus-proche/", image: "plus-proche/logo.svg" },
+  { nom: "Quiz TV", page: "quiz/", image: "quiz/logo.svg" },
 ];
