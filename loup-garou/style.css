@@ -73,7 +73,7 @@ h2{margin:0;font-size:18px;font-weight:600}.sous{margin-bottom:10px}
 .catalogue li>div:not(.compteur){flex:1}.catalogue p{margin:2px 0 0;font-size:15px;line-height:1.35;color:#dcdcea}
 .catalogue .vignette{align-self:flex-start;width:76px;height:98px}.compteurs .vignette{width:52px;height:62px}.absent .vignette{filter:grayscale(1);opacity:.5}
 .catalogue small{margin-left:8px;font-size:14px;color:#8fd6a4}.catalogue .camp-loups{color:#ff8b8b}.catalogue .camp-seul{color:#ffd35c}
-.pile{display:grid;gap:10px}.son:after{content:"Son"}
+.pile{display:grid;gap:10px}.btn.reglage-son:after{content:"Son"}
 .alerte{position:fixed;z-index:80;left:16px;right:16px;bottom:calc(24px + var(--bas));max-width:528px;margin:auto;padding:14px 18px;border-radius:16px;background:#fff;color:#1b1b30;font-weight:600;text-align:center}
 
 /* Partie */

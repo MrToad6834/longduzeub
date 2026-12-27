@@ -407,7 +407,7 @@
   function options(p) {
     const E = p.s.etat; if (!E?.etape) return;
     const f = feuille("La partie", []), z = f.querySelector(".panneau"), sur = (texte, sure, action) => { let ok = false; return bouton(texte, ev => { if (!ok) { ok = true; ev.currentTarget.textContent = sure; return; } f.sortir(); action(); }); };
-    const son = Sons.bouton(); son.className = "btn son";
+    const son = Sons.bouton(); son.className = "btn reglage-son";
     z.append(el("div", { class: "pile" }, son, bouton("Les rôles de la partie", () => { f.sortir(); lesCartes(E.composition); }),
       p.arbitre && E.etape.nom !== "fin" && [bouton(E.pause ? "Reprendre" : "Mettre en pause", () => { f.sortir(); p.arbitre.commande("pause"); }), sur("Passer cette étape", "Confirmer : passer sans attendre", () => { Ambiance.taire(); p.arbitre.commande("passer"); }),
         !p.s.robots && bouton("Retirer un joueur", () => { f.sortir(); const g = feuille("Retirer un joueur", [el("p", { class: "note" }, "Il meurt tout de suite, sans utiliser son pouvoir."), el("div", { class: "pile" }, vivants(p.s.etat).map(id => sur(nomDe(p, id), `Confirmer : retirer ${nomDe(p, id)}`, () => { g.sortir(); p.arbitre.commande("partir", id); })))]); })],
