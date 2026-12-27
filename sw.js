@@ -10,7 +10,7 @@ async function copie() {
   for (const n of (await caches.keys()).filter(n => n.startsWith(NOM)).sort().reverse()) { const c = await caches.open(n); if (await c.match(PRET)) return courant = c; }
   return null;
 }
-const gardable = u => u.origin === location.origin && u.href.startsWith(registration.scope) && !/\.mp3$|\/sw\.js$/.test(u.pathname);
+const gardable = u => u.origin === location.origin && u.href.startsWith(registration.scope) && !/\.mp3$|\/sw\.js$|\/bon-ordre\/images\//.test(u.pathname); // sons et photos en nombre : le réseau suffit
 
 addEventListener("install", () => skipWaiting());
 addEventListener("activate", e => e.waitUntil(clients.claim()));
