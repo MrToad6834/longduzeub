@@ -87,7 +87,7 @@ function demarrer() {
   }
   clearInterval(tic); tic = setInterval(arbitrer, 60); afficher();
 }
-function quitterEcran() { clearInterval(tic); cle = ""; bilan = null; rejeu = null; veille?.release?.().catch(() => {}); veille = null; if (fenetre.open) fenetre.close(); accueil(); }
+function quitterEcran() { clearInterval(tic); minuteurs.forEach(clearTimeout); cle = ""; bilan = null; rejeu = null; veille?.release?.().catch(() => {}); veille = null; if (fenetre.open) fenetre.close(); accueil(); }
 async function eveil() { try { if (s && !document.hidden) veille = await navigator.wakeLock?.request("screen"); } catch {} }
 document.addEventListener("visibilitychange", eveil);
 
