@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Choisir le narrateur</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1b30">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../logo.svg">
+<link rel="stylesheet" href="../../commun/base.css">
+<style>
+p{margin:0 0 16px;color:var(--doux)}
+h2{margin:28px 0 10px;font-size:18px;font-weight:600}
+.voix{display:grid;gap:10px}
+.voix button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;width:100%;min-height:72px;padding:12px 14px;border:0;border-radius:18px;background:var(--carte);text-align:left;cursor:pointer}
+.voix b{display:block;font-weight:600;font-size:17px;line-height:1.25}.voix small{display:block;color:var(--doux);font-size:14px;line-height:1.35}
+.voix i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--carte2)}
+.voix svg{width:20px;height:20px;fill:#fff}.voix .stop{display:none}
+.voix button[aria-pressed=true]{background:var(--degrade)}.voix button[aria-pressed=true] small{color:#fff}
+.voix button[aria-pressed=true] .lire{display:none}.voix button[aria-pressed=true] .stop{display:block}
+#moi{display:grid;gap:10px}#moi p{margin:0}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="haut"><a href="../" aria-label="Retour"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><h1>Choisir le narrateur</h1></header>
+<p>Les mêmes quatre phrases, dites par chaque voix. Donne ensuite à Claude le ou les numéros que tu préfères.</p>
+<div class="voix" id="voix"></div>
+<h2>Et avec ta voix ?</h2>
+<div class="carte" id="moi"><p>Lis cette phrase comme un vrai conteur, puis réécoute-toi. L'enregistrement reste sur ton téléphone et disparaît quand tu quittes la page.</p>
+<p style="color:#fff;font-size:18px">« Approchez, approchez. Je vais vous raconter l'histoire d'un village tranquille, au bord d'une forêt qui ne l'était pas du tout. »</p>
+<button class="btn fort" id="rec">M'enregistrer</button><button class="btn" id="relire" hidden>Me réécouter</button><p id="mot" role="status" hidden></p></div>
+</main>
+<script>
+const VOIX = [["0", "Voix actuelle", "Armand, pour comparer"],
+  ["1", "Le vieux conteur", "Homme, voix grave, prend son temps"],
+  ["2", "La comédienne", "Femme, voix chaude"],
+  ["3", "Le film d'horreur", "Homme, grave et menaçant"],
+  ["4", "Le pote", "Homme jeune, spontané"],
+  ["5", "La grand-mère", "Femme âgée, douce, lente"],
+  ["6", "Le vieux conteur, autre version", "Même timbre, autre façon de parler"],
+  ["7", "La comédienne, autre version", "Même timbre, autre façon de parler"],
+  ["8", "Estelle", "Femme, rapide et simple"]];
+const lecteur = new Audio(); let actif = null, mien = null, micro = null;
+const marquer = b => { actif?.setAttribute("aria-pressed", "false"); actif = b; b?.setAttribute("aria-pressed", "true"); };
+const lire = (src, b) => { if (actif === b) { lecteur.pause(); return marquer(null); } marquer(b); lecteur.src = src; lecteur.play().catch(() => marquer(null)); };
+lecteur.onended = () => marquer(null);
+VOIX.forEach(([f, nom, note], i) => {
+  const b = document.createElement("button"); b.setAttribute("aria-pressed", "false");
+  b.innerHTML = `<i><svg class="lire" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><svg class="stop" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></i><span><b>${i ? i + ". " : ""}${nom}</b><small>${note}</small></span>`;
+  b.onclick = () => lire(f + ".mp3", b); document.getElementById("voix").append(b);
+});
+const rec = document.getElementById("rec"), relire = document.getElementById("relire"), mot = document.getElementById("mot");
+const dire = t => { mot.textContent = t; mot.hidden = !t; };
+relire.onclick = () => lire(mien, relire);
+rec.onclick = async () => {
+  if (micro) return micro.stop();
+  dire(""); lecteur.pause(); marquer(null); rec.disabled = true;
+  try {
+    const flux = await navigator.mediaDevices.getUserMedia({ audio: true }), m = new MediaRecorder(flux), bouts = [];
+    m.ondataavailable = e => bouts.push(e.data);
+    m.onstop = () => { flux.getTracks().forEach(t => t.stop()); clearTimeout(limite); micro = null; if (mien) URL.revokeObjectURL(mien); mien = URL.createObjectURL(new Blob(bouts, { type: m.mimeType })); rec.textContent = "Recommencer"; relire.hidden = false; };
+    const limite = setTimeout(() => m.state === "recording" && m.stop(), 30000);
+    m.start(); micro = m; rec.textContent = "Arrêter";
+  } catch { dire("Le micro n'est pas accessible. Autorise-le pour ce site, puis réessaie."); }
+  rec.disabled = false;
+};
+</script>
+</body>
+</html>
