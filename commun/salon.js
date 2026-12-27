@@ -1,9 +1,10 @@
 // Salons en ligne : salle d'attente, joueurs, état partagé, secrets, actions, positions.
 // Mode d'emploi : commentaires ci-dessous et BASE-COMMUNE.md. L'hôte est l'arbitre de la partie.
 const Salon = (() => {
-  const LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", CLE = "longduzeub.salon", VIE = 12 * 3600e3;
+  const LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", CLE = "longduzeub.salon", VIE = 12 * 3600e3, JOUR = 24 * 3600e3;
   const code6 = () => [...crypto.getRandomValues(new Uint8Array(6))].map(n => LETTRES[n % 32]).join("");
-  const souvenir = { lire() { try { return JSON.parse(localStorage.getItem(CLE)) ?? {}; } catch { return {}; } }, ecrire(v) { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch {} } };
+  // Une partie « longue » (tout un week-end) a son propre souvenir : jouer à autre chose entre-temps ne l'efface pas.
+  const souvenirDe = longue => { const cle = longue ? `${CLE}.${longue}` : CLE; return { lire() { try { return JSON.parse(localStorage.getItem(cle)) ?? {}; } catch { return {}; } }, ecrire(v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch {} } }; };
   const lireJSON = (t, d) => { try { return t ? JSON.parse(t) : d; } catch { return d; } };
   const pause = ms => new Promise(ok => setTimeout(ok, ms));
 
@@ -15,7 +16,8 @@ const Salon = (() => {
   }
 
   class Partie {
-    constructor(b, code) {
+    constructor(b, code, longue = "") {
+      this.longue = longue; this.souvenir = souvenirDe(longue);
       this.b = b; this.f = b.f; this.code = code; this.moi = b.id;
       this.hote = ""; this.phase = "attente"; this.partie = 0; this.jeu = "";
       this.joueurs = []; this.etat = {}; this.prive = null; this.canaux = {}; this.positions = {};
@@ -76,6 +78,7 @@ const Salon = (() => {
       suivre("canaux", h ? this.sous("canaux") : query(this.sous("canaux"), where("membres", "array-contains", this.moi)), d => lireJSON(d.data().data, null));
       if (this._gps) this._suivrePositions(suivre, h);
       this._suivre = suivre;
+      if (h && this.longue) this._battre();
       if (h) this._arrets.actions = onSnapshot(query(this.sous("actions"), orderBy("t")), l => {
         for (const c of l.docChanges()) if (c.type !== "removed" && !c.doc.metadata.hasPendingWrites && !this._vues.has(c.doc.id)) { this._vues.add(c.doc.id); const v = c.doc.data(); this._traiter({ id: c.doc.id, de: v.de, type: v.type, data: lireJSON(v.data, null), t: v.t?.toMillis() }); }
       }, e => console.warn("salon actions", e.code));
@@ -95,11 +98,13 @@ const Salon = (() => {
         this.f.deleteDoc(this.sous("actions", a.id)).catch(() => {});
       });
     }
+    // Partie longue : chaque battement repousse la fin à dans 24 h (les règles Firebase acceptent 25 h au plus).
+    _battre() { return this.f.updateDoc(this.ref, { battement: this.f.serverTimestamp(), ...(this.longue && { expire: this.f.Timestamp.fromMillis(this.maintenant() + JOUR) }) }).catch(() => {}); }
     // Battement de l'hôte ; si l'hôte a disparu, un autre téléphone allumé prend sa place.
     _veiller() {
       if (this.fini || document.hidden || !this._battement) return;
       const age = this.maintenant() - this._battement;
-      if (this.estHote) { if (age > 22000) this.f.updateDoc(this.ref, { battement: this.f.serverTimestamp() }).catch(() => {}); }
+      if (this.estHote) { if (age > 22000) this._battre(); }
       else if (age > 65000 && !this._reprise) {
         this._reprise = true;
         pause(Math.random() * 4000).then(async () => { if (this.maintenant() - this._battement > 60000) await this.f.updateDoc(this.ref, { hote: this.moi, battement: this.f.serverTimestamp() }); }).catch(() => {}).finally(() => setTimeout(() => this._reprise = false, 10000));
@@ -129,7 +134,7 @@ const Salon = (() => {
     }
     _terminer(raison, muet) {
       if (this.fini) return; this.fini = true; clearInterval(this._horloge); Object.values(this._arrets).forEach(f => f());
-      if (souvenir.lire().code === this.code && raison !== "perdu") souvenir.ecrire({});
+      if (this.souvenir.lire().code === this.code && raison !== "perdu") this.souvenir.ecrire({});
       if (!muet) this._dire("fin", raison);
     }
 
@@ -167,28 +172,29 @@ const Salon = (() => {
     async fermer() { if (!this.estHote) return; try { await this.f.updateDoc(this.ref, { expire: this.f.Timestamp.fromMillis(1000), battement: this.f.serverTimestamp() }); await this._nettoyer("prives", "canaux", "positions", "actions", "joueurs"); } catch {} this._terminer("ferme", true); await this.f.deleteDoc(this.ref).catch(() => {}); }
   }
 
-  async function creer(jeu) {
+  async function creer(jeu, longue = false) {
+    const cle = longue ? jeu : "", souvenir = souvenirDe(cle);
     const b = await Compte.connecter(), { getDoc, setDoc, serverTimestamp, Timestamp } = b.f;
     const vieux = souvenir.lire(); // un seul salon à la fois : on efface le précédent si c'était le mien
-    if (vieux.code && vieux.hote) { const p = new Partie(b, vieux.code); p.hote = b.id; await p.fermer().catch(() => {}); }
+    if (vieux.code && vieux.hote) { const p = new Partie(b, vieux.code, cle); p.hote = b.id; await p.fermer().catch(() => {}); }
     for (let k = 0; ; k++) {
-      const p = new Partie(b, code6()), d = await getDoc(p.ref);
+      const p = new Partie(b, code6(), cle), d = await getDoc(p.ref);
       if (d.exists() && k < 5) continue;
-      await setDoc(p.ref, { jeu, hote: b.id, phase: "attente", partie: 0, etat: "{}", battement: serverTimestamp(), expire: Timestamp.fromMillis(Date.now() + VIE) });
+      await setDoc(p.ref, { jeu, hote: b.id, phase: "attente", partie: 0, etat: "{}", battement: serverTimestamp(), expire: Timestamp.fromMillis(Date.now() + (longue ? JOUR : VIE)) });
       await p._entrer(); await p._brancher(); souvenir.ecrire({ code: p.code, jeu, hote: true, t: Date.now() }); return p;
     }
   }
-  async function rejoindre(saisie, jeu, max = 60) {
+  async function rejoindre(saisie, jeu, max = 60, longue = false) {
     const code = String(saisie).toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (!/^[A-Z2-9]{6}$/.test(code)) throw new Error("Le code a 6 caractères, par exemple K7PRZM.");
-    const b = await Compte.connecter(), p = new Partie(b, code), d = await b.f.getDoc(p.ref);
+    const b = await Compte.connecter(), p = new Partie(b, code, longue ? jeu : ""), d = await b.f.getDoc(p.ref);
     if (!d.exists() || d.data().expire.toMillis() < Date.now()) throw new Error("Aucune partie avec ce code. Vérifie-le avec l'hôte.");
     const v = d.data(); if (v.jeu !== jeu) throw new Error("Ce code est celui d'un autre jeu. Ouvre le bon jeu depuis le menu.");
     const deja = (await b.f.getDoc(p.sous("joueurs", b.id))).exists();
     if (v.phase === "jeu" && !deja) throw new Error("La partie a déjà commencé. Attends la prochaine, puis réessaie.");
     await p._entrer();
     if (!deja && (await b.f.getDocs(p.sous("joueurs"))).size > max) { await b.f.deleteDoc(p.sous("joueurs", b.id)); throw new Error(`Ce salon est complet (${max} joueurs).`); }
-    await p._brancher(); souvenir.ecrire({ code, jeu, hote: v.hote === b.id, t: Date.now() }); return p;
+    await p._brancher(); p.souvenir.ecrire({ code, jeu, hote: v.hote === b.id, t: Date.now() }); return p;
   }
 
   // ---- écrans (entrée et salle d'attente)
@@ -200,7 +206,7 @@ const Salon = (() => {
   const FLECHE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>';
   function entete(titre, retour) { const r = el("button", { type: "button", "aria-label": "Retour", onclick: retour }); r.innerHTML = FLECHE; return el("header", { class: "haut" }, r, el("h1", {}, titre)); }
 
-  function ouvrir({ jeu, titre, min = 2, max = 20, reglages }) {
+  function ouvrir({ jeu, titre, min = 2, max = 20, reglages, longue = false }) {
     return new Promise(ok => {
       const e = voile(); let fini = false;
       const sortir = v => { if (!fini) { fini = true; e.fermer(); ok(v); } };
@@ -213,12 +219,12 @@ const Salon = (() => {
         const pseudo = el("input", { class: "champ", id: "salon-pseudo", maxlength: 16, autocomplete: "nickname", enterkeyhint: "done" });
         const code = el("input", { class: "champ salon-code", id: "salon-code", maxlength: 7, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "K7PRZM", "aria-label": "Code de la partie", enterkeyhint: "go" });
         code.value = (new URLSearchParams(location.search).get("code") ?? "").slice(0, 6).toUpperCase();
-        const bc = el("button", { class: "btn fort", type: "button", onclick: essayer(() => creer(jeu)) }, "Créer une partie"), br = el("button", { class: "btn" }, "Rejoindre"); boutons.push(bc, br);
-        const v = souvenir.lire(); let reprise = null;
-        if (v.code && v.jeu === jeu && Date.now() - v.t < VIE) { reprise = el("button", { class: "btn fort", type: "button", onclick: essayer(() => rejoindre(v.code, jeu, max)) }, `Reprendre la partie ${v.code}`); boutons.push(reprise); bc.classList.remove("fort"); }
+        const bc = el("button", { class: "btn fort", type: "button", onclick: essayer(() => creer(jeu, longue)) }, "Créer une partie"), br = el("button", { class: "btn" }, "Rejoindre"); boutons.push(bc, br);
+        const v = souvenirDe(longue ? jeu : "").lire(); let reprise = null;
+        if (v.code && v.jeu === jeu && Date.now() - v.t < (longue ? 7 * JOUR : VIE)) { reprise = el("button", { class: "btn fort", type: "button", onclick: essayer(() => rejoindre(v.code, jeu, max, longue)) }, `Reprendre la partie ${v.code}`); boutons.push(reprise); bc.classList.remove("fort"); }
         e.page.replaceChildren(entete(titre, () => { sortir(null); }),
           Compte.moi().pseudo ? "" : el("div", { class: "salon-bloc" }, el("label", { for: "salon-pseudo" }, "Ton pseudo"), pseudo),
-          el("div", { class: "salon-bloc" }, reprise, bc, el("p", { class: "salon-ou" }, "ou entre le code de l'hôte"), el("form", { class: "salon-rejoindre", onsubmit: essayer(() => rejoindre(code.value, jeu, max)) }, code, br)), mot);
+          el("div", { class: "salon-bloc" }, reprise, bc, el("p", { class: "salon-ou" }, "ou entre le code de l'hôte"), el("form", { class: "salon-rejoindre", onsubmit: essayer(() => rejoindre(code.value, jeu, max, longue)) }, code, br)), mot);
       }
       if (!Compte.partage) { e.page.replaceChildren(entete(titre, () => sortir(null)), el("p", { class: "salon-mot" }, "Le jeu en ligne n'est pas activé.")); return; }
       e.accueil = accueil; accueil();
