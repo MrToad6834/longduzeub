@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon compte Longduzeub</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1b30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Longduzeub">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--carte:#282842;--doux:#b4b4cc;--degrade:linear-gradient(35deg,#a3246f,#c8414f 60%,#cf5a2a)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:#1b1b30;color:#fff;font:400 16px/1.4 Outfit,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}
+header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}
+header a{display:grid;place-items:center;height:44px;color:#fff}
+h1{margin:0;font-size:22px;font-weight:600}
+h2{margin:28px 0 10px;font-size:18px;font-weight:600}
+.rond{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--degrade);font-weight:600;font-size:19px}
+#photo{width:132px;height:132px;margin:18px auto 14px}#photo .rond{width:132px;height:132px;font-size:56px}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,.bouton{display:grid;place-items:center;min-height:48px;padding:10px 14px;border:0;border-radius:16px;background:var(--carte);color:#fff;font:600 16px/1.2 Outfit,system-ui,sans-serif;text-align:center;cursor:pointer}
+button:active,.bouton:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,.bouton:focus-within,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.fort{background:var(--degrade)}
+.lien{background:none;color:var(--doux);font-weight:400;margin:auto}
+.bouton input{position:absolute;width:1px;height:1px;opacity:0}
+label.champ{display:block;margin:18px 0 6px;color:var(--doux)}
+form{display:grid;grid-template-columns:1fr auto;gap:10px}
+form input{height:48px;width:100%;padding:0 16px;border:0;border-radius:16px;background:var(--carte);color:#fff;font:400 17px Outfit,system-ui,sans-serif}
+.chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.chiffres div{padding:14px 6px;border-radius:18px;background:var(--carte)}
+.chiffres b{display:block;font-size:30px;line-height:1.1;font-weight:700}
+.chiffres span,small,p{color:var(--doux);font-size:15px}
+ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:var(--carte)}
+li div{flex:1;overflow-wrap:anywhere}li small{display:block}li>b{white-space:nowrap}
+p{margin:10px 0}#mot{min-height:1.4em;text-align:center;color:#fff}
+.code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 8px 8px 16px;border-radius:18px;background:var(--carte)}
+.code b{font-size:19px;letter-spacing:.06em;user-select:all;-webkit-user-select:all}
+</style>
+</head>
+<body>
+<main>
+<header><a href="./" aria-label="Retour au menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></a><h1>Mon compte</h1></header>
+<div id="photo"></div>
+<div class="deux">
+<label class="bouton fort">Prendre une photo<input id="camera" type="file" accept="image/*" capture="user"></label>
+<label class="bouton">Choisir une image<input id="galerie" type="file" accept="image/*"></label>
+</div>
+<button class="lien" id="sans" type="button">Retirer la photo</button>
+<label class="champ" for="pseudo">Ton pseudo</label>
+<form id="fpseudo"><input id="pseudo" maxlength="16" autocomplete="nickname" enterkeyhint="done" required><button class="fort">Enregistrer</button></form>
+<p id="mot" role="status"></p>
+
+<h2>Mes statistiques</h2>
+<div class="chiffres"><div><b id="p"></b><span>Parties</span></div><div><b id="v"></b><span>Victoires</span></div><div><b id="t"></b><span>Réussite</span></div></div>
+<ul id="jeux"></ul>
+
+<section id="groupe" hidden>
+<h2>Le groupe</h2>
+<div id="dehors">
+<p>Crée le groupe une seule fois, puis envoie son code à tes amis. Avec ce code, ils voient ta photo, ton pseudo et tes statistiques.</p>
+<button class="fort" id="creer" type="button" style="width:100%">Créer le groupe</button>
+<label class="champ" for="code">Ou entre le code reçu</label>
+<form id="fcode"><input id="code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button>Rejoindre</button></form>
+</div>
+<div id="dedans">
+<ul id="amis"></ul>
+<div class="code"><span><small>Code du groupe</small><br><b id="lecode"></b></span><button id="copier" type="button">Copier</button></div>
+<button class="lien" id="quitter" type="button">Quitter le groupe</button>
+</div>
+</section>
+</main>
+<script src="jeux.js"></script>
+<script src="reglages.js"></script>
+<script src="compte.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const dire=t=>{$('mot').textContent=t;if(t)$('mot').scrollIntoView({block:'nearest'})};
+const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
+function ligne(avatar,nom,detail,droite){
+  const li=document.createElement('li'),d=document.createElement('div'),s=document.createElement('small'),b=document.createElement('b');
+  d.append(nom);s.textContent=detail;d.append(s);b.textContent=droite;
+  if(avatar)li.append(avatar);li.append(d,b);return li;
+}
+function dessiner(){
+  const m=Compte.moi(),t=Compte.total(m);
+  $('photo').replaceChildren(Compte.avatar(m));
+  $('sans').hidden=!m.photo;
+  $('p').textContent=t.p;$('v').textContent=t.v;$('t').textContent=t.taux===null?'–':t.taux+' %';
+  const l=Object.entries(m.stats).map(([jeu,s])=>ligne(null,jeu,pl(s.p,'partie'),pl(s.v,'victoire')));
+  if(!l.length){const p=document.createElement('p');p.textContent="Tes victoires s'afficheront ici, jeu par jeu, dès ta première partie.";l.push(p)}
+  $('jeux').replaceChildren(...l);
+  $('groupe').hidden=!Compte.partage;
+  $('dehors').hidden=!!Compte.groupe();$('dedans').hidden=!Compte.groupe();
+  $('lecode').textContent=Compte.groupe().replace(/(.{5})/,'$1-');
+}
+async function amis(){
+  if(!Compte.partage||!Compte.groupe())return;
+  try{
+    const l=(await Compte.joueurs()).map(j=>({j,t:Compte.total(j)})).sort((a,b)=>b.t.v-a.t.v||b.t.p-a.t.p);
+    $('amis').replaceChildren(...l.map(({j,t})=>ligne(Compte.avatar(j),j.pseudo+(j.toi?' (toi)':''),pl(t.p,'partie')+(t.taux===null?'':`, ${t.taux} % gagnées`),pl(t.v,'victoire'))));
+  }catch{const p=document.createElement('p');p.textContent="Impossible de charger tes amis. Vérifie ta connexion, puis rouvre cette page.";$('amis').replaceChildren(p)}
+}
+async function faire(action,bravo){
+  dire('');
+  try{await action();dessiner();dire(bravo)}
+  catch(e){dessiner();dire(e.code||!/[.]$/.test(e.message)?"Gardé sur ce téléphone, mais pas envoyé au groupe. Vérifie ta connexion.":e.message)}
+  amis();
+}
+for(const id of ['camera','galerie'])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)faire(async()=>Compte.modifier({photo:await Compte.reduire(f)}),'Photo enregistrée.')};
+$('sans').onclick=()=>faire(()=>Compte.modifier({photo:''}),'Photo retirée.');
+$('fpseudo').onsubmit=e=>{e.preventDefault();const p=$('pseudo').value.trim();if(p)faire(()=>Compte.modifier({pseudo:p}),'Pseudo enregistré.')};
+const avecPseudo=f=>async()=>{if(!Compte.moi().pseudo)throw new Error("Enregistre d'abord ton pseudo.");try{await f()}catch(e){throw e.code?new Error("Pas de connexion au groupe. Réessaie dans un instant."):e}};
+$('creer').onclick=()=>faire(avecPseudo(Compte.creer),'Groupe créé. Envoie le code à tes amis.');
+$('fcode').onsubmit=e=>{e.preventDefault();faire(avecPseudo(()=>Compte.rejoindre($('code').value)),'Tu as rejoint le groupe.')};
+$('copier').onclick=()=>navigator.clipboard.writeText($('lecode').textContent).then(()=>dire('Code copié.'),()=>dire('Appuie longtemps sur le code pour le copier.'));
+let sur=false;
+$('quitter').onclick=()=>{
+  if(!sur){sur=true;$('quitter').textContent='Confirmer : quitter et effacer mes données du groupe';return}
+  sur=false;$('quitter').textContent='Quitter le groupe';faire(avecPseudo(Compte.quitter),'Tu as quitté le groupe.');
+};
+$('pseudo').value=Compte.moi().pseudo;
+dessiner();amis();
+}
+</script>
+</body>
+</html>

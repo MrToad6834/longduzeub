@@ -20,7 +20,11 @@
 html,body{height:100%}
 body{margin:0;background:var(--nuit);color:var(--blanc);font:400 16px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip}
 main{max-width:760px;margin:auto;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-h1{margin:0 0 16px;font-size:clamp(34px,10vw,48px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
+.haut{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.moi{flex:none;border-radius:50%}
+.moi:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.rond{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;object-fit:cover;background:linear-gradient(35deg,#a3246f,#c8414f 60%,#cf5a2a);color:#fff;font-weight:600;font-size:22px}
+h1{margin:0;font-size:clamp(32px,9.5vw,48px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
 .info{min-height:92px;display:flex;flex-direction:column;justify-content:center;padding:14px 18px;border-radius:20px;background:linear-gradient(35deg,#a3246f,#c8414f 60%,#cf5a2a)}
 .info b{font-size:18px;font-weight:600}
 h2{margin:24px 0 0;font-size:18px;font-weight:600}
@@ -52,14 +56,18 @@ li{padding-top:34px}
 <linearGradient id="c1" x2="1" y2="1"><stop stop-color="#8ffbe6"/><stop offset=".5" stop-color="#1fc9c0"/><stop offset="1" stop-color="#0a7690"/></linearGradient>
 </defs></svg>
 <main>
-<h1>Longduzeub</h1>
+<div class="haut"><h1>Longduzeub</h1><a class="moi" id="moi" href="compte.html" aria-label="Mon compte"></a></div>
 <div class="info" role="status"><b id="titre">Les jeux arrivent</b><span id="texte">Six places sont prêtes, une par jeu.</span></div>
 <h2>Nos jeux</h2>
 <ul id="liste"></ul>
 </main>
 <script src="jeux.js"></script>
+<script src="reglages.js"></script>
+<script src="compte.js"></script>
 <script>
 {
+document.getElementById("moi").append(Compte.avatar(Compte.moi()));
+Compte.synchroniser().catch(()=>{});
 const DESSINS={
 cube:'<g stroke-width="7" stroke-linejoin="round"><path d="M50 14 84 31 50 48 16 31Z" fill="url(#g1)" stroke="url(#g1)"/><path d="M16 36 47 52V88L16 71Z" fill="url(#g2)" stroke="url(#g2)"/><path d="M84 36 53 52V88L84 71Z" fill="url(#g3)" stroke="url(#g3)"/></g><path d="M24 30 48 18" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/>',
 tube:'<g transform="rotate(14 50 50)"><path d="M22 24V76C22 94 78 94 78 76V24Z" fill="url(#o1)"/><ellipse cx="50" cy="24" rx="28" ry="14" fill="#ffc190"/><ellipse cx="50" cy="25" rx="17" ry="8" fill="url(#o2)"/><path d="M31 44V72" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/></g>',
