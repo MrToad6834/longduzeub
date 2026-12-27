@@ -1,7 +1,7 @@
 // Les questions chiffrées, par thème. Écrit en ES5.
 // [question, réponse, unité, début de la règle, fin de la règle, pas du curseur, anecdote, "date" ou "fixe"]
 // La fin de la règle change à chaque partie (Moteur.regler), pour qu'on ne devine pas la réponse à sa place. "fixe" : la règle ne bouge pas.
-// Réponses vérifiées fin décembre 2026. Seules des valeurs qui ne bougent pas, ou presque, sont utilisées.
+// Records et mesures vérifiés en ligne fin décembre 2026 ; les faits très connus (os, touches de piano, canettes…) viennent de la culture générale.
 var QUESTIONS = {
   "Animaux": [
     ["Combien pèse un éléphant d'Afrique mâle adulte, en moyenne ?", 6000, "kg", 0, 15000, 100, "Il peut avaler 150 kg de nourriture par jour."],
