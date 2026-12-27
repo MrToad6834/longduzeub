@@ -10,5 +10,5 @@ var ECRANS = [
   { jeu: "rafale", ecran: "../rafale/tv.html", page: "../rafale/", nom: "Mini-jeux en rafale", logo: "../rafale/logo.svg" },
   { jeu: "plus-proche", ecran: "../plus-proche/tv.html", page: "../plus-proche/", nom: "Le plus proche gagne", logo: "../plus-proche/logo.svg" },
   { jeu: "tanks", ecran: "../tanks/tv.html", page: "../tanks/", nom: "Bataille de tanks", logo: "../tanks/logo.svg" },
-  { jeu: "course", ecran: "../course/tv.html" }
+  { jeu: "course", ecran: "../course/tv.html", page: "../course/", nom: "Course de fous", logo: "../course/logo.svg" }
 ];
