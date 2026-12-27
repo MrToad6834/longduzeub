@@ -6,5 +6,6 @@ var ECRANS = [
   { jeu: "braquage", ecran: "../braquage/tv.html" },
   { jeu: "bon-ordre", ecran: "../bon-ordre/tv.html" },
   { jeu: "dessin", ecran: "../dessin/tv.html" },
-  { jeu: "rafale", ecran: "../rafale/tv.html" }
+  { jeu: "rafale", ecran: "../rafale/tv.html" },
+  { jeu: "plus-proche", ecran: "../plus-proche/tv.html" }
 ];
