@@ -19,4 +19,5 @@ const JEUX = [
   { nom: "Quiz TV", page: "quiz/", image: "quiz/logo.svg" },
   { nom: "Bataille de tanks", page: "tanks/", image: "tanks/logo.svg" },
   { nom: "Course de fous", page: "course/", image: "course/logo.svg" },
+  { nom: "Dessin en direct", page: "dessin/", image: "dessin/logo.svg" },
 ];
