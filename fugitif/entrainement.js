@@ -4,7 +4,7 @@ function salonEntrainement(camp) {
   const ecoutes = {}, moi = "moi", M = Moteur;
   const NOMS = ["Robo", "Zigzag", "Turbo", "Pixel"];
   const s = {
-    code: "ESSAI", moi, hote: moi, estHote: true, entrainement: true, etat: null, positions: {},
+    code: "ESSAI", moi, hote: moi, estHote: true, entrainement: true, phase: "attente", etat: null, positions: {},
     joueurs: [{ id: moi, pseudo: Compte.moi().pseudo || "Toi", photo: Compte.moi().photo, style: Compte.moi().style, data: {} },
       ...NOMS.map((n, i) => ({ id: "robot" + i, pseudo: n, photo: "", data: {} }))],
     ecouter(evt, fn) { (ecoutes[evt] ??= new Set()).add(fn); if (s[evt] !== undefined) fn(s[evt]); return () => ecoutes[evt].delete(fn); },

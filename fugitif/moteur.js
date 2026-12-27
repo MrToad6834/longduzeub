@@ -12,7 +12,7 @@ const Moteur = (() => {
   const POUVOIRS = {
     brouilleur: { camp: "f", nom: "Brouilleur", prix: 60, texte: "Ta prochaine position n'est pas envoyée." },
     leurre: { camp: "f", nom: "Leurre", prix: 50, viser: true, texte: "Ta prochaine position s'affiche à l'endroit de ton choix." },
-    radar: { camp: "f", nom: "Radar", prix: 45, duree: true, texte: "Tu vois les chasseurs pendant {d}." },
+    radar: { camp: "f", nom: "Radar", prix: 45, duree: true, texte: "Tu vois les chasseurs en direct pendant {d}." },
     bouclier: { camp: "f", nom: "Bouclier", prix: 40, duree: true, texte: "Sortir de la zone ne te blesse plus pendant {d}." },
     scan: { camp: "c", nom: "Scan", prix: 70, texte: "Tous les fugitifs apparaissent tout de suite sur la carte." },
     drone: { camp: "c", nom: "Drone", prix: 45, viser: true, rayon: 150, texte: "Révèle les fugitifs à moins de 150 m d'un point de la carte." },
@@ -26,7 +26,7 @@ const Moteur = (() => {
   // Tous les temps sont en minutes. finale : taille du dernier cercle, en % du premier.
   const REGLAGES = { mode: "cavale", equipes: "hasard", chasseurs: 1, duree: 30, cache: 5, ping: 3, dehors: 1,
     retrecit: true, etapes: 4, attente: 6, vitesse: 2, pause: 4, finale: 20,
-    pouvoirs: true, effets: .75, largages: true, premier: 5, intervalle: 10, vie: 6, nombre: 1, zone: null };
+    voir: false, noms: false, pouvoirs: true, effets: .75, largages: true, premier: 5, intervalle: 10, vie: 6, nombre: 1, zone: null };
   // Les temps de la zone et des largages qui vont bien avec une durée de partie.
   function caler(duree) {
     const rond = v => v >= 1.5 ? Math.round(v) : Math.max(.5, Math.round(v * 2) / 2);
