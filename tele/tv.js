@@ -1,5 +1,5 @@
 // Côté TV de la liaison (voir liaison.js et BASE-TV.md). En ES5 : ne plante pas sur une vieille TV, elle passe alors par Firestore.
-//   var t = TeleTV.ouvrir({ jeu: "quiz", etat: fn(etat, phase), gens: fn(liste), message: fn({de,type,data,t,vif}), lien: fn("direct"|"secours"), fin: fn() })
+//   var t = TeleTV.ouvrir({ jeu: "bon-ordre", etat: fn(etat, phase), gens: fn(liste), message: fn({de,type,data,t,vif}), lien: fn("direct"|"secours"), fin: fn() })
 //   t.code  t.gens  t.lent  t.lien  t.maintenant()  t.envoyer(dest, type, data)  t.vif(dest, type, data)     dest : un id, "tous" ou "hote"
 var TeleTV = (function () {
   "use strict";

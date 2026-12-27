@@ -3,7 +3,6 @@
 //   page, nom, logo : à remplir seulement si le jeu accepte le code de la TV (Salon.ouvrir({ …, tv: true })) et s'il est dans le menu.
 //                     Il est alors proposé à ceux qui scannent le carré de la TV.
 var ECRANS = [
-  { jeu: "quiz", ecran: "../quiz/tv.html", page: "../quiz/", nom: "Quiz TV", logo: "../quiz/logo.svg" },
   { jeu: "braquage", ecran: "../braquage/tv.html" },
   { jeu: "bon-ordre", ecran: "../bon-ordre/tv.html", page: "../bon-ordre/", nom: "Le bon ordre", logo: "../bon-ordre/logo.svg" },
   { jeu: "dessin", ecran: "../dessin/tv.html", page: "../dessin/", nom: "Dessin en direct", logo: "../dessin/logo.svg" },
