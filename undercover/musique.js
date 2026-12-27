@@ -70,7 +70,7 @@ const Musique = (() => {
     if (s && !pret()) return;
     style = s; if (!ctx) return;
     const t = ctx.currentTime;
-    bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(s ? .7 : 0, t + (s ? .8 : .5));
+    bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(s ? (s === "vote" ? 1.8 : 1.2) : 0, t + (s ? .8 : .5));
     clearInterval(minuteur);
     if (s) { pas = 0; quand = t + .1; minuteur = setInterval(tourner, 80); }
   }
