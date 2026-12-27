@@ -54,7 +54,7 @@ function regles() {
 <h2>Qui gagne</h2><p class="doux">Le dernier en vie. Si la partie s'arrête avant, c'est le survivant qui a fait le plus de victimes.</p>
 <h2>Éliminé ?</h2><p class="doux">Tu deviens un fantôme : tu vois qui chasse qui. Garde-le pour toi !</p>
 <h2>À respecter</h2><p class="doux">Pas de force et rien de dangereux. On n'élimine personne au volant, au lit ou aux toilettes. Un objet posé de force dans la main ne compte pas.</p>
-<h2>Bon à savoir</h2><p class="doux">Tu peux changer de façon ${Moteur.CHANGEMENTS} fois par partie. L'app ne peut pas sonner quand elle est fermée. La partie reste enregistrée tant que l'un de vous ouvre le jeu au moins une fois par 24 heures, une dizaine de secondes.</p>
+<h2>Bon à savoir</h2><p class="doux">Tu peux changer de façon ${Moteur.CHANGEMENTS} fois par partie. L'app ne peut pas sonner quand elle est fermée. La partie reste enregistrée tant que l'un de vous ouvre le jeu au moins une fois par 24 heures et le laisse affiché une minute.</p>
 <div class="bas">${btn("fermer", "Compris", "fort")}</div>`);
 }
 
