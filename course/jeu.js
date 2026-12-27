@@ -207,7 +207,9 @@ function creerVolant() {
     // 25 envois par seconde quand le volant bouge, 4 sinon. En liaison lente, la TV conduit à notre place.
     if (!L.lent && !document.hidden && h - dernier > 39 && (h - dernier > 250 || !avant || avant.d !== x.d || avant.f !== x.f)) { dernier = h; avant = x; L.vif("tv", "m", x); }
   }
-  disposer(); document.body.append(racine); requestAnimationFrame(boucle);
+  // Partie d'essai : la TV simulée passe en grand, et le volant se pose dessus.
+  const poser = oui => { try { if (s?.essai && parent.essaiPaysage || !oui) { document.documentElement.classList.toggle("sur-tele", oui); parent.essaiPaysage?.(oui); } } catch {} };
+  poser(true); disposer(); document.body.append(racine); requestAnimationFrame(boucle);
   return {
     montrer(t) {
       info = t; racine.style.setProperty("--c", Moteur.COULEURS[t.c]);
@@ -220,7 +222,7 @@ function creerVolant() {
       navigator.vibrate?.(type === "touche" ? [120, 60, 160] : type === "caisse" || type === "accel" ? 25 : 140);
       if (type === "accel") return; racine.style.setProperty("--flash", type === "caisse" ? "#fff" : type === "tournis" ? "#5fd0ff" : "#ff3d4f"); racine.classList.remove("eclair"); void racine.offsetWidth; racine.classList.add("eclair");
     },
-    fermer() { enCours = false; removeEventListener("keydown", clavier); removeEventListener("keyup", clavier); racine.remove(); },
+    fermer() { enCours = false; removeEventListener("keydown", clavier); removeEventListener("keyup", clavier); racine.remove(); poser(false); },
   };
 }
 

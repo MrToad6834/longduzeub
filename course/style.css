@@ -55,3 +55,9 @@ button{touch-action:manipulation}
 .eclair::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--flash,#fff);animation:flash .45s ease-out both}
 @keyframes flash{from{opacity:.75}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.prise .tel,.geste.plein,.eclair::after{animation:none}.eclair::after{opacity:0}}
+/* Partie d'essai : le volant est posé sur la TV simulée, qui montre déjà la place et le chrono. */
+.sur-tele,.sur-tele body,.sur-tele .volant{background:none}.sur-tele main.page{visibility:hidden}
+.sur-tele .infos,.sur-tele .roue{visibility:hidden}.sur-tele .etat{min-height:0;padding:6px 14px;border-radius:16px;background:#14142acc;font-size:15px}.sur-tele .etat:empty{display:none}
+.sur-tele .milieu{gap:8px}.sur-tele .reglages button{background:#14142acc}
+.sur-tele .pouce{align-self:end;height:34%}.sur-tele .geste{border-radius:26px;background:#14142a66}.sur-tele .geste.appuye{background:#14142acc}.sur-tele .geste.plein{background:#ffffffd9}
+.sur-tele .geste small{display:none}.sur-tele .geste{font-size:17px}.sur-tele .geste img{width:64px;height:64px}.sur-tele .petit{grid-template:minmax(0,1fr)/1fr 1.3fr}.sur-tele .petit .objet{order:2}
