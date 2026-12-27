@@ -1,0 +1,267 @@
+// Les règles du « Braquage », sans affichage.
+// etat : public, c'est aussi tout ce que voit l'écran TV (aucune réponse dedans).
+// arbitre : secret de l'hôte (réponses et répartition des informations), gardé dans un canal sans membre.
+// Chaque étape fabrique une énigme au hasard, vérifie qu'elle a une seule réponse, puis partage les informations entre les joueurs.
+const Moteur = (() => {
+  const hasard = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  const pris = l => l[hasard(l.length)];
+  function melanger(l) { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const k = hasard(i + 1); [r[i], r[k]] = [r[k], r[i]]; } return r; }
+  const suite = n => Array.from({ length: n }, (_, i) => i);
+  const maj = t => t[0].toUpperCase() + t.slice(1);
+  function permutations(l, k = l.length) { return k ? l.flatMap((x, i) => permutations([...l.slice(0, i), ...l.slice(i + 1)], k - 1).map(r => [x, ...r])) : [[]]; }
+  function essayer(fn) { for (let i = 0; i < 400; i++) { const r = fn(); if (r) return r; } throw new Error("énigme impossible"); }
+
+  // Choisit des indices vrais qui, tous ensemble, ne laissent qu'une réponse, puis en ajoute pour que chacun en ait un.
+  function choisir(candidats, tous, n) {
+    let reste = candidats, pris = [];
+    const pool = melanger(tous);
+    for (const c of pool) { const r = reste.filter(c.ok); if (r.length < reste.length) { pris.push(c); reste = r; } if (reste.length === 1) break; }
+    if (reste.length !== 1) return null;
+    for (const c of [...pris]) { const sans = pris.filter(x => x !== c); if (candidats.filter(x => sans.every(i => i.ok(x))).length === 1) pris = sans; }
+    for (const c of pool) { if (pris.length >= Math.max(n, 3)) break; if (!pris.includes(c)) pris.push(c); }
+    const base = pris.length; for (let i = 0; pris.length < n; i++) pris.push(pris[i % base]);
+    return pris.map(c => ({ k: "texte", texte: c.texte }));
+  }
+
+  /* ---------- Les étapes, dans l'ordre de l'histoire ---------- */
+  const RANG = ["premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième"];
+  const SIGNES = { etoile: "l'étoile", lune: "la lune", soleil: "le soleil", couronne: "la couronne", cle: "la clé", eclair: "l'éclair", goutte: "la goutte", trefle: "le trèfle" };
+  const heure = i => `2\u00a0h\u00a0${String(i * 5).padStart(2, "0")}`;
+  const enumerer = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " et " + l.at(-1);
+  const MOTS = "BANQUE BRAQUAGE COFFRE DIAMANT LINGOT BIJOUX CAGOULE COMPLICE EVASION SERRURE TRESOR VOLEUR MASQUE TUNNEL FORTUNE ALARME GARDIEN PERCEUSE CAMION SECRET FANTOME PANTHERE CORBEAU RENARD TIGRE DRAGON PIRATE CAPITAINE BOUSSOLE TORNADE VOLCAN TEMPETE PYRAMIDE CHATEAU FROMAGE CORNICHON BAGUETTE CHOCOLAT SAUCISSE RACLETTE MOUTARDE TROMPETTE GUITARE CASINO POKER DOMINO LABYRINTHE SATELLITE FUSEE PLANETE COMETE CHAUSSETTE PYJAMA PARAPLUIE LANTERNE BOUGIE MIROIR GRENIER POULPE HOMARD CREVETTE PINGOUIN CROCODILE GIRAFE HAMSTER CHAMEAU".split(" ").filter(m => m.length >= 6 && m.length <= 8);
+  const DIRS = { haut: [0, -1], bas: [0, 1], gauche: [-1, 0], droite: [1, 0] }, COLS = 7, LIGS = 5;
+  const COULEURS = ["rouge", "bleu", "vert", "jaune", "violet", "blanc"];
+  const plusCourte = (allumees, inters) => { // plus petit groupe d'interrupteurs qui allume tout
+    let mieux = null; const but = allumees.reduce((m, v, i) => v ? m : m | 1 << i, 0), masques = inters.map(l => l.reduce((m, i) => m | 1 << i, 0));
+    for (let g = 0; g < 1 << inters.length; g++) { let x = 0, t = []; masques.forEach((m, i) => { if (g >> i & 1) { x ^= m; t.push(i); } }); if (x === but && (!mieux || t.length < mieux.length)) mieux = t; }
+    return mieux;
+  };
+
+  const ETAPES = {
+    ronde: {
+      main: true, reussi: "Vous êtes dedans",
+      but: "Trouvez l'heure où personne ne surveille l'entrée : ni garde, ni caméra allumée.",
+      creer(n, niveau) {
+        const libre = hasard(12), autres = melanger(suite(12).filter(i => i !== libre)), cameras = autres.slice(0, 3), reste = new Set(autres.slice(3));
+        const noms = melanger(["Bruno", "Inès", "Karim", "Odette", "Sacha", "Lucien", "Fatou", "Marcel", "Nadia", "Yvon"]), pieces = [];
+        const modeles = [[0, 1], [0, 1, 2], [0, 2, 4], [0, 3, 6], [0, 3], [0, 2]];
+        while (reste.size || pieces.length < Math.max(n, 3 + niveau)) {
+          const vise = reste.size ? pris([...reste]) : hasard(12), m = pris(modeles), d = vise - pris(m), l = m.map(x => x + d);
+          if (l.some(i => i < 0 || i > 11 || i === libre)) continue;
+          if (pieces.length >= 10) return this.creer(n, niveau);
+          l.forEach(i => reste.delete(i));
+          pieces.push({ k: "texte", texte: `${noms[pieces.length]} surveille l'entrée à ${enumerer(l.map(heure))}.` });
+        }
+        return { commun: { cameras: cameras.sort((a, b) => a - b) }, secret: { rep: libre }, pieces };
+      },
+      jouer: (c, s, p, d) => d.v === s.rep ? { ok: true } : { faute: `À ${heure(Number(d.v) || 0)}, quelqu'un vous aurait vus !` },
+      aide: (c, s) => ["Barrez d'abord les heures en rouge à l'écran. Ensuite, chacun lit les heures de ses gardes : il ne doit rester qu'une heure.", `L'heure se trouve entre ${heure(Math.max(0, s.rep - 1))} et ${heure(Math.min(11, s.rep + 1))}.`],
+    },
+    digicode: {
+      main: true, reussi: "La porte est ouverte",
+      but: "Le code a 4 chiffres différents. Les 5 touches usées sont à l'écran, et l'une d'elles est un piège.",
+      creer: n => essayer(() => {
+        const usees = melanger([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 5), code = usees.slice(0, 4), cands = permutations(usees, 4), tous = [];
+        const dit = (texte, ok) => { if (ok(code)) tous.push({ texte, ok }); }, L = ["premier", "deuxième", "troisième", "dernier"];
+        dit(`Il n'y a pas de ${usees[4]} dans le code.`, c => !c.includes(usees[4]));
+        for (const i of suite(4)) {
+          dit(`Le ${L[i]} chiffre est pair.`, c => c[i] % 2 === 0); dit(`Le ${L[i]} chiffre est impair.`, c => c[i] % 2 === 1);
+          for (const u of usees) dit(`Le ${L[i]} chiffre n'est pas un ${u}.`, c => c[i] !== u);
+          for (const j of suite(4)) if (i !== j) {
+            dit(`Le ${L[i]} chiffre est plus grand que le ${L[j]}.`, c => c[i] > c[j]);
+            dit(`Le ${L[i]} chiffre est le double du ${L[j]}.`, c => c[i] === 2 * c[j]);
+            if (i < j) { const t = code[i] + code[j], e = Math.abs(code[i] - code[j]); dit(`Le ${L[i]} et le ${L[j]} chiffre font ${t} à eux deux.`, c => c[i] + c[j] === t); dit(`Il y a ${e} d'écart entre le ${L[i]} et le ${L[j]} chiffre.`, c => Math.abs(c[i] - c[j]) === e); }
+          }
+        }
+        const pieces = choisir(cands, tous, n);
+        return pieces && { commun: { usees: [...usees].sort() }, secret: { rep: code.join("") }, pieces };
+      }),
+      jouer: (c, s, p, d) => String(d.v) === s.rep ? { ok: true } : { faute: "Mauvais code !" },
+      aide: (c, s) => ["Écrivez les 5 chiffres usés, puis lisez vos indices un par un. Commencez par ceux qui parlent d'une somme ou d'un double.", `Le premier chiffre est ${s.rep[0]} et le dernier est ${s.rep[3]}.`],
+    },
+    badge: {
+      main: true, reussi: "Badge volé, personne n'a rien vu",
+      but: "Une seule personne a le badge du sous-sol. Retrouvez son numéro à l'écran grâce à vos témoignages.",
+      creer: n => essayer(() => {
+        const CH = ["brun", "blond", "roux", "gris"], CR = ["rouge", "bleue", "verte", "jaune"], vus = new Set(), gens = [];
+        while (gens.length < 12) { const g = { cheveux: pris(CH), cravate: pris(CR), lunettes: hasard(2), moustache: hasard(2), chapeau: hasard(2), boucles: hasard(2), peau: hasard(4) }, t = JSON.stringify({ ...g, peau: 0 }); if (!vus.has(t)) { vus.add(t); gens.push(g); } }
+        const rep = hasard(12), lui = gens[rep], tous = [], dit = (texte, ok) => { if (ok(lui)) tous.push({ texte, ok }); };
+        for (const c of CH) { dit(`Ses cheveux ne sont pas ${{ brun: "bruns", blond: "blonds", roux: "roux", gris: "gris" }[c]}.`, g => g.cheveux !== c); }
+        for (const c of CR) { dit(`Sa cravate n'est pas ${c}.`, g => g.cravate !== c); }
+        for (const [k, oui, non] of [["lunettes", "Cette personne porte des lunettes.", "Cette personne n'a pas de lunettes."], ["moustache", "Il y a une moustache sur la photo.", "Pas de moustache sur la photo."], ["chapeau", "Cette personne porte un chapeau.", "Cette personne ne porte pas de chapeau."], ["boucles", "On voit des boucles d'oreilles.", "Aucune boucle d'oreille."]]) { dit(oui, g => g[k]); dit(non, g => !g[k]); }
+        const pieces = choisir(gens, tous, n); return pieces && { commun: { gens }, secret: { rep }, pieces };
+      }),
+      jouer: (c, s, p, d) => d.v === s.rep ? { ok: true } : { faute: `Le badge ${Number(d.v) + 1} ne marche pas !` },
+      aide: (c, s) => ["Chacun lit un témoignage, et vous éliminez les photos qui ne collent pas.", `C'est le badge ${[s.rep, (s.rep + 5) % 12].sort((a, b) => a - b).map(i => i + 1).join(" ou le ")}.`],
+    },
+    terminal: {
+      main: true, reussi: "Accès autorisé",
+      but: "Le mot de passe est écrit en signes secrets à l'écran. Chacun connaît quelques lettres.",
+      creer(n, niveau) {
+        const mot = pris(MOTS), lettres = [...new Set(mot)], total = Math.min(20, Math.max(n, lettres.length + 3 + 2 * niveau)), leurres = melanger([..."ABCDEFGHIJLMNOPQRSTUVXYZ"].filter(l => !lettres.includes(l))).slice(0, total - lettres.length);
+        const signes = melanger(suite(20)), table = Object.fromEntries([...lettres, ...leurres].map((l, i) => [l, signes[i]]));
+        return { commun: { signes: [...mot].map(l => table[l]) }, secret: { rep: mot }, pieces: melanger(Object.entries(table)).map(([l, s]) => ({ k: "lettre", l, s })) };
+      },
+      jouer: (c, s, p, d) => String(d.v).toUpperCase() === s.rep ? { ok: true } : { faute: "Mot de passe refusé !" },
+      aide: (c, s) => ["Prenez les signes de gauche à droite. Décrivez-les à voix haute : celui qui a le même donne sa lettre.", `Le mot commence par ${s.rep.slice(0, 3)}.`],
+    },
+    fils: {
+      main: true, reussi: "Alarme coupée",
+      but: "Coupez tous les fils dans le bon ordre. Au premier faux pas, tout se rebranche.",
+      creer: (n, niveau) => essayer(() => {
+        const nb = niveau ? 6 : 5, couleurs = melanger(COULEURS).slice(0, nb), signes = melanger(Object.keys(SIGNES)).slice(0, nb), ordre = melanger(suite(nb)), rang = i => o => o.indexOf(i), tous = [];
+        const noms = i => [`le fil ${couleurs[i]}`, `le fil sous ${SIGNES[signes[i]]}`, ...(i === 0 ? ["le fil tout à gauche"] : i === nb - 1 ? ["le fil tout à droite"] : [])], dit = (texte, ok) => { if (ok(ordre)) tous.push({ texte: maj(texte), ok }); };
+        for (const i of suite(nb)) {
+          const r = rang(i); dit(`${pris(noms(i))} n'est ni le premier ni le dernier à couper.`, o => r(o) > 0 && r(o) < nb - 1);
+          for (const j of suite(nb)) if (i !== j) { const q = rang(j); dit(`coupe ${pris(noms(i))} avant ${pris(noms(j))}.`, o => r(o) < q(o)); dit(`${pris(noms(i))} vient juste après ${pris(noms(j))}.`, o => r(o) === q(o) + 1); }
+        }
+        const k = hasard(nb); dit(`${pris(noms(ordre[k]))} se coupe en ${RANG[k]}.`, o => o[k] === ordre[k]);
+        const pieces = choisir(permutations(suite(nb)), tous, n);
+        return pieces && { commun: { couleurs, signes, coupes: [] }, secret: { ordre }, pieces };
+      }),
+      jouer(c, s, p, d) {
+        if (!(d.v in c.couleurs) || c.coupes.includes(d.v)) return null;
+        if (s.ordre[c.coupes.length] !== d.v) { c.coupes = []; return { faute: `Pas le fil ${c.couleurs[d.v]} ! Tout s'est rebranché.` }; }
+        c.coupes = [...c.coupes, d.v]; return c.coupes.length === s.ordre.length ? { ok: true } : {};
+      },
+      aide: (c, s) => ["Notez les fils dans l'ordre, puis déplacez-les à chaque indice « avant » ou « juste après ».", `Le premier fil est le ${c.couleurs[s.ordre[0]]}, le deuxième est le ${c.couleurs[s.ordre[1]]}.`],
+    },
+    courant: {
+      reussi: "Le courant est revenu",
+      but: "Allumez toutes les lampes. Chaque interrupteur en change plusieurs d'un coup, à vous de trouver lesquelles.",
+      creer: (n, niveau) => essayer(() => {
+        const nb = 5 + (niveau > 0), k = Math.max(n, 5 + (niveau > 1)), inters = suite(k).map(() => melanger(suite(nb)).slice(0, 2 + hasard(2)).sort());
+        if (new Set(inters.map(String)).size < k && k < 8) return null;
+        const lampes = suite(nb).map(() => 1); for (const i of melanger(suite(k)).slice(0, 3 + (niveau > 1))) inters[i].forEach(l => lampes[l] ^= 1);
+        const sol = plusCourte(lampes, inters); if (sol.length < 3) return null;
+        return { commun: { lampes, dernier: null }, secret: { inters }, pieces: suite(k).map(i => ({ k: "inter", i })) };
+      }),
+      jouer(c, s, p, d) { const l = s.inters[d.v]; if (!l || !p.some(x => x.k === "inter" && x.i === d.v)) return null; l.forEach(i => c.lampes[i] ^= 1); c.dernier = d.v + 1; return c.lampes.every(Boolean) ? { ok: true } : {}; },
+      aide: (c, s) => { const l = plusCourte(c.lampes, s.inters); return ["Essayez les interrupteurs un par un et retenez quelles lampes changent. Appuyer deux fois sur le même annule son effet.", `D'où vous en êtes, il faut ${l.length > 1 ? "les interrupteurs" : "l'interrupteur"} ${enumerer(l.map(i => i + 1))}, une fois chacun.`]; },
+    },
+    lasers: {
+      reussi: "Couloir traversé",
+      but: "Menez le pion jusqu'à la sortie. Chacun voit seulement ses lasers et ne peut pousser que dans ses directions.",
+      creer: (n, niveau) => essayer(() => {
+        const depart = [0, hasard(LIGS)], sortie = [COLS - 1, hasard(LIGS)], chemin = [depart]; let [x, y] = depart;
+        while (x !== sortie[0] || y !== sortie[1]) { const l = Object.values(DIRS).map(([a, b]) => [x + a, y + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < COLS && b < LIGS && !chemin.some(c => c[0] === a && c[1] === b)); if (!l.length) return null; [x, y] = pris(l); chemin.push([x, y]); }
+        if (chemin.length < 10 || chemin.length > 15) return null;
+        const lasers = melanger(suite(COLS * LIGS).map(i => [i % COLS, Math.floor(i / COLS)]).filter(([a, b]) => !chemin.some(c => c[0] === a && c[1] === b))).slice(0, Math.max(n, 11 + 3 * niveau));
+        const dirs = melanger(Object.keys(DIRS)); for (let i = 0; dirs.length < n; i++) dirs.push(dirs[i]);
+        return { commun: { cols: COLS, ligs: LIGS, pion: depart, depart, sortie, vus: [] }, secret: { lasers }, pieces: [...dirs.map(d => ({ k: "dir", d })), ...lasers.map(v => ({ k: "laser", v }))] };
+      }),
+      jouer(c, s, p, d) {
+        const v = DIRS[d.v]; if (!v || !p.some(x => x.k === "dir" && x.d === d.v)) return null;
+        const x = c.pion[0] + v[0], y = c.pion[1] + v[1]; if (x < 0 || y < 0 || x >= c.cols || y >= c.ligs) return null;
+        if (s.lasers.some(l => l[0] === x && l[1] === y)) { if (!c.vus.some(l => l[0] === x && l[1] === y)) c.vus.push([x, y]); c.pion = c.depart; return { faute: `Laser touché en ${"ABCDEFG"[x]}${y + 1} ! Retour au départ.` }; }
+        c.pion = [x, y]; return x === c.sortie[0] && y === c.sortie[1] ? { ok: true } : {};
+      },
+      aide(c, s) {
+        const cle = p => p.join(), avant = new Map([[cle(c.pion), null]]), file = [c.pion]; // plus court chemin sans laser
+        while (file.length) { const p = file.shift(); for (const [d, v] of Object.entries(DIRS)) { const q = [p[0] + v[0], p[1] + v[1]]; if (q[0] < 0 || q[1] < 0 || q[0] >= c.cols || q[1] >= c.ligs || avant.has(cle(q)) || s.lasers.some(l => cle(l) === cle(q))) continue; avant.set(cle(q), [p, d]); file.push(q); } }
+        const pas = []; for (let p = c.sortie; avant.get(cle(p)); p = avant.get(cle(p))[0]) pas.unshift(avant.get(cle(p))[1]);
+        return ["Avant chaque pas, dites la case visée, par exemple « C3 ». Si personne n'a de laser dessus, allez-y.", `D'où est le pion : ${pas.slice(0, 5).join(", ")}${pas.length > 5 ? "…" : "."}`];
+      },
+    },
+    cles: {
+      reussi: "Le sas s'ouvre",
+      but: "Tournez toutes les clés exactement en même temps. Comptez à voix haute !",
+      creer: (n, niveau) => ({ commun: { tours: {}, ecart: null }, secret: { max: [2, 1.5, 1][niveau] }, pieces: [] }),
+      jouer(c, s, p, d, { de, t, presents }) {
+        const l = Object.values(c.tours); if (l.length && t - Math.min(...l) > 5000) c.tours = {};
+        c.tours = { ...c.tours, [de]: t };
+        if (!presents.every(id => c.tours[id])) return {};
+        const v = presents.map(id => c.tours[id]), e = (Math.max(...v) - Math.min(...v)) / 1000;
+        if (e <= s.max) return { ok: true };
+        c.tours = {}; c.ecart = Math.round(e * 10) / 10; return {};
+      },
+      aide: (c, s) => ["Une seule personne compte « trois, deux, un, clé ! » et tout le monde appuie sur « clé ».", `Vous avez ${String(s.max).replace(".", ",")} s d'écart maximum entre la première et la dernière clé.`],
+    },
+    coffre: {
+      main: true, reussi: "Le coffre est ouvert",
+      but: "Les 4 médaillons donnent la combinaison, de gauche à droite : un sens et un numéro pour chacun.",
+      creer(n, niveau) {
+        const signes = melanger(Object.keys(SIGNES)), nums = melanger(suite(14).map(i => i + 1)), table = Object.fromEntries(signes.map((s, i) => [s, nums[i]])), orDroite = hasard(2);
+        let meds; do meds = signes.slice(0, 4).map(s => ({ s, or: hasard(2), rouge: hasard(2) })); while (meds.every(m => m.or === meds[0].or) || !meds.some(m => m.rouge));
+        const plus = niveau ? 2 + hasard(4) : 0;
+        const pieces = [...signes.map(s => ({ k: "signe", s, n: table[s] })), { k: "regle", texte: `Un médaillon doré se tourne vers la ${orDroite ? "droite" : "gauche"}.` }, { k: "regle", texte: `Un médaillon argenté se tourne vers la ${orDroite ? "gauche" : "droite"}.` },
+          { k: "regle", texte: plus ? `Si le médaillon a un cercle rouge, ajoute ${plus} à son numéro.` : "Le cercle rouge ne change rien, c'est un piège." }];
+        return { commun: { meds }, secret: { rep: meds.map(m => [m.or === orDroite ? "D" : "G", table[m.s] + (m.rouge ? plus : 0)]) }, pieces };
+      },
+      jouer(c, s, p, d) {
+        if (!Array.isArray(d.v) || d.v.length !== 4) return null;
+        const bons = s.rep.filter((r, i) => r[0] === d.v[i]?.[0] && r[1] === d.v[i]?.[1]).length;
+        return bons === 4 ? { ok: true } : { faute: bons ? `Le coffre résiste : ${bons} médaillon${bons > 1 ? "s" : ""} sur 4 ${bons > 1 ? "sont bons" : "est bon"}.` : "Le coffre résiste : aucun médaillon n'est bon." };
+      },
+      aide: (c, s) => ["Pour chaque médaillon : trouvez le numéro de son dessin, puis le sens selon doré ou argenté, puis regardez le cercle rouge.", `Les deux premiers : ${s.rep.slice(0, 2).map(([a, b]) => `${a === "D" ? "droite" : "gauche"} ${b}`).join(", puis ")}.`],
+    },
+  };
+
+  /* ---------- Partie ---------- */
+  const LONGUEURS = [{ nom: "Rapide", n: 4, min: 12 }, { nom: "Normal", n: 6, min: 18 }, { nom: "Grand casse", n: 9, min: 27 }];
+  const NIVEAUX = [{ nom: "Tranquille", temps: 1.3, faute: 10 }, { nom: "Corsé", temps: 1, faute: 20 }, { nom: "Infernal", temps: .75, faute: 30 }];
+  const AIDE = 45, PASSER = 120;
+  const duree = (l, n) => Math.round(LONGUEURS[l].min * NIVEAUX[n].temps) * 60;
+  const ROLES = ["Le cerveau", "Les doigts de fée", "L'œil de lynx", "L'oreille fine", "La tête brûlée", "Le sang-froid", "L'as du volant", "La grande bouche", "L'ombre", "Le plan B"];
+  const BUTINS = [["Banque Morel", "le diamant Étoile du Nord"], ["Casino Royal-Plage", "la recette du réveillon"], ["Musée des Merveilles", "le masque d'or du pharaon"], ["Villa Castelroc", "les lingots du comte"], ["Tour Vertigo", "le rubis de la milliardaire"], ["Manoir de Brumeval", "la couronne perdue"]];
+
+  function creer(gens, { longueur = 1, niveau = 1, tv = false } = {}) {
+    const id = Date.now().toString(36) + hasard(1e6).toString(36), tous = Object.keys(ETAPES), milieu = melanger(tous.slice(0, -1)).slice(0, LONGUEURS[longueur].n - 1), roles = melanger(ROLES), lieu = pris(BUTINS);
+    return {
+      etat: { id, phase: "plan", tv: !!tv, longueur, niveau, lieu: lieu[0], butin: lieu[1], duree: duree(longueur, niveau), etapes: tous.filter(t => milieu.includes(t) || t === "coffre"), etape: -1, gens: gens.map((j, i) => ({ id: j.id, pseudo: j.pseudo, role: roles[i % roles.length] })), temps: [], fautes: 0, aides: 0 },
+      arbitre: { id, ordre: melanger(gens.map(j => j.id)), pieces: [], secret: null, vues: [] },
+    };
+  }
+  function depart(e, a, presents, t) { if (e.phase !== "plan") return false; e.phase = "jeu"; e.fin = t + e.duree * 1000; e.debut = t; ouvrir(e, a, 0, presents, t); }
+  function ouvrir(e, a, i, presents, t) {
+    const type = e.etapes[i], x = ETAPES[type].creer(presents.length, e.niveau), ordre = a.ordre.filter(id => presents.includes(id));
+    // Chaque sorte d'information est distribuée à part, pour que tout le monde ait de quoi parler.
+    const parSorte = Object.groupBy ? Object.groupBy(x.pieces, p => p.k) : x.pieces.reduce((o, p) => ((o[p.k] ??= []).push(p), o), {});
+    a.pieces = []; let k = hasard(ordre.length);
+    for (const l of Object.values(parSorte)) for (const p of melanger(l)) a.pieces.push({ pour: ordre[k++ % ordre.length], p });
+    a.secret = x.secret; e.etape = i; e.type = type; e.commun = x.commun; e.aide = []; e.ouverte = t;
+    e.main = ETAPES[type].main ? ordre[i % ordre.length] : null;
+  }
+  const miennes = (a, id) => a.pieces.filter(x => x.pour === id).map(x => x.p);
+  const prives = (e, a, presents) => Object.fromEntries(presents.map(id => [id, { id: e.id, etape: e.etape, pieces: miennes(a, id) }]));
+  function finir(e, gagne, t) {
+    e.phase = "fin"; e.gagne = gagne; e.reste = gagne ? Math.max(0, Math.round((e.fin - t) / 1000)) : 0; e.main = null; e.commun = null;
+    e.somme = gagne ? (e.etapes.length * 100000 + e.reste * 1000) * (e.niveau + 1) : 0;
+  }
+  function avancer(e, a, presents, t, passe) {
+    e.temps = [...e.temps, passe ? null : Math.round((t - e.ouverte) / 1000)];
+    e.bravo = { n: (e.bravo?.n ?? 0) + 1, texte: passe ? "Étape passée" : ETAPES[e.type].reussi };
+    if (e.etape + 1 >= e.etapes.length) finir(e, true, t); else ouvrir(e, a, e.etape + 1, presents, t);
+  }
+  const flash = (e, texte, cout) => { e.fin -= cout * 1000; e.flash = { n: (e.flash?.n ?? 0) + 1, texte, cout }; };
+  function temps(e, t) { if (e.phase !== "jeu" || t < e.fin) return false; finir(e, false, t); return true; }
+
+  // Traite l'action d'un joueur. Renvoie false si rien ne change.
+  function agir(e, a, { id, de, type, data, t }, presents, maintenant) {
+    if (e.phase !== "jeu" || data?.etape !== e.etape || !presents.includes(de)) return false;
+    if (id) { if (a.vues.includes(id)) return false; a.vues = [...a.vues, id].slice(-40); }
+    if (temps(e, maintenant)) return true;
+    if (type === "aide") {
+      if (data.n !== e.aide.length || e.aide.length >= 2) return false;
+      e.aide = [...e.aide, ETAPES[e.type].aide(e.commun, a.secret)[e.aide.length]]; e.aides++; flash(e, "Un coup de main", AIDE);
+    } else if (type === "passer") { if (e.aide.length < 2) return false; flash(e, "Étape passée", PASSER); if (!temps(e, maintenant)) avancer(e, a, presents, maintenant, true); return true; }
+    else if (type === "jouer") {
+      if (e.main && e.main !== de) return false;
+      const r = ETAPES[e.type].jouer(e.commun, a.secret, miennes(a, de), data, { de, t: t ?? maintenant, presents });
+      if (!r) return false;
+      if (r.ok) { avancer(e, a, presents, maintenant); return true; }
+      if (r.faute) { e.fautes++; flash(e, r.faute, NIVEAUX[e.niveau].faute); }
+    } else return false;
+    temps(e, maintenant); return true;
+  }
+  // Quelqu'un est parti : ses informations et son rôle passent aux autres.
+  function partis(e, a, presents) {
+    if (e.phase !== "jeu" || !presents.length) return false;
+    let change = false;
+    for (const j of e.gens) if (!j.parti && !presents.includes(j.id)) j.parti = change = true;
+    for (const x of a.pieces) if (!presents.includes(x.pour)) { x.pour = presents.reduce((m, id) => miennes(a, id).length < miennes(a, m).length ? id : m); change = true; }
+    if (e.main && !presents.includes(e.main)) { e.main = pris(presents); change = true; }
+    return change;
+  }
+  return { ETAPES, LONGUEURS, NIVEAUX, AIDE, PASSER, SIGNES, heure, duree, creer, depart, agir, temps, partis, prives, miennes, hasard };
+})();
