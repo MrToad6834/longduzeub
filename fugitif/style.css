@@ -21,7 +21,7 @@ button:disabled{opacity:.45}
 /* Accueil */
 #accueil{display:flex;flex-direction:column;min-height:100dvh}
 .affiche{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:12px 0 24px;text-align:center}
-.affiche img{width:min(52vw,210px);height:auto;filter:drop-shadow(0 16px 18px #0007);animation:flotte 3.6s ease-in-out infinite}
+.affiche img{width:min(52vw,210px);height:auto;filter:drop-shadow(0 16px 18px #0007);will-change:transform;animation:flotte 3.6s ease-in-out infinite}
 .affiche h1{margin:18px 0 4px;font-size:40px;font-weight:700;line-height:1.1}
 .affiche p{max-width:300px;margin:0;color:var(--doux);font-size:17px}
 @keyframes flotte{50%{transform:translateY(-9px)}}

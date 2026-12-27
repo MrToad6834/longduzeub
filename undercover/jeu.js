@@ -16,7 +16,6 @@ const $ = (s, r = document) => r.querySelector(s);
 const e = t => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pl = (n, m) => `${n} ${m}${n > 1 ? "s" : ""}`;
 const de = n => /^[aeiouhàâéèêëîïôöùûü]/i.test(n) ? `d'${n}` : `de ${n}`;
-const son = n => { try { Sons.jouer(n); } catch {} };
 const scene = $("#scene"), fenetre = $("#fenetre");
 document.body.insertAdjacentHTML("afterbegin", Dessins.reserve);
 
@@ -50,14 +49,15 @@ function fiche(id) {
 // Sans photo, chacun a sa couleur pour se repérer.
 const COULEURS = ["#c8414f", "#2f7de1", "#2f8f4e", "#8a4be0", "#c46a12", "#0f8a94", "#c2368a", "#6b7390"];
 const av = (id, c = "") => `<span class="av ${c}" data-av="${e(id)}"></span>`;
-function photos(racine) { 
+function photos(racine) {
   for (const s of racine.querySelectorAll("[data-av]")) {
     const a = Compte.avatar(fiche(s.dataset.av)), i = (etat?.joueurs ?? memo.joueurs).findIndex(j => j.id === s.dataset.av);
     if (!a.querySelector("img") && i >= 0) a.style.background = COULEURS[i % COULEURS.length];
     s.replaceChildren(a);
   }
 }
-Compte.joueurs().then(l => { amis = l.filter(j => !j.toi); if (ecran === "preparer") preparer(); else photos(scene); }).catch(() => {});
+// Après l'affichage, pour que l'entrée dans le jeu reste fluide.
+setTimeout(() => Compte.joueurs().then(l => { amis = l.filter(j => !j.toi); if (ecran !== "preparer") photos(scene); else if (!$("#nom")?.value) preparer(false); }).catch(() => {}), 700);
 
 /* ---------- Affichage ---------- */
 function montrer(html, { titre = JEU, retour = true, nouvelle = true } = {}) {
@@ -82,7 +82,7 @@ const btn = (a, t, c = "", v = "", plus = "") => `<button type="button" class="b
 
 /* ---------- Accueil ---------- */
 function accueil() {
-  ecran = "accueil"; etat = null; Musique.jouer("enquete");
+  ecran = "accueil"; etat = null;
   montrer(`<div class="affiche"><i class="p3">${Dessins.role("blanc")}</i><i class="p2">${Dessins.role("civil")}</i><i class="p4">${Dessins.role("vengeur")}</i><i class="p1">${Dessins.role("undercover")}</i></div>
 <p class="accroche">Tout le monde a le même mot. Sauf un.</p>
 ${memo.partie ? btn("reprendre", "Reprendre la partie", "fort large") : ""}
@@ -224,7 +224,7 @@ function recevoir() {
   ecran = "partie"; jouerEcran();
 }
 const infos = () => enLigne() ? etat : Moteur.public(etat);
-function attenteHote() { ecran = "salon"; etat = null; brut = ""; cle = ""; maitre = null; Musique.jouer("enquete"); montrer(`<div class="attente">${Dessins.role("undercover")}<p>L'hôte mélange les mots…</p></div>`); }
+function attenteHote() { ecran = "salon"; etat = null; brut = ""; cle = ""; maitre = null; montrer(`<div class="attente">${Dessins.role("undercover")}<p>L'hôte mélange les mots…</p></div>`); }
 async function enligne() {
   if (typeof Salon === "undefined") return ouvrir(`<h2>Le mode en ligne ne se charge pas</h2><p class="doux">Vérifie ta connexion, puis rouvre le jeu.</p><div class="bas">${btn("fermer", "D'accord", "fort large")}</div>`);
   ecran = "salon";
@@ -276,7 +276,7 @@ ${p ? `<span class="pv">${Dessins.role(s.pouvoir)}<span><b>${s.amour ? `Amoureux
 }
 let tenue = null;
 function tenir(el) {
-  tenue = el; $(".devant", el).innerHTML = lire(el.dataset.secret); el.classList.add("ouverte"); son("carte");
+  tenue = el; $(".devant", el).innerHTML = lire(el.dataset.secret); el.classList.add("ouverte");
   const v = $("#vu"); if (v) setTimeout(() => { v.disabled = false; }, 350);
 }
 function lacher() { if (!tenue) return; const el = tenue; tenue = null; el.classList.remove("ouverte"); setTimeout(() => { if (tenue !== el) { const d = $(".devant", el); if (d) d.innerHTML = ""; } }, 260); }
@@ -307,7 +307,6 @@ const monMot = () => !enLigne() || etat.secrets[moi()] ? btn("mot", enLigne() ? 
 
 const ECRANS = {
   distribution(neuf) {
-    Musique.jouer("enquete");
     const id = enLigne() ? moi() : etat.joueurs[etat.vus.length].id;
     const present = etat.joueurs.some(j => j.id === id);
     if (enLigne() && present && !etat.secrets[id]) return plateau(`<div class="attente">${Dessins.role("undercover")}<p>Ton mot arrive…</p></div>`, neuf, "Ton mot secret");
@@ -320,7 +319,6 @@ const ECRANS = {
 <div class="bas">${btn("vu", enLigne() ? "J'ai lu mon mot" : "J'ai lu, je cache", "fort large", id, `id="vu" disabled`)}</div>`, neuf, enLigne() ? "Ton mot secret" : `Mot ${etat.vus.length + 1} sur ${etat.joueurs.length}`);
   },
   indices(neuf) {
-    Musique.jouer("enquete"); if (neuf && etat.ici === 0) son("gong"); else if (neuf && enLigne() && ilJoue(etat.ordre[etat.ici])) son("alerte");
     const id = etat.ordre[etat.ici], p = infos(), mime = p.mime === id, a = ilJoue(id), apres = etat.ordre[etat.ici + 1], ecrit = etat.options.ecrit;
     const consigne = mime ? (ecrit ? "Le Mime n'a droit qu'aux émojis ce tour-ci." : "Le Mime mime son indice, sans un mot.") : a ? (ecrit ? "Écris un indice sur ton mot, en un mot." : "Donne un indice sur ton mot, en un mot.") : "donne son indice";
     plateau(`<div class="qui tour">${av(id, "geant")}<h2>${enLigne() && a ? "À toi" : e(pseudo(id))}</h2><p>${consigne}</p>${mime ? `<i class="signe">${Dessins.role("mime")}</i>` : ""}</div>
@@ -329,7 +327,6 @@ ${ecrit ? `<ul class="fil">${etat.indices.map(i => `<li>${av(i.id)}<b>${e(pseudo
 ${monMot()}<div class="bas">${!ecrit && a ? btn("indice", apres ? `Au tour ${e(de(pseudo(apres)))}` : "Passer au vote", "fort large", id) : ""}${enLigne() && !a ? forcer(`Passer le tour ${e(de(pseudo(id)))}`) : ""}</div>`, neuf);
   },
   vote(neuf) {
-    Musique.jouer("vote"); if (neuf) son("vote");
     const cibles = etat.candidats.length ? etat.candidats : etat.vivants, p = infos(), second = !!etat.bilan?.second;
     const fant = etat.sortis.filter(s => s.pouvoir === "fantome").map(s => s.id);
     const titre = second ? "Égalité, on revote" : "Qui est l'infiltré ?";
@@ -349,13 +346,11 @@ ${monMot()}<div class="bas">${!ecrit && a ? btn("indice", apres ? `Au tour ${e(d
     if (chrono) battre();
   },
   juge(neuf) {
-    Musique.jouer("vote"); if (neuf) son("pouvoir");
     const a = !enLigne() || (etat.vivants.includes(moi()) && etat.secrets[moi()]?.pouvoir === "juge");
     plateau(`<div class="entree">${Dessins.role("juge")}<h2>Égalité</h2><p>${enLigne() ? (a ? "Tu es le Juge. Qui sort ?" : "Le Juge choisit qui sort.") : "Le Juge se montre et choisit qui sort."}</p></div>
 ${a ? tuiles(etat.candidats) + `<div class="bas">${btn("trancher", choix ? `Éliminer ${e(pseudo(choix))}` : "Choisis un joueur", "fort large", "", choix ? "" : "disabled")}</div>` : attendre("Le Juge réfléchit") + `<div class="bas">${forcer("Passer, personne ne sort")}</div>`}`, neuf);
   },
   revelation(neuf) {
-    Musique.jouer(null);
     const s = etat.sortis.at(-1), n = e(pseudo(s.id)), c = etat.numero + s.id, court = matchMedia("(prefers-reduced-motion:reduce)").matches;
     const cause = { vote: "quitte la partie", juge: "sort, le Juge a tranché", vengeance: "part avec le Vengeur", amour: "sort par amour" }[s.cause];
     const joue = suspense !== c; suspense = c;
@@ -364,34 +359,28 @@ ${a ? tuiles(etat.candidats) + `<div class="bas">${btn("trancher", choix ? `Éli
 <div class="verdict"><h2>C'était ${ROLES[s.camp].un}</h2>${s.pouvoir ? `<p class="note">${Dessins.role(s.pouvoir)}<span>${s.pouvoir === "amoureux" ? `En couple avec ${e(pseudo(s.amour))}` : ROLES[s.pouvoir].nom}</span></p>` : ""}${votes}</div></div>
 <div class="bas ${joue ? "apres" : ""}">${suivant()}</div>`, neuf);
     if (joue) {
-      Musique.roulement();
-      minuteries.push(setTimeout(() => { scene.querySelector(".suspense")?.classList.replace("suspense", "eclat"); son(s.camp === "civil" ? "mort" : "revele"); try { Sons.vibrer([60]); } catch {} }, court ? 300 : 1550));
+      minuteries.push(setTimeout(() => { scene.querySelector(".suspense")?.classList.replace("suspense", "eclat"); }, court ? 300 : 1550));
     }
   },
   personne(neuf) {
-    Musique.jouer("enquete"); if (neuf) son("echec");
     plateau(`<div class="entree">${Dessins.role("civil")}<h2>Personne ne sort</h2><p>Le vote n'a pas départagé les suspects. Nouveau tour d'indices.</p></div><div class="bas">${suivant("Tour suivant")}</div>`, neuf);
   },
   blanc(neuf) {
-    Musique.jouer("vote");
     const id = etat.sortis.at(-1).id, a = ilJoue(id);
     plateau(`<div class="entree">${Dessins.role("blanc")}<h2>${enLigne() && a ? "Ta dernière chance" : `La dernière chance ${e(de(pseudo(id)))}`}</h2><p>${a ? "Quel est le mot des civils ?" : "Mister White cherche le mot des civils."}</p></div>
 ${a ? `<form id="fblanc"><input class="champ" id="texte" data-cle="${cle}" maxlength="40" placeholder="Le mot des civils" aria-label="Le mot des civils" autocomplete="off" required><button class="btn fort">Valider</button></form>` : attendre("Réponse en cours")}<div class="bas">${enLigne() && !a ? forcer("Passer sa réponse") : ""}</div>`, neuf);
   },
   reponse(neuf) {
-    Musique.jouer(null);
-    const r = etat.reponse; if (neuf) son(r.juste ? "succes" : "echec");
+    const r = etat.reponse;
     plateau(`<div class="entree">${Dessins.role("blanc")}<p>${e(pseudo(r.id))} ${r.texte ? "propose" : "ne répond pas"}</p>${r.texte ? `<h2 class="propose">${e(r.texte)}</h2>` : ""}<p class="${r.juste ? "bon" : "faux"}">${r.juste ? "C'est le mot des civils" : "Ce n'est pas le mot des civils"}</p></div>
 <div class="bas">${suivant(r.juste ? "Voir le résultat" : "Continuer")}${!r.juste && r.texte && meneur() ? btn("accepter", "Compter la réponse juste quand même", "lien large") : ""}</div>`, neuf);
   },
   vengeance(neuf) {
-    Musique.jouer("vote"); if (neuf) son("pouvoir");
     const id = etat.sortis.at(-1).id, a = ilJoue(id);
     plateau(`<div class="entree">${Dessins.role("vengeur")}<h2>La vengeance ${e(de(pseudo(id)))}</h2><p>${a ? (enLigne() ? "Qui emportes-tu avec toi ?" : `${e(pseudo(id))} choisit qui emporter.`) : "Le Vengeur choisit qui emporter."}</p></div>
 ${a ? tuiles(etat.vivants) + `<div class="bas">${btn("venger", choix ? `Emporter ${e(pseudo(choix))}` : "Choisis un joueur", "fort large", "", choix ? "" : "disabled")}</div>` : attendre("Choix en cours") + `<div class="bas">${forcer("Passer sa vengeance")}</div>`}`, neuf);
   },
   fin(neuf) {
-    Musique.jouer(null);
     const g = etat.gagnant, t = total();
     const titre = { civils: "Les civils gagnent", infiltres: etat.options.undercovers + etat.options.blancs > 1 ? "Les infiltrés gagnent" : "L'infiltré gagne", devin: "Mister White gagne" }[g];
     const heros = { civils: ["civil", "civil", "civil"], infiltres: etat.options.blancs ? ["undercover", "blanc"] : ["undercover"], devin: ["blanc"] }[g];
@@ -401,7 +390,6 @@ ${a ? tuiles(etat.vivants) + `<div class="bas">${btn("venger", choix ? `Emporter
 <div id="bilan"></div>
 <h2>Les points</h2><ol class="scores">${ordre.map(j => { const s = etat.secrets[j.id], x = etat.gains[j.id] ?? 0; return `<li class="${etat.gagnants.includes(j.id) ? "vainqueur" : ""}">${av(j.id)}<div><b>${e(j.pseudo)}</b><span>${ROLES[s.camp].nom}${s.pouvoir ? `, ${ROLES[s.pouvoir].nom.replace(/^Les? /, "").toLowerCase()}` : ""}</span></div><i>${Dessins.role(s.camp)}</i><em>${x ? `+${x}` : ""}</em><strong>${t[j.id] ?? 0}</strong></li>`; }).join("")}</ol>
 <div class="bas">${meneur() ? btn("rejouer", "Rejouer", "fort large") + btn("changer", enLigne() ? "Changer les réglages ou inviter" : "Changer les réglages", "lien large") : attendre("L'hôte peut relancer une partie")}</div>`, neuf, "Fin de la partie");
-    if (neuf) Musique.fin(g);
     compter();
   },
 };
@@ -419,14 +407,12 @@ function compter() {
 }
 function battre() {
   clearInterval(chronoTic);
-  let dernier = -1;
   const t = () => {
     const el = $("#temps"); if (!el) return clearInterval(chronoTic);
     const s = Math.max(0, Math.ceil((chronoFin - Date.now()) / 1000));
     el.textContent = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "Votez";
     el.parentNode.classList.toggle("urgent", s <= 10);
-    if (s !== dernier && dernier >= 0) { if (s === 0) son("gong"); else if (s <= 10) son("tic"); }
-    dernier = s; if (!s) clearInterval(chronoTic);
+    if (!s) clearInterval(chronoTic);
   };
   t(); chronoTic = setInterval(t, 250);
 }
@@ -471,7 +457,6 @@ function regler(v, d) { const c = composition(Math.max(3, nombre())); c[v] += d;
 document.addEventListener("click", ev => {
   const b = ev.target.closest?.("[data-a]"); if (!b || b.disabled) return;
   const muet = ["vu", "suite", "designer", "voter", "trancher", "venger"].includes(b.dataset.a);
-  if (!muet) son(b.dataset.a === "fermer" ? "retour" : "clic");
   // En ligne, un bouton envoyé ne repart pas deux fois avant la réponse de l'hôte.
   if (enLigne() && (muet || ["forcer", "indice", "accepter"].includes(b.dataset.a))) { b.disabled = true; setTimeout(() => { b.disabled = false; }, 4000); }
   BOUTONS[b.dataset.a](b.dataset.v);
@@ -483,7 +468,7 @@ document.addEventListener("submit", ev => {
     const p = $("#nom").value.trim(); if (!p) return;
     if (memo.joueurs.length >= 16) return dire("16 joueurs au maximum.");
     if (memo.joueurs.some(j => j.pseudo.toLowerCase() === p.toLowerCase())) return dire(`${p} est déjà dans la liste.`);
-    memo.joueurs.push({ id: "x" + Date.now().toString(36) + memo.joueurs.length, pseudo: p }); son("clic"); redessiner(); $("#nom").focus({ preventScroll: true });
+    memo.joueurs.push({ id: "x" + Date.now().toString(36) + memo.joueurs.length, pseudo: p }); redessiner(); $("#nom").focus({ preventScroll: true });
   } else if (f === "fmaison") {
     const a = $("#m1").value.trim(), b = $("#m2").value.trim(); if (!a || !b) return;
     memo.maison.push([a, b]); if (!o.categories.includes("Nos mots")) o.categories.push("Nos mots");
@@ -499,14 +484,11 @@ document.addEventListener("submit", ev => {
 });
 $("#retour").onclick = ev => {
   if (ecran === "accueil") return;
-  ev.preventDefault(); son("retour");
+  ev.preventDefault();
   if (ecran === "preparer") return accueil();
   if (ecran === "partie" && etat && !(etat.phase === "fin" && !enLigne()))
     return ouvrir(`<h2>Quitter la partie ?</h2><p class="doux">${enLigne() ? "Les autres continuent sans toi." : "Tu pourras la reprendre depuis l'accueil du jeu."}</p><div class="bas">${btn("quitter", "Quitter", "fort large")}${btn("fermer", "Rester", "lien large")}</div>`);
   accueil();
 };
-try { const b = Sons.bouton(); if (b) $("header.haut").append(b); } catch {}
-// Le téléphone n'autorise la musique qu'après un premier toucher.
 accueil();
-addEventListener("pointerdown", () => { const s = Musique.style(); if (s) { Musique.jouer(null); Musique.jouer(s); } }, { once: true });
 }

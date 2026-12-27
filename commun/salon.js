@@ -198,8 +198,7 @@ const Salon = (() => {
     return { v, page, fermer() { v.remove(); document.documentElement.classList.remove("salon-ouvert"); } };
   }
   const FLECHE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>';
-  function entete(titre, retour) { const r = el("button", { type: "button", "aria-label": "Retour", onclick: retour }); r.innerHTML = FLECHE; return el("header", { class: "haut" }, r, el("h1", {}, titre), typeof Sons === "undefined" ? "" : Sons.bouton()); }
-  const son = n => typeof Sons !== "undefined" && Sons.jouer(n);
+  function entete(titre, retour) { const r = el("button", { type: "button", "aria-label": "Retour", onclick: retour }); r.innerHTML = FLECHE; return el("header", { class: "haut" }, r, el("h1", {}, titre)); }
 
   function ouvrir({ jeu, titre, min = 2, max = 20, reglages }) {
     return new Promise(ok => {
@@ -209,15 +208,15 @@ const Salon = (() => {
       async function accueil(message = "") {
         const mot = el("p", { class: "salon-mot", role: "status" }, message), boutons = [];
         const essayer = f => async ev => { ev?.preventDefault(); if (!Compte.moi().pseudo) { const p = pseudo.value.trim(); if (!p) { mot.textContent = "Choisis d'abord ton pseudo."; pseudo.focus(); return; } Compte.modifier({ pseudo: p }).catch(() => {}); }
-          boutons.forEach(b => b.disabled = true); mot.textContent = "Connexion…"; son("clic");
-          try { entrer(await f()); } catch (x) { console.warn(x); if (fini) return; mot.textContent = phrase(x); son("echec"); boutons.forEach(b => b.disabled = false); } };
+          boutons.forEach(b => b.disabled = true); mot.textContent = "Connexion…";
+          try { entrer(await f()); } catch (x) { console.warn(x); if (fini) return; mot.textContent = phrase(x); boutons.forEach(b => b.disabled = false); } };
         const pseudo = el("input", { class: "champ", id: "salon-pseudo", maxlength: 16, autocomplete: "nickname", enterkeyhint: "done" });
         const code = el("input", { class: "champ salon-code", id: "salon-code", maxlength: 7, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "K7PRZM", "aria-label": "Code de la partie", enterkeyhint: "go" });
         code.value = (new URLSearchParams(location.search).get("code") ?? "").slice(0, 6).toUpperCase();
         const bc = el("button", { class: "btn fort", type: "button", onclick: essayer(() => creer(jeu)) }, "Créer une partie"), br = el("button", { class: "btn" }, "Rejoindre"); boutons.push(bc, br);
         const v = souvenir.lire(); let reprise = null;
         if (v.code && v.jeu === jeu && Date.now() - v.t < VIE) { reprise = el("button", { class: "btn fort", type: "button", onclick: essayer(() => rejoindre(v.code, jeu, max)) }, `Reprendre la partie ${v.code}`); boutons.push(reprise); bc.classList.remove("fort"); }
-        e.page.replaceChildren(entete(titre, () => { son("retour"); sortir(null); }),
+        e.page.replaceChildren(entete(titre, () => { sortir(null); }),
           Compte.moi().pseudo ? "" : el("div", { class: "salon-bloc" }, el("label", { for: "salon-pseudo" }, "Ton pseudo"), pseudo),
           el("div", { class: "salon-bloc" }, reprise, bc, el("p", { class: "salon-ou" }, "ou entre le code de l'hôte"), el("form", { class: "salon-rejoindre", onsubmit: essayer(() => rejoindre(code.value, jeu, max)) }, code, br)), mot);
       }
@@ -228,14 +227,13 @@ const Salon = (() => {
 
   function salle(e, s, { titre, min, max, reglages, sortir }) {
     const arrets = [], liste = el("ul", { class: "liste salon-joueurs" }), etat = el("p", { class: "salon-mot", role: "status" }), options = el("div", { class: "salon-options" });
-    const lancer = el("button", { class: "btn fort", type: "button", onclick: async () => { lancer.disabled = true; son("succes"); try { await s.lancer(); } catch (x) { etat.textContent = phrase(x); lancer.disabled = false; } } }, "Lancer la partie");
+    const lancer = el("button", { class: "btn fort", type: "button", onclick: async () => { lancer.disabled = true; try { await s.lancer(); } catch (x) { etat.textContent = phrase(x); lancer.disabled = false; } } }, "Lancer la partie");
     const partager = el("button", { class: "btn", type: "button", onclick: async () => { const texte = `Rejoins-moi sur Longduzeub, jeu ${titre}, avec le code ${s.code}`; try { if (navigator.share) await navigator.share({ text: texte }); else { await navigator.clipboard.writeText(s.code); partager.textContent = "Code copié"; } } catch {} } }, "Envoyer le code");
     const finir = () => { arrets.forEach(f => f()); };
-    e.page.replaceChildren(entete(titre, async () => { son("retour"); finir(); s.quitter(); e.accueil ? e.accueil() : sortir(null); }),
+    e.page.replaceChildren(entete(titre, async () => { finir(); s.quitter(); e.accueil ? e.accueil() : sortir(null); }),
       el("div", { class: "salon-carton" }, el("span", {}, "Code de la partie"), el("b", {}, s.code), partager), liste, options, el("div", { class: "salon-pied" }, etat, lancer));
-    let nb = 0;
     const dessiner = () => {
-      const n = s.joueurs.length; if (n > nb && nb) son("carte"); nb = n;
+      const n = s.joueurs.length;
       liste.replaceChildren(...s.joueurs.map(j => { const li = el("li", {}, Compte.avatar(j), el("div", {}, el("b", {}, j.pseudo), j.id === s.hote ? el("small", {}, "Hôte") : j.moi ? el("small", {}, "Toi") : null));
         if (s.estHote && !j.moi) { const x = el("button", { type: "button", class: "salon-exclure", "aria-label": "Retirer " + j.pseudo, onclick: () => s.exclure(j.id).catch(() => {}) }); x.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>'; li.append(x); } return li; }));
       lancer.hidden = !s.estHote; lancer.disabled = n < min || n > max; options.hidden = !s.estHote;

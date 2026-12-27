@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
 <link rel="manifest" href="manifest.json">
+<link rel="preload" href="commun/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="commun/base.css">
 <link rel="stylesheet" href="classement/cosmetiques.css">
 <style>
@@ -120,7 +121,6 @@ nav a:focus-visible{outline-offset:-3px}
 <script src="jeux.js"></script>
 <script src="reglages.js"></script>
 <script src="compte.js"></script>
-<script src="commun/sons.js"></script>
 <script>
 // Onglets : Onglets.ajouter({id, nom, icone, afficher(el)}) crée un écran entre Menu et Profil. Onglets.profil(fn) remplit un bloc du profil.
 const Onglets=(()=>{
@@ -134,7 +134,7 @@ const Onglets=(()=>{
   function ajouter({id,nom,icone,afficher,el}){
     if(!el){el=$(id)??document.createElement('main');el.id=id;el.hidden=true;$('profil').before(el)}
     const lien=document.createElement('a'),i=document.createElement('i');lien.href='#'+id;i.innerHTML=icone;lien.append(i,nom);
-    lien.onclick=e=>{e.preventDefault();if(actuel?.id!==id)Sons.jouer('clic');history.replaceState(null,'','#'+id);ouvrir()};
+    lien.onclick=e=>{e.preventDefault();history.replaceState(null,'','#'+id);ouvrir()};
     const t={id,el,lien,afficher},p=tous.findIndex(x=>x.id==='profil');
     if(p<0){tous.push(t);$('barre').append(lien)}else{tous.splice(p,0,t);tous[p+1].lien.before(lien)}
   }
@@ -160,8 +160,8 @@ JEUX.forEach(j=>{
   if(j.image)c.querySelector('img').src=j.image;
   c.querySelector('b').textContent=j.nom;
   c.querySelector('span').textContent=j.page?'Jouer':'À venir';
-  if(j.page){c.href=j.page;c.onclick=()=>Sons.jouer('clic')}
-  else{c.type='button';c.onclick=()=>{document.querySelector('.choisi')?.classList.remove('choisi');c.classList.add('choisi');Sons.jouer('clic')}}
+  if(j.page)c.href=j.page;
+  else{c.type='button';c.onclick=()=>{document.querySelector('.choisi')?.classList.remove('choisi');c.classList.add('choisi')}}
   const li=document.createElement('li');li.append(c);liste.append(li);
 });
 }
@@ -214,7 +214,7 @@ $('quitter').onclick=()=>{
 };
 $('pseudo').value=Compte.moi().pseudo;
 dessiner();
-Compte.synchroniser().catch(()=>{});
+setTimeout(()=>Compte.synchroniser(true).catch(()=>{}),2500); // après l'affichage, pour ne pas ralentir l'entrée dans un jeu
 $('installer').hidden=!(self===top&&/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone);
 Onglets.ajouter({id:'menu',nom:'Menu',el:$('menu'),icone:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>'});
 Onglets.ajouter({id:'profil',nom:'Profil',el:$('profil'),icone:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c0-5 4-7.5 9-7.5s9 2.5 9 7.5Z"/></svg>',afficher(){dessiner();amis();Onglets.blocs()}});
@@ -223,5 +223,15 @@ Onglets.ajouter({id:'profil',nom:'Profil',el:$('profil'),icone:'<svg viewBox="0 
 <script src="classement/passe.js"></script>
 <script src="classement/classement.js"></script>
 <script>Onglets.ouvrir()</script>
+<script>
+// Garde l'app et tous ses jeux sur le téléphone (voir sw.js) : ils s'ouvrent sans attendre le réseau.
+if('serviceWorker' in navigator&&self===top){
+  let touche=false;addEventListener('pointerdown',()=>{touche=true},{once:true});
+  // Une nouvelle version vient d'arriver : on l'affiche tout de suite si personne n'a encore rien touché.
+  navigator.serviceWorker.onmessage=e=>{if(e.data==='nouveau'&&!touche&&!document.hidden)location.reload()};
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>r.active.postMessage({pages:['./',...JEUX.filter(j=>j.page).map(j=>j.page)]}),600)).catch(()=>{}));
+}
+document.addEventListener('touchstart',()=>{},{passive:true}); // la case réagit dès que le doigt se pose (iPhone)
+</script>
 </body>
 </html>

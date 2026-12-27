@@ -79,8 +79,6 @@ const Passe = (() => {
     a.href = "#passe"; e.append(h, barre(p), a); return e;
   }
 
-  const son = nom => { if (typeof Sons !== "undefined") Sons.jouer(nom); };
-
   const VU = "longduzeub.passe.vu";
   function bilan() {
     let vu = 0; try { vu = nombre(localStorage.getItem(VU)); localStorage.setItem(VU, xp()); } catch {}
@@ -93,7 +91,6 @@ const Passe = (() => {
     setTimeout(() => { b.firstChild.style.width = fin; }, 60);
     const gagnees = RECOMPENSES.filter(r => r.niveau > avant.niveau && r.niveau <= p.niveau);
     if (gagnees.length) {
-      son("succes");
       e.append(el("p", "", gagnees.length > 1 ? "Récompenses débloquées" : "Récompense débloquée"));
       const l = el("div", "passe-gains");
       for (const r of gagnees.slice(-3)) { const c = el("div"); c.append(apercu(r), el("small", "", r.nom)); l.append(c); }
@@ -136,7 +133,7 @@ const Passe = (() => {
       else {
         const b = el("button", "passe-fort", porte ? "Retirer" : "Porter"); b.type = "button";
         b.onclick = () => {
-          porter(r, !porte); if (!porte) son("piece");
+          porter(r, !porte);
           d.close(); page(ou);
         };
         corps.push(b);

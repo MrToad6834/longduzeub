@@ -23,9 +23,15 @@ const Compte = (() => {
     return base;
   }
 
-  async function synchroniser() {
+  // siBesoin : ne renvoie pas une fiche identique plus d'une fois par jour (le menu le demande à chaque ouverture).
+  const ENVOYE = "longduzeub.envoye";
+  const empreinte = () => { let h = 0; for (const c of memoire.groupe + JSON.stringify(envoi())) h = (h * 31 + c.charCodeAt(0)) | 0; return h + "." + new Date().toDateString(); };
+  async function synchroniser(siBesoin = false) {
     if (!partage || !memoire.groupe || !memoire.pseudo) return;
+    const e = empreinte();
+    try { if (siBesoin === true && localStorage.getItem(ENVOYE) === e) return; } catch {}
     await (await connecter()).ecrire(memoire.groupe, envoi());
+    try { localStorage.setItem(ENVOYE, e); } catch {}
   }
 
   async function joueurs() {
