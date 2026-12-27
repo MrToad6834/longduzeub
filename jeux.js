@@ -18,4 +18,5 @@ const JEUX = [
   { nom: "Le plus proche gagne", page: "plus-proche/", image: "plus-proche/logo.svg" },
   { nom: "Quiz TV", page: "quiz/", image: "quiz/logo.svg" },
   { nom: "Bataille de tanks", page: "tanks/", image: "tanks/logo.svg" },
+  { nom: "Course de fous", page: "course/", image: "course/logo.svg" },
 ];
