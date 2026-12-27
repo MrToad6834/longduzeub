@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Longduzeub</title>
-<meta name="claude:search" content="Menu d'accueil d'une app de jeux entre amis, à ajouter à l'écran d'accueil du téléphone. Fond bleu nuit, bandeau dégradé magenta et orange, six cartes sombres avec des objets 3D brillants, une par jeu, encore à venir. Launcher, hub de mini-jeux.">
+<meta name="claude:search" content="App de jeux entre amis, à ajouter à l'écran d'accueil du téléphone. Deux onglets : un menu de six cartes sombres avec des objets 3D brillants, et un profil avec photo, pseudo, statistiques et groupe. Launcher, hub de mini-jeux.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b1b30">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,31 +15,62 @@
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:dark;--nuit:#1b1b30;--carte:#282842;--blanc:#fff;--doux:#b4b4cc;--degrade:linear-gradient(35deg,#b32a7c,#e2585a 55%,#f58a4b)}
+:root{color-scheme:dark;--nuit:#1b1b30;--carte:#282842;--blanc:#fff;--doux:#b4b4cc;--degrade:linear-gradient(35deg,#a3246f,#c8414f 60%,#cf5a2a);--barre:calc(64px + env(safe-area-inset-bottom,0px))}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+[hidden]{display:none!important}
+html{scroll-padding-bottom:var(--barre)}
 body{margin:0;background:var(--nuit);color:var(--blanc);font:400 16px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip}
-main{max-width:760px;margin:auto;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.haut{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.moi{flex:none;border-radius:50%}
-.moi:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.rond{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;object-fit:cover;background:linear-gradient(35deg,#a3246f,#c8414f 60%,#cf5a2a);color:#fff;font-weight:600;font-size:22px}
-h1{margin:0;font-size:clamp(32px,9.5vw,48px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
-.info{min-height:92px;display:flex;flex-direction:column;justify-content:center;padding:14px 18px;border-radius:20px;background:linear-gradient(35deg,#a3246f,#c8414f 60%,#cf5a2a)}
-.info b{font-size:18px;font-weight:600}
-h2{margin:24px 0 0;font-size:18px;font-weight:600}
-ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
-li{padding-top:34px}
-.case{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:0 12px 16px;border:0;border-radius:20px;background:var(--carte);color:inherit;font:inherit;text-align:center;text-decoration:none;cursor:pointer;transition:transform .12s}
+main{margin:auto;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(20px + var(--barre)) max(16px,env(safe-area-inset-left,0px))}
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Menu */
+#menu{max-width:760px}
+#liste{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+#liste li{padding-top:34px}
+.case{display:flex;flex-direction:column;align-items:center;width:100%;min-height:clamp(128px,19vh,168px);padding:0 12px 16px;border:0;border-radius:20px;background:var(--carte);color:inherit;font:inherit;text-align:center;text-decoration:none;cursor:pointer;transition:transform .12s}
 .case:active{transform:scale(.97)}
-.case:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.case.choisi{background:linear-gradient(35deg,#a3246f,#c8414f 60%,#cf5a2a)}
-.case svg{width:92px;height:92px;margin:-24px 0 6px;filter:drop-shadow(0 8px 8px #0006);transition:transform .25s}
+.case.choisi{background:var(--degrade)}
+.case svg{width:clamp(92px,13.5vh,116px);height:clamp(92px,13.5vh,116px);margin:-24px 0 auto;filter:drop-shadow(0 8px 8px #0006);transition:transform .25s}
 .choisi svg{transform:translateY(-6px) rotate(8deg)}
-.case b{font-size:18px;font-weight:600;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+.case b{margin-top:6px;font-size:18px;font-weight:600;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
 .case span{font-size:15px;color:var(--doux)}
 .choisi span{color:#fff}
-@media(min-width:700px){ul{grid-template-columns:repeat(3,minmax(0,1fr))}.case{padding-bottom:26px}.case svg{width:116px;height:116px}}
+@media(min-width:700px){#liste{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Onglets */
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;justify-content:center;height:var(--barre);padding:0 16px env(safe-area-inset-bottom,0px);background:#232339;box-shadow:0 -1px 0 #ffffff14}
+nav a{flex:0 1 200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--doux);font-size:14px;text-decoration:none}
+nav a[aria-current]{color:#fff;font-weight:600}
+nav i{display:grid;place-items:center;width:52px;height:30px;border-radius:15px}
+nav a[aria-current] i{background:var(--degrade)}
+.case:focus-visible,nav a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+/* Profil */
+#profil{max-width:520px}
+#profil h2{margin:28px 0 10px;font-size:18px;font-weight:600}
+#profil .rond{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--degrade);font-weight:600;font-size:19px}
+#profil #photo{width:132px;height:132px;margin:18px auto 14px}
+#profil #photo .rond{width:132px;height:132px;font-size:56px}
+#profil .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#profil button,#profil .bouton{display:grid;place-items:center;min-height:48px;padding:10px 14px;border:0;border-radius:16px;background:var(--carte);color:#fff;font:600 16px/1.2 Outfit,system-ui,sans-serif;text-align:center;cursor:pointer}
+#profil button:active,#profil .bouton:active{transform:scale(.97)}
+#profil button:focus-visible,#profil a:focus-visible,#profil .bouton:focus-within,#profil input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#profil .fort{background:var(--degrade)}
+#profil .lien{background:none;color:var(--doux);font-weight:400;margin:auto}
+#profil .bouton input{position:absolute;width:1px;height:1px;opacity:0}
+#profil label.champ{display:block;margin:18px 0 6px;color:var(--doux)}
+#profil form{display:grid;grid-template-columns:1fr auto;gap:10px}
+#profil form input{height:48px;width:100%;padding:0 16px;border:0;border-radius:16px;background:var(--carte);color:#fff;font:400 17px Outfit,system-ui,sans-serif}
+#profil .chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+#profil .chiffres div{padding:14px 6px;border-radius:18px;background:var(--carte)}
+#profil .chiffres b{display:block;font-size:30px;line-height:1.1;font-weight:700}
+#profil .chiffres span,#profil small,#profil p{color:var(--doux);font-size:15px}
+#profil ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+#profil li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:var(--carte)}
+#profil li div{flex:1;overflow-wrap:anywhere}
+#profil li small{display:block}
+#profil li>b{white-space:nowrap}
+#profil p{margin:10px 0}
+#profil #mot{min-height:1.4em;text-align:center;color:#fff}
+#profil .code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 8px 8px 16px;border-radius:18px;background:var(--carte)}
+#profil .code b{font-size:19px;letter-spacing:.06em;user-select:all;-webkit-user-select:all}
 @media(prefers-reduced-motion:reduce){.case,.case svg{transition:none}}
 </style>
 </head>
@@ -55,19 +86,48 @@ li{padding-top:34px}
 <linearGradient id="j2"><stop stop-color="#ffe383"/><stop offset=".4" stop-color="#ffc42e"/><stop offset="1" stop-color="#c87800"/></linearGradient>
 <linearGradient id="c1" x2="1" y2="1"><stop stop-color="#8ffbe6"/><stop offset=".5" stop-color="#1fc9c0"/><stop offset="1" stop-color="#0a7690"/></linearGradient>
 </defs></svg>
-<main>
-<div class="haut"><h1>Longduzeub</h1><a class="moi" id="moi" href="compte.html" aria-label="Mon compte"></a></div>
-<div class="info" role="status"><b id="titre">Les jeux arrivent</b><span id="texte">Six places sont prêtes, une par jeu.</span></div>
-<h2>Nos jeux</h2>
-<ul id="liste"></ul>
+<main id="menu"><h1 class="cache">Longduzeub</h1><ul id="liste"></ul></main>
+<main id="profil" hidden><h1 class="cache">Profil</h1>
+<div id="photo"></div>
+<div class="deux">
+<label class="bouton fort">Prendre une photo<input id="camera" type="file" accept="image/*" capture="user"></label>
+<label class="bouton">Choisir une image<input id="galerie" type="file" accept="image/*"></label>
+</div>
+<button class="lien" id="sans" type="button">Retirer la photo</button>
+<label class="champ" for="pseudo">Ton pseudo</label>
+<form id="fpseudo"><input id="pseudo" maxlength="16" autocomplete="nickname" enterkeyhint="done" required><button class="fort">Enregistrer</button></form>
+<p id="mot" role="status"></p>
+
+<h2>Mes statistiques</h2>
+<div class="chiffres"><div><b id="p"></b><span>Parties</span></div><div><b id="v"></b><span>Victoires</span></div><div><b id="t"></b><span>Réussite</span></div></div>
+<ul id="jeux"></ul>
+
+<section id="groupe" hidden>
+<h2>Le groupe</h2>
+<div id="dehors">
+<p>Crée le groupe une seule fois, puis envoie son code à tes amis. Avec ce code, ils voient ta photo, ton pseudo et tes statistiques.</p>
+<button class="fort" id="creer" type="button" style="width:100%">Créer le groupe</button>
+<label class="champ" for="code">Ou entre le code reçu</label>
+<form id="fcode"><input id="code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button>Rejoindre</button></form>
+</div>
+<div id="dedans">
+<ul id="amis"></ul>
+<div class="code"><span><small>Code du groupe</small><br><b id="lecode"></b></span><button id="copier" type="button">Copier</button></div>
+<button class="lien" id="quitter" type="button">Quitter le groupe</button>
+</div>
+</section>
+<p id="installer" hidden>Pour garder ton compte, installe d'abord l'app : bouton Partager, puis « Sur l'écran d'accueil ».</p>
 </main>
+<nav aria-label="Onglets">
+<a href="#menu" id="omenu"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg></i>Menu</a>
+<a href="#profil" id="oprofil"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3 21c0-5 4-7.5 9-7.5s9 2.5 9 7.5Z"/></svg></i>Profil</a>
+</nav>
 <script src="jeux.js"></script>
 <script src="reglages.js"></script>
 <script src="compte.js"></script>
 <script>
+// Menu
 {
-document.getElementById("moi").append(Compte.avatar(Compte.moi()));
-Compte.synchroniser().catch(()=>{});
 const DESSINS={
 cube:'<g stroke-width="7" stroke-linejoin="round"><path d="M50 14 84 31 50 48 16 31Z" fill="url(#g1)" stroke="url(#g1)"/><path d="M16 36 47 52V88L16 71Z" fill="url(#g2)" stroke="url(#g2)"/><path d="M84 36 53 52V88L84 71Z" fill="url(#g3)" stroke="url(#g3)"/></g><path d="M24 30 48 18" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/>',
 tube:'<g transform="rotate(14 50 50)"><path d="M22 24V76C22 94 78 94 78 76V24Z" fill="url(#o1)"/><ellipse cx="50" cy="24" rx="28" ry="14" fill="#ffc190"/><ellipse cx="50" cy="25" rx="17" ry="8" fill="url(#o2)"/><path d="M31 44V72" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/></g>',
@@ -75,7 +135,6 @@ oeuf:'<g transform="rotate(-16 50 50)"><path d="M50 7C70 7 85 36 85 57A35 35 0 0
 gemme:'<g stroke-width="2" stroke-linejoin="round"><path d="M50 6 88 28 50 34Z" fill="#e65cf5" stroke="#e65cf5"/><path d="M50 6 12 28 50 34Z" fill="#fba6ff" stroke="#fba6ff"/><path d="M12 28 50 34 28 66Z" fill="#ee6bfa" stroke="#ee6bfa"/><path d="M88 28 50 34 72 66Z" fill="#b926d3" stroke="#b926d3"/><path d="M50 34 28 66H72Z" fill="#d63cec" stroke="#d63cec"/><path d="M12 28V72L28 66Z" fill="#cf3fe4" stroke="#cf3fe4"/><path d="M88 28V72L72 66Z" fill="#8a14a8" stroke="#8a14a8"/><path d="M12 72 28 66 50 94Z" fill="#a81fc4" stroke="#a81fc4"/><path d="M88 72 72 66 50 94Z" fill="#6d0c8a" stroke="#6d0c8a"/><path d="M28 66H72L50 94Z" fill="#9216b0" stroke="#9216b0"/></g>',
 pion:'<path d="M40 40C41 60 26 68 20 80 14 98 86 98 80 80 74 68 59 60 60 40Z" fill="url(#j2)"/><ellipse cx="50" cy="46" rx="18" ry="6" fill="#e09a0c"/><circle cx="50" cy="26" r="21" fill="url(#j1)"/><ellipse cx="42" cy="18" rx="6" ry="4" fill="#fff" opacity=".8" transform="rotate(-35 42 18)"/>',
 anneau:'<g transform="rotate(-20 50 50)" fill="none"><ellipse cx="50" cy="54" rx="33" ry="27" stroke="#07566e" stroke-width="21"/><ellipse cx="50" cy="49" rx="33" ry="27" stroke="url(#c1)" stroke-width="21"/><path d="M19 42Q26 23 48 20" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/></g>'};
-const $=id=>document.getElementById(id);
 JEUX.forEach(j=>{
   const c=document.createElement(j.page?'a':'button');
   c.className='case';
@@ -83,17 +142,70 @@ JEUX.forEach(j=>{
   c.querySelector('b').textContent=j.nom;
   c.querySelector('span').textContent=j.page?'Jouer':'À venir';
   if(j.page)c.href=j.page;
-  else{
-    c.type='button';
-    c.onclick=()=>{document.querySelector('.choisi')?.classList.remove('choisi');c.classList.add('choisi');$('titre').textContent=j.nom;$('texte').textContent="Ce jeu n'est pas encore prêt."};
-  }
-  const li=document.createElement('li');li.append(c);$('liste').append(li);
+  else{c.type='button';c.onclick=()=>{document.querySelector('.choisi')?.classList.remove('choisi');c.classList.add('choisi')}}
+  const li=document.createElement('li');li.append(c);document.getElementById('liste').append(li);
 });
-// Aide à l'installation : seulement dans Safari sur iPhone, pas une fois l'app installée.
-if(self===top&&/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone){
-  $('titre').textContent="Installe l'app";
-  $('texte').textContent="Bouton Partager, puis « Sur l'écran d'accueil ».";
 }
+// Profil
+{
+const $=id=>document.getElementById(id);
+const dire=t=>{$('mot').textContent=t;if(t)$('mot').scrollIntoView({block:'nearest'})};
+const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
+function ligne(avatar,nom,detail,droite){
+  const li=document.createElement('li'),d=document.createElement('div'),s=document.createElement('small'),b=document.createElement('b');
+  d.append(nom);s.textContent=detail;d.append(s);b.textContent=droite;
+  if(avatar)li.append(avatar);li.append(d,b);return li;
+}
+function dessiner(){
+  const m=Compte.moi(),t=Compte.total(m);
+  $('photo').replaceChildren(Compte.avatar(m));
+  $('sans').hidden=!m.photo;
+  $('p').textContent=t.p;$('v').textContent=t.v;$('t').textContent=t.taux===null?'–':t.taux+' %';
+  const l=Object.entries(m.stats).map(([jeu,s])=>ligne(null,jeu,pl(s.p,'partie'),pl(s.v,'victoire')));
+  if(!l.length){const p=document.createElement('p');p.textContent="Tes victoires s'afficheront ici, jeu par jeu, dès ta première partie.";l.push(p)}
+  $('jeux').replaceChildren(...l);
+  $('groupe').hidden=!Compte.partage;
+  $('dehors').hidden=!!Compte.groupe();$('dedans').hidden=!Compte.groupe();
+  $('lecode').textContent=Compte.groupe().replace(/(.{5})/,'$1-');
+}
+async function amis(){
+  if(!Compte.partage||!Compte.groupe())return;
+  try{
+    const l=(await Compte.joueurs()).map(j=>({j,t:Compte.total(j)})).sort((a,b)=>b.t.v-a.t.v||b.t.p-a.t.p);
+    $('amis').replaceChildren(...l.map(({j,t})=>ligne(Compte.avatar(j),j.pseudo+(j.toi?' (toi)':''),pl(t.p,'partie')+(t.taux===null?'':`, ${t.taux} % gagnées`),pl(t.v,'victoire'))));
+  }catch{const p=document.createElement('p');p.textContent="Impossible de charger tes amis. Vérifie ta connexion, puis rouvre cette page.";$('amis').replaceChildren(p)}
+}
+async function faire(action,bravo){
+  dire('');
+  try{await action();dessiner();dire(bravo)}
+  catch(e){dessiner();dire(e.code||!/[.]$/.test(e.message)?"Gardé sur ce téléphone, mais pas envoyé au groupe. Vérifie ta connexion.":e.message)}
+  amis();
+}
+for(const id of ['camera','galerie'])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)faire(async()=>Compte.modifier({photo:await Compte.reduire(f)}),'Photo enregistrée.')};
+$('sans').onclick=()=>faire(()=>Compte.modifier({photo:''}),'Photo retirée.');
+$('fpseudo').onsubmit=e=>{e.preventDefault();const p=$('pseudo').value.trim();if(p)faire(()=>Compte.modifier({pseudo:p}),'Pseudo enregistré.')};
+const avecPseudo=f=>async()=>{if(!Compte.moi().pseudo)throw new Error("Enregistre d'abord ton pseudo.");try{await f()}catch(e){throw e.code?new Error("Pas de connexion au groupe. Réessaie dans un instant."):e}};
+$('creer').onclick=()=>faire(avecPseudo(Compte.creer),'Groupe créé. Envoie le code à tes amis.');
+$('fcode').onsubmit=e=>{e.preventDefault();faire(avecPseudo(()=>Compte.rejoindre($('code').value)),'Tu as rejoint le groupe.')};
+$('copier').onclick=()=>navigator.clipboard.writeText($('lecode').textContent).then(()=>dire('Code copié.'),()=>dire('Appuie longtemps sur le code pour le copier.'));
+let sur=false;
+$('quitter').onclick=()=>{
+  if(!sur){sur=true;$('quitter').textContent='Confirmer : quitter et effacer mes données du groupe';return}
+  sur=false;$('quitter').textContent='Quitter le groupe';faire(avecPseudo(Compte.quitter),'Tu as quitté le groupe.');
+};
+$('pseudo').value=Compte.moi().pseudo;
+dessiner();
+Compte.synchroniser().catch(()=>{});
+$('installer').hidden=!(self===top&&/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone);
+// Onglets
+function onglet(){
+  const profil=location.hash==='#profil';
+  $('menu').hidden=profil;$('profil').hidden=!profil;
+  $(profil?'oprofil':'omenu').setAttribute('aria-current','page');$(profil?'omenu':'oprofil').removeAttribute('aria-current');
+  scrollTo(0,0);if(profil){dessiner();amis()}
+}
+for(const id of ['menu','profil'])$('o'+id).onclick=e=>{e.preventDefault();history.replaceState(null,'','#'+id);onglet()};
+addEventListener('hashchange',onglet);onglet();
 }
 </script>
 </body>
